@@ -128,7 +128,7 @@ function ResultView({ v, onClaimed }: { v: PlacementView; onClaimed: (v: Placeme
 
   return (
     <HudPanel index="03" title="REPORT" sub="檢測結果" footer={<><span>{v.label}</span><span className="font-mono-num">{r.correct}/{r.tested} CORRECT</span></>}>
-      <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_1fr]">
         <div className="space-y-3">
           <HudLabel code="READINESS">段考準備度</HudLabel>
           <div className={`font-mono-num text-6xl font-bold ${{ emerald: 'text-emerald-600', sky: 'text-sky-600', orange: 'text-orange-600', violet: 'text-violet-600', rose: 'text-rose-600', slate: 'text-slate-600' }[toneOf(r.readiness)]}`}>

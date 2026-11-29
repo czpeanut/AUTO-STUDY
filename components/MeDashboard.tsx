@@ -33,7 +33,7 @@ export default function MeDashboard() {
       {me.students.map(s => (
         <HudPanel key={s.id} index="00" title="MY PLAN" sub={`${s.name}的學習計畫`}
           footer={<><span>{s.school ?? ''}{s.grade ? ` · ${GRADE_NAME[s.grade] ?? `${s.grade} 年級`}` : ''}</span><span className="font-mono-num">{s.workbooks.length} WORKBOOKS</span></>}>
-          <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1fr]">
             <div className="space-y-3">
               <HudLabel code="NEXT" tone="orange">下一步</HudLabel>
               {s.next.length ? (

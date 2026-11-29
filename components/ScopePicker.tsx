@@ -94,7 +94,7 @@ export default function ScopePicker() {
       )}
       footer={<><span>SCOPE ENGINE // 5,913 份段考卷</span><span className="font-mono-num">{total} UNITS</span></>}
     >
-      <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_1fr]">
         {/* 左：年級、學校、哪一次段考 */}
         <div className="space-y-4">
           <div className="space-y-2">

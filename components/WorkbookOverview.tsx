@@ -65,7 +65,7 @@ export default function WorkbookOverview({ id }: { id: string }) {
         action={<span className="border border-sky-600/40 bg-sky-50 px-2.5 py-1 font-hud text-xs font-bold text-sky-700">{STATUS[wb.status] ?? wb.status}</span>}
         footer={<><span>{wb.label} · 第 {wb.round} 份</span><span className="font-mono-num">{done.length}/{wb.sections.length} GRADED · CODE {wb.code}</span></>}
       >
-        <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[260px_1fr]">
           <div className="space-y-3">
             <div className="text-lg font-bold text-slate-900">{wb.name}的{wb.subject}專屬教材</div>
             <div className="grid grid-cols-3 gap-2 text-center">

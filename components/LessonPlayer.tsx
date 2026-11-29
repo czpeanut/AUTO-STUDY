@@ -117,9 +117,9 @@ export default function LessonPlayer({ workbookId, no, mode }: { workbookId: str
       footer={<><span>{lesson ? `${lesson.title}${lesson.skillLabel ? ` · ${lesson.skillLabel}` : ''}` : 'LOADING'}</span><span className="font-mono-num">{script ? `BEAT ${Math.max(0, beat + 1)}/${script.beats.length}` : ''}</span></>}
     >
       {err && <p className="mb-3 text-sm text-rose-700">{err}</p>}
-      <div className="grid gap-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,360px)_1fr]">
         {/* 左：沂彥＋字幕 */}
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
           <div className="relative h-[380px] overflow-hidden border-2 border-sky-600/40 bg-[radial-gradient(115%_88%_at_50%_30%,#273245,#151c29_60%,#090c14)] lg:h-[460px]">
             <Teacher ref={teacher} className="absolute inset-x-0 top-0 mx-auto h-[115%] aspect-[560/670]" />
             <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#090c14] to-transparent" />
