@@ -36,6 +36,8 @@
 - [x] 外觀採用 Light Crysis HUD（`docs/DESIGN.md`、`components/hud.tsx`）
 - [x] 題庫附圖代理（短效簽章網址，`/api/bank/assets/...`）
 - [x] 首頁：年級＋學校 → 推算各科段考範圍（P1 第一步）
+- [x] `as_` 資料表已在 Supabase 建立（2026-11-29，13 張）
+- [x] 系統名稱「學習計畫」（`lib/brand.ts`）
 - [ ] 題目池改放 Supabase（`as_bank_questions`）或保留檔案：等 P1 量測函式大小再決定
 
 ### P1 導流入口與檢測

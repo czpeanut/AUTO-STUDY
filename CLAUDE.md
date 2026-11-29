@@ -1,4 +1,4 @@
-# CLAUDE.md — AUTO-STUDY 自主學習系統
+# CLAUDE.md — AUTO-STUDY「學習計畫」自主學習系統
 
 社群導流 → 免登入檢測 → 弱點與前置缺口 → 紙本專屬教材（定位符拍照批改）→ 即時推薦 → 虛擬老師「沂彥」板書動畫講解。
 路線與定案在 `docs/ROADMAP.md`，缺的資料與服務在 `docs/BACKLOG.md`，先讀這兩份。

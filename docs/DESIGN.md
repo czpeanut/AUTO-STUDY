@@ -1,6 +1,6 @@
 # 外觀：Light Crysis HUD
 
-來源：使用者提供的設計稿「CODEX STUDY — Light Crysis HUD 學習平臺 App × 功能性網站」。樣式在 `app/globals.css`，元件在 `components/hud.tsx`，品牌字樣在 `lib/brand.ts`。
+來源：使用者提供的設計稿「CODEX STUDY — Light Crysis HUD 學習平臺 App × 功能性網站」；系統名稱改為「學習計畫」（`lib/brand.ts`）。樣式在 `app/globals.css`，元件在 `components/hud.tsx`，品牌字樣在 `lib/brand.ts`。
 
 ## 基本規則
 

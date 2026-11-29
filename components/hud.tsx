@@ -25,10 +25,10 @@ export function BrandMark({ sub }: { sub?: string }) {
         <svg className="radar-spin h-9 w-9" viewBox="0 0 36 36" aria-hidden>
           <circle cx="18" cy="18" r="15" fill="none" stroke="#0284C7" strokeWidth="2" strokeDasharray="16 6 5 6" />
         </svg>
-        <span className="absolute font-hud text-xs font-bold text-slate-900">{BRAND.mark}</span>
+        <span className="absolute text-xs font-bold text-slate-900">{BRAND.mark}</span>
       </div>
       <div>
-        <div className="font-hud text-lg font-bold leading-none text-slate-900">
+        <div className="text-lg font-bold leading-none tracking-wider text-slate-900">
           {BRAND.name} <span className="text-sky-600">{BRAND.accent}</span>
         </div>
         {sub && <div className="text-[10px] font-medium text-slate-500">{sub}</div>}
@@ -81,7 +81,7 @@ export function HudPanel({ index, title, sub, action, footer, children, classNam
       </div>
       <div className="flex-1 p-4">{children}</div>
       <div className="hud-hatch-bar flex items-center justify-between px-4 py-1.5 font-hud text-[10px] font-bold tracking-wider text-slate-600">
-        {footer ?? <span>{BRAND.name}_HUD // EXAM ADAPTIVE ENGINE</span>}
+        {footer ?? <span>STUDYPLAN_HUD // EXAM ADAPTIVE ENGINE</span>}
       </div>
     </section>
   )

@@ -6,7 +6,7 @@ const hud = Rajdhani({ weight: ['600', '700'], subsets: ['latin'], variable: '--
 const mono = JetBrains_Mono({ weight: ['400', '600', '700'], subsets: ['latin'], variable: '--font-mono', display: 'swap' })
 
 export const metadata: Metadata = {
-  title: 'CODEX STUDY — 段考弱點檢測',
+  title: '學習計畫 — 段考弱點檢測',
   description: '選學校與年級，推算段考範圍，檢測弱點，產生專屬教材。',
 }
 export const viewport: Viewport = { themeColor: '#eef3f8' }
