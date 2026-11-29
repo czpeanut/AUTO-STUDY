@@ -10,7 +10,7 @@
 //
 // 只讀 OLE-QS，不寫回。題目收錄條件：
 //   - 不是 rejected；有單元；科目是 數學／國文／英語 或 自然、社會的分科
-//   - 答案可靠：原卷答案卷（answer_key_vlm、source_answer_key）或兩模型一致（ai:gemini+qwen）
+//   - 答案可靠：原卷答案卷（answer_key_vlm、source_answer_key）或兩模型一致（ai:gemini+qwen），且不是 disputed（答案卷與模型不一致）
 //   - 選擇題：2–5 個選項、單一答案且對得上選項；填充／計算題：有文字答案
 //   - 題幹寫「如圖」卻沒有附圖的排除；題幹＋選項完全相同的只留一題
 //
@@ -139,6 +139,7 @@ async function main() {
     if (!units.get(uk).skills.has(skill)) units.get(uk).skills.set(skill, { type, name, desc })
 
     // 題目池
+    if (q.answer_status === 'disputed') { skip('答案有爭議（答案卷與模型不一致）'); continue }
     if (!RELIABLE.has(q.answer_source)) { skip('答案不夠可靠或沒有答案'); continue }
     const stem = (q.stem ?? '').trim()
     const images = (q.images ?? []).map(i => i.file)
