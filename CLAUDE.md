@@ -1,0 +1,20 @@
+# CLAUDE.md — AUTO-STUDY 自主學習系統
+
+社群導流 → 免登入檢測 → 弱點與前置缺口 → 紙本專屬教材（定位符拍照批改）→ 即時推薦 → 虛擬老師「沂彥」板書動畫講解。
+路線與定案在 `docs/ROADMAP.md`，缺的資料與服務在 `docs/BACKLOG.md`，先讀這兩份。
+
+## 規則
+- **一律用中文回覆**。介面文字要短。
+- 技術棧：Next.js 15 App Router＋React 19＋TypeScript＋Tailwind（同 student-app）。Next 15 route handler 的 `params` 是 Promise。
+- **參考 repo 全部唯讀**：OLE-QS、Self-learning-sys、student-app、Teacher-manage、test-output-sys 只複製、不修改、不推送。
+- 題庫：`npm run bank` 讀 OLE-QS `data/export/` → `data/pool/`（不進版控）＋ `lib/data/*.json`（只有統計，進版控）。發現題目有錯，記下題目 id 告訴使用者，不改 OLE-QS。
+- 題庫題每題必須顯示出處（`cite`，OLE-QS 授權條件）。
+- **資料庫與 student-app 共用**：AUTO-STUDY 的資料表、函式、bucket 一律 `as_` 前綴；不改、不刪 student-app 的任何資料表。DDL 寫在 `supabase/migrations/`，由使用者在 SQL Editor 執行。
+- 金鑰只放 `.env.local`（已 gitignore），不印出、不 commit，不請使用者貼到對話裡。
+- 能力單位（skill key）：數學 `<冊>_<單元>:<題型>`（例 `7-1_1-1:T07`）；其他科暫用單元 `<冊>_<單元>:U`，等 OLE-QS 補題型（BACKLOG A1）。國文、歷史、地理、公民各版本課次不同，單元帶版本：`7-1_康軒/第三課:U`。
+- 段考範圍：`lib/scope.ts` 依「學校 → 縣市 → 全台」退回推算（`lib/data/scopes.json`，學校 id 是 `縣市|簡稱`）；段考日期 `lib/exam-calendar.ts`。
+- 對錯一律跟題庫答案比，AI 只判斷步驟與前置缺口。
+- 純函式放 `lib/`，改了跑 `npm test`。
+
+## 驗證
+`npx tsc --noEmit`、`npm run lint`、`npm test`、`npm run build`（Vercel build 會跑 ESLint，未使用的 import 會讓 build 失敗）
