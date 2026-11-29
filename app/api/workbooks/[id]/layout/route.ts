@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { saveLayout } from '@/lib/workbook-server'
+import { getLayout, saveLayout } from '@/lib/workbook-server'
 import { errorResponse } from '@/lib/api-util'
 import type { Layout } from '@/lib/workbook'
 
@@ -24,4 +24,10 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const p = Body.safeParse(await req.json().catch(() => null))
   if (!p.success) return NextResponse.json({ error: '版面資料錯誤' }, { status: 400 })
   try { await saveLayout(id, p.data.layout as Layout); return NextResponse.json({ ok: true }) } catch (e) { return errorResponse(e) }
+}
+
+// 拍照批改前讀版面
+export async function GET(_req: NextRequest, ctx: Ctx) {
+  const { id } = await ctx.params
+  try { return NextResponse.json({ layout: await getLayout(id) }) } catch (e) { return errorResponse(e) }
 }

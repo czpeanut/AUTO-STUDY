@@ -10,6 +10,7 @@
 
 import type { ConceptCard } from './concept'
 import type { SkillResult, GapResult } from './placement'
+import type { ItemResult } from './grading'
 
 // ── 版面幾何（mm，A4 直式）：列印頁、掃描校正共用 ──
 export const PAGE_W = 210
@@ -61,6 +62,7 @@ export type Section = {
   example?: WbQuestion & { worked?: WorkedStep[] }
   key: WbQuestion & { no: number; guide: StepGuide[] }   // no＝全卷題號（作答區、掃描用）
   prepared?: boolean                 // AI 講解、詳解、步驟已準備
+  result?: ItemResult                // 拍照批改結果（P3）
 }
 
 export type PlannedSection = Pick<Section, 'kind' | 'skill' | 'book' | 'unit' | 'unitTitle' | 'name' | 'desc' | 'reason'>
@@ -119,11 +121,11 @@ export function defaultGuide(difficulty: number | null): StepGuide[] {
   return labels.map(label => ({ label, prereq: null }))
 }
 
-/** 學生端：關鍵題未閱卷不給答案；例題是詳解示範，答案照給（只在有通過驗算的詳解時才會有例題） */
-export function publicSections(sections: Section[], graded: Set<number> = new Set()) {
+/** 學生端：關鍵題批改前不給答案；例題是詳解示範，答案照給（只在有通過驗算的詳解時才會有例題） */
+export function publicSections(sections: Section[]) {
   return sections.map(s => ({
     ...s,
-    key: { ...s.key, answer: graded.has(s.key.no) ? s.key.answer : null },
+    key: { ...s.key, answer: s.result ? s.key.answer : null },
   }))
 }
 

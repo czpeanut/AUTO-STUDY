@@ -3,7 +3,7 @@ import { db } from '@/lib/supabase-server'
 import { ownedStudentIds } from '@/lib/owner'
 import { catalogOf, findSkill, loadPool } from '@/lib/pool-server'
 import { loadOwned, PlacementError } from '@/lib/placement-server'
-import { assetUrl } from '@/lib/bank-sign'
+import { assetUrl, sign as hmac } from '@/lib/bank-sign'
 import { BOOK_NAME, examLabel } from '@/lib/exam-calendar'
 import { generateWithRetry } from '@/lib/gemini'
 import { safeJsonParse } from '@/lib/json'
@@ -24,7 +24,7 @@ export const AI_MODEL = (process.env.AS_GEMINI_MODEL ?? '').trim() || 'gemini-3.
 const hasAI = () => Boolean(process.env.GEMINI_API_KEY)
 
 type Target = { code: string; label: string; placementId: string; book: string; grade: number; semester: number; seq: number }
-type Row = {
+export type Row = {
   id: string; student_id: string; round: number; subject: string; target: Target; delivery: 'self_print' | 'mail'
   sections: Section[]; layout: Layout | Record<string, never>; status: string; created_at: string
 }
@@ -93,7 +93,7 @@ export async function createWorkbook(placementId: string, delivery: 'self_print'
   return { id: wbId }
 }
 
-async function loadWorkbook(id: string): Promise<Row> {
+export async function loadWorkbook(id: string): Promise<Row> {
   if (!/^[0-9a-f-]{36}$/.test(id)) throw new PlacementError('找不到這份教材', 404)
   const owned = await ownedStudentIds()
   const { data, error } = await db().from('as_workbooks').select(COLS).eq('id', id).maybeSingle()
@@ -102,24 +102,37 @@ async function loadWorkbook(id: string): Promise<Row> {
   return data as Row
 }
 
+export type NextStep = { id: string; kind: string; reason: string; target: Record<string, unknown> }
 export type WorkbookView = {
   id: string; code: string; title: string; label: string; subject: string; round: number; name: string
   delivery: 'self_print' | 'mail'; status: string; hasLayout: boolean; prepared: number
   sections: ReturnType<typeof publicSections>
+  next: NextStep[]
+  feed: string            // Realtime 頻道名稱（批改完伺服器送 refresh）
 }
+
+/** 能力 → 「七上 分數的四則運算」 */
+export function skillLabel(subject: string, skill: string | null): string | null {
+  if (!skill) return null
+  const [book] = skill.split('_')
+  return `${BOOK_NAME[book] ?? book} ${(findSkill(subject, skill)?.unitTitle ?? '').slice(0, 10)}`.trim()
+}
+
+/** 學生專屬的 Realtime 頻道名稱（不可猜；內容只有「重新整理」通知，資料仍要經 API 取） */
+export const feedTopic = (studentId: string) => `as-feed-${hmac('feed', studentId).slice(0, 24)}`
 
 export async function getWorkbook(id: string): Promise<WorkbookView> {
   const w = await loadWorkbook(id)
-  const { data: st } = await db().from('as_students').select('display_name').eq('id', w.student_id).maybeSingle()
+  const [{ data: st }, { data: recs }] = await Promise.all([
+    db().from('as_students').select('display_name').eq('id', w.student_id).maybeSingle(),
+    db().from('as_recommendations').select('id, kind, reason, target').eq('student_id', w.student_id).eq('status', 'active')
+      .contains('target', { workbookId: w.id }).order('priority', { ascending: false }).limit(6),
+  ])
   const sign = (q: { images?: string[]; optionImages?: (string | null)[] }) => ({
     ...(q.images ? { images: q.images.map(f => assetUrl(f)) } : {}),
     ...(q.optionImages ? { optionImages: q.optionImages.map(f => (f ? assetUrl(f) : null)) } : {}),
   })
-  const prereqLabel = (skill: string | null) => {
-    if (!skill) return null
-    const [book] = skill.split('_')
-    return `${BOOK_NAME[book] ?? book} ${(findSkill(w.subject, skill)?.unitTitle ?? '').slice(0, 10)}`.trim()
-  }
+  const prereqLabel = (skill: string | null) => skillLabel(w.subject, skill)
   const sections = publicSections(w.sections).map(s => ({
     ...s,
     example: s.example ? { ...s.example, ...sign(s.example) } : undefined,
@@ -130,6 +143,8 @@ export async function getWorkbook(id: string): Promise<WorkbookView> {
     title: `${w.target.label} · ${w.subject}專屬教材`, name: (st?.display_name as string | null) || '同學',
     delivery: w.delivery, status: w.status, hasLayout: Boolean((w.layout as Layout).pages?.length),
     prepared: w.sections.filter(s => s.prepared).length, sections,
+    next: (recs ?? []) as NextStep[],
+    feed: feedTopic(w.student_id),
   }
 }
 
@@ -271,3 +286,8 @@ export async function saveLayout(id: string, layout: Layout): Promise<void> {
   if (up.error) throw new PlacementError(up.error.message, 500)
 }
 
+
+export async function getLayout(id: string): Promise<Layout | null> {
+  const w = await loadWorkbook(id)
+  return (w.layout as Layout).pages?.length ? (w.layout as Layout) : null
+}

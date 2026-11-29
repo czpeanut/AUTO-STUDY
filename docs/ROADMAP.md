@@ -60,7 +60,12 @@
 - 排版：Paged.js 分頁＋伺服器端 KaTeX＋Playwright 輸出 PDF；定位符沿用 `scan.ts` 的 mm 座標
 - 兩種出貨：學生下載 PDF 自印／館方批次列印寄出
 
-### P3 拍照批改與即時推薦
+### P3 拍照批改與即時推薦（完成）
+- [x] 前端：定位符校正、頁碼條碼、劃記判讀、裁作答區（`lib/scan.ts`，Self-learning-sys 快照），找不到定位符改送整頁
+- [x] AI 抄寫步驟、找第一個錯的步驟、分觀念錯／粗心；錯在綁了前置的步驟＝前置缺口（`lib/grading.ts`）
+- [x] 寫入 `as_events`、`as_skill_state`、`as_prereq_gaps`（前置補強節答對 → resolved）、`as_scans`；手動修正選項
+- [x] 下一步推薦（先補前置 → 看講解 → 下一節 → 重測）寫 `as_recommendations`，Supabase Realtime 廣播通知學生端（實測 2 秒內跨分頁更新）
+- 實測：合成「手機倒拿、斜拍、光線不均」照片，校正、頁碼、劃記、AI 判讀全通
 - 拍照 → 定位符校正 → 頁碼 → 劃記＋作答區裁切 → 對錯跟題庫答案比，AI 只判斷錯在哪一步、缺哪個前置
 - 寫入 `as_events`，更新 `as_skill_state`、`as_prereq_gaps`，產生 `as_recommendations`
 - Supabase Realtime 推給學生端：「接下來練第 X 節」；前置缺口排進下一份教材與線上補課
