@@ -1,6 +1,8 @@
 // Light Crysis HUD 共用元件（樣式類別在 app/globals.css，規則見 docs/DESIGN.md）
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import Link from 'next/link'
 import { BRAND } from '@/lib/brand'
+import MeLink from '@/components/MeLink'
 
 export type Tone = 'sky' | 'emerald' | 'orange' | 'violet' | 'rose' | 'slate'
 
@@ -53,9 +55,9 @@ export function HudHeader({ status = 'ONLINE', right, children }: { status?: str
         </span>
       </div>
       <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-3 px-4 py-2">
-        <BrandMark />
+        <Link href="/" aria-label="回首頁"><BrandMark /></Link>
         {children}
-        {right}
+        {right ?? <MeLink />}
       </div>
     </header>
   )

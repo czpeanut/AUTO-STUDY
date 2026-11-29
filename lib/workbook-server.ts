@@ -1,6 +1,7 @@
 import 'server-only'
 import { db } from '@/lib/supabase-server'
 import { ownedStudentIds } from '@/lib/owner'
+import { isAdmin } from '@/lib/admin'
 import { catalogOf, findSkill, loadPool } from '@/lib/pool-server'
 import { loadOwned, PlacementError } from '@/lib/placement-server'
 import { assetUrl, sign as hmac } from '@/lib/bank-sign'
@@ -12,6 +13,7 @@ import { prereqUnits } from '@/lib/prereq'
 import { VISUAL_SPEC, plainCard } from '@/lib/concept'
 import { cleanGuide, cleanLesson, cleanWorked, fixLesson, fixWorked, type Lesson } from '@/lib/lesson'
 import { pickQuestion, rng, type PoolQuestion } from '@/lib/placement'
+import { recommend } from '@/lib/grading'
 import {
   LETTERS, defaultGuide, planSections, publicSections, validLayout, workbookCode,
   type Layout, type Section, type StepGuide, type WbQuestion, type WorkedStep,
@@ -85,6 +87,9 @@ export async function createWorkbook(placementId: string, delivery: 'self_print'
   }).select('id').single()
   if (ins.error) throw new PlacementError(ins.error.message, 500)
   const wbId = ins.data.id as string
+  // 一產生就給第一批「下一步」（寫第 1、2 節），批改後再更新
+  const recs = recommend(sections, wbId)
+  if (recs.length) await sb.from('as_recommendations').insert(recs.map(r => ({ student_id: p.student_id, ...r })))
   const preSkills = sections.filter(s => s.kind === 'prereq').map(s => s.skill)
   if (preSkills.length) {
     await sb.from('as_prereq_gaps').update({ status: 'scheduled', scheduled_workbook_id: wbId })
@@ -95,10 +100,11 @@ export async function createWorkbook(placementId: string, delivery: 'self_print'
 
 export async function loadWorkbook(id: string): Promise<Row> {
   if (!/^[0-9a-f-]{36}$/.test(id)) throw new PlacementError('找不到這份教材', 404)
-  const owned = await ownedStudentIds()
+  const [owned, admin] = await Promise.all([ownedStudentIds(), isAdmin()])
   const { data, error } = await db().from('as_workbooks').select(COLS).eq('id', id).maybeSingle()
   if (error) throw new PlacementError(error.message, 500)
-  if (!data || !owned.includes(data.student_id as string)) throw new PlacementError('找不到這份教材', 404)
+  // 館方（寄送清單）可以看與列印所有教材
+  if (!data || (!admin && !owned.includes(data.student_id as string))) throw new PlacementError('找不到這份教材', 404)
   return data as Row
 }
 
