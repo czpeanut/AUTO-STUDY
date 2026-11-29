@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Search, MapPin, CalendarClock, ScanLine } from 'lucide-react'
 import { Directive, HudButton, HudCard, HudDivider, HudLabel, HudPanel, Meter, Segment, toneOf } from '@/components/hud'
 
@@ -26,6 +27,9 @@ export default function ScopePicker() {
   const [data, setData] = useState<ScopeResp | null>(null)
   const [subject, setSubject] = useState('數學')
   const [picked, setPicked] = useState<Record<string, Set<string>>>({})
+  const [starting, setStarting] = useState(false)
+  const [err, setErr] = useState('')
+  const router = useRouter()
 
   // 學校自動完成
   useEffect(() => {
@@ -56,6 +60,21 @@ export default function ScopePicker() {
   const cur = data?.results[subject] ?? (subjects[0] ? data?.results[subjects[0]] : undefined)
   const curSubject = data?.results[subject] ? subject : subjects[0]
   const total = Object.values(picked).reduce((n, s) => n + s.size, 0)
+
+  const start = async () => {
+    if (!data || !cur) return
+    const units = cur.units.filter(u => picked[curSubject]?.has(u.id)).map(u => ({ id: u.id, share: u.share }))
+    setStarting(true); setErr('')
+    try {
+      const r = await fetch('/api/placement', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subject: curSubject, grade: data.exam.grade, semester: data.exam.semester, seq: data.exam.seq, schoolId: data.school?.id, basis: cur.basis, units }),
+      })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error ?? '無法開始')
+      router.push(`/test/${j.id}${window.location.search}`)   // 帶著導流參數（utm）到結果頁
+    } catch (e) { setErr(e instanceof Error ? e.message : '無法開始'); setStarting(false) }
+  }
 
   const toggle = (id: string) => setPicked(p => {
     const s = new Set(p[curSubject] ?? [])
@@ -179,8 +198,12 @@ export default function ScopePicker() {
                   </div>
                 </>
               )}
-              <Directive action={<HudButton tone="orange" disabled className="flex items-center gap-1.5"><ScanLine className="h-3.5 w-3.5" />開始檢測</HudButton>}>
-                勾好範圍後開始弱點檢測
+              <Directive action={
+                <HudButton tone="orange" disabled={starting || !(picked[curSubject]?.size)} onClick={start} className="flex items-center gap-1.5">
+                  <ScanLine className="h-3.5 w-3.5" />{starting ? '準備題目…' : `開始${curSubject}檢測`}
+                </HudButton>
+              }>
+                {err || `約 ${curSubject === '數學' ? '12–15' : '15'} 題・10 分鐘`}
               </Directive>
             </>
           )}
