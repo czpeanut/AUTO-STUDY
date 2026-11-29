@@ -87,7 +87,8 @@ export async function createWorkbook(placementId: string, delivery: 'self_print'
   }).select('id').single()
   if (ins.error) throw new PlacementError(ins.error.message, 500)
   const wbId = ins.data.id as string
-  // 一產生就給第一批「下一步」（寫第 1、2 節），批改後再更新
+  // 新教材取代舊教材：舊的「下一步」全部收掉，再給這份的第一批（寫第 1、2 節），批改後再更新
+  await sb.from('as_recommendations').update({ status: 'dismissed' }).eq('student_id', p.student_id).eq('status', 'active')
   const recs = recommend(sections, wbId)
   if (recs.length) await sb.from('as_recommendations').insert(recs.map(r => ({ student_id: p.student_id, ...r })))
   const preSkills = sections.filter(s => s.kind === 'prereq').map(s => s.skill)

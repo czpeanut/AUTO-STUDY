@@ -14,7 +14,7 @@ export type MeView = {
     id: string; name: string; grade: number | null; school: string | null
     placements: { id: string; label: string; subject: string; readiness: number | null; at: string }[]
     workbooks: { id: string; label: string; subject: string; round: number; status: string; total: number; graded: number; correct: number; at: string }[]
-    next: { id: string; kind: string; reason: string; target: Record<string, unknown> }[]
+    next: { id: string; kind: string; reason: string; target: Record<string, unknown>; workbook: string | null }[]
     weak: { skill: string; label: string; name: string; mastery: number }[]
     gaps: { skill: string; label: string; status: string }[]
   }[]
@@ -49,7 +49,13 @@ export async function getMe(): Promise<MeView> {
           graded: secs.filter(x => x.result).length, correct: secs.filter(x => x.result?.status === 'correct').length,
         }
       }),
-      next: (rec.data ?? []).filter(r => r.student_id === s.id).slice(0, 6).map(r => ({ id: r.id as string, kind: r.kind as string, reason: r.reason as string, target: r.target as Record<string, unknown> })),
+      next: (rec.data ?? []).filter(r => r.student_id === s.id).slice(0, 6).map(r => {
+        const w = (wb.data ?? []).find(x => x.id === (r.target as { workbookId?: string })?.workbookId)
+        return {
+          id: r.id as string, kind: r.kind as string, reason: r.reason as string, target: r.target as Record<string, unknown>,
+          workbook: w ? `${(w.target as { label?: string })?.label ?? ''} 第 ${w.round} 份` : null,
+        }
+      }),
       weak: (ss.data ?? []).filter(r => r.student_id === s.id && (r.mastery as number) < 0.6).slice(0, 8).map(r => {
         const sub = subjectOf(r.skill as string)
         return { skill: r.skill as string, label: skillLabel(sub, r.skill as string) ?? '', name: findSkill(sub, r.skill as string)?.name ?? '', mastery: Math.round((r.mastery as number) * 100) }

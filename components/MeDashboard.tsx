@@ -43,6 +43,7 @@ export default function MeDashboard() {
                       <HudCard tone={n.kind === 'prereq_review' ? 'violet' : n.kind === 'online_lesson' ? 'orange' : n.kind === 'retake' ? 'emerald' : 'sky'} className="transition hover:translate-x-0.5">
                         <div className="flex items-center gap-2">
                           <span className="bg-slate-900 px-1.5 py-0.5 font-hud text-[10px] font-bold text-white">{TAG[n.kind] ?? n.kind}</span>
+                          {n.workbook && <span className="truncate text-[11px] text-slate-500">{n.workbook}</span>}
                           <PlayCircle className="ml-auto h-4 w-4 text-sky-700" />
                         </div>
                         <div className="mt-1 text-sm font-bold text-slate-900">{n.reason}</div>
