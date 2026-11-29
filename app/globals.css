@@ -2,5 +2,75 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { --bg: #f7f8fa; --fg: #15171c; }
-body { background: var(--bg); color: var(--fg); }
+/* ── Light Crysis HUD（設計稿 CODEX STUDY Light Crysis HUD，說明見 docs/DESIGN.md） ── */
+:root {
+  --hud-bg: #eef3f8;
+  --hud-cyan: #0284c7;
+  --hud-emerald: #059669;
+  --hud-amber: #ea580c;
+  --hud-violet: #7c3aed;
+  --hud-rose: #e11d48;
+  --hud-ink: #0f172a;
+  --font-sans: 'Noto Sans TC';
+}
+
+body {
+  font-family: var(--font-sans), -apple-system, sans-serif;
+  background-color: var(--hud-bg);
+  color: var(--hud-ink);
+  background-image:
+    linear-gradient(to right, rgba(2, 132, 199, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(2, 132, 199, 0.07) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+@layer components {
+  .font-hud { font-family: var(--font-hud), var(--font-sans), sans-serif; letter-spacing: 0.05em; }
+  .font-mono-num { font-family: var(--font-mono), monospace; font-variant-numeric: tabular-nums; }
+
+  /* 斜切幾何：卡片右上＋左下切角、按鈕右上切角、標籤右下切角 */
+  .chamfer-card { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+  .chamfer-btn {
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease;
+  }
+  .chamfer-btn:hover:not(:disabled) { transform: translateX(3px); filter: brightness(1.07); }
+  .chamfer-btn:active:not(:disabled) { transform: translateX(1px) scale(0.985); }
+  .select-badge { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); }
+
+  /* 斜紋飾條、發光導線 */
+  .hud-hatch-bar {
+    background: repeating-linear-gradient(-55deg, rgba(2, 132, 199, 0.18), rgba(2, 132, 199, 0.18) 5px, rgba(255, 255, 255, 0.85) 5px, rgba(255, 255, 255, 0.85) 10px);
+    border-top: 1px solid rgba(2, 132, 199, 0.35);
+  }
+  .hud-divider { height: 1px; background: linear-gradient(90deg, rgba(2, 132, 199, 0.85), rgba(124, 58, 237, 0.45), transparent); }
+  .hud-grid-20 {
+    background-image:
+      linear-gradient(to right, rgba(2, 132, 199, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(2, 132, 199, 0.08) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .radar-spin { animation: hud-spin 14s linear infinite; }
+  .animate-hud { animation: hud-enter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .hud-scanline {
+    position: absolute; left: 0; right: 0; height: 3px; pointer-events: none; z-index: 10;
+    background: linear-gradient(90deg, #059669, #0284c7, #7c3aed);
+    box-shadow: 0 0 12px rgba(2, 132, 199, 0.65);
+    animation: hud-scan 1s linear forwards;
+  }
+  .dag-flow { stroke-dasharray: 6 6; animation: hud-flow 1.5s linear infinite; }
+
+  .scrollbar-hud::-webkit-scrollbar { width: 5px; height: 5px; }
+  .scrollbar-hud::-webkit-scrollbar-track { background: transparent; }
+  .scrollbar-hud::-webkit-scrollbar-thumb { background: #94a3b8; }
+}
+
+@keyframes hud-spin { to { transform: rotate(360deg); } }
+@keyframes hud-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes hud-scan { 0% { top: 0%; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+@keyframes hud-flow { to { stroke-dashoffset: -24; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-spin, .animate-hud, .hud-scanline, .dag-flow { animation: none; }
+}

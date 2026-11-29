@@ -33,6 +33,9 @@
 - [x] `scripts/build-bank.mjs`：五科題目池（`data/pool/`，不進版控）＋能力目錄＋**各校段考範圍統計**（`lib/data/school-scopes.json`）＋全台主流範圍（`lib/data/exam-scopes.json`）
 - [x] `lib/exam-calendar.ts`（依日期推算下一次段考）、`lib/scope.ts`（學校 → 縣市 → 全台，三層退回）
 - [x] `supabase/migrations/` 的 `as_` 資料表（使用者在 SQL Editor 執行）
+- [x] 外觀採用 Light Crysis HUD（`docs/DESIGN.md`、`components/hud.tsx`）
+- [x] 題庫附圖代理（短效簽章網址，`/api/bank/assets/...`）
+- [x] 首頁：年級＋學校 → 推算各科段考範圍（P1 第一步）
 - [ ] 題目池改放 Supabase（`as_bank_questions`）或保留檔案：等 P1 量測函式大小再決定
 
 ### P1 導流入口與檢測

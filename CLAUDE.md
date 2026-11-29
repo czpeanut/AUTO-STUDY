@@ -13,6 +13,8 @@
 - 金鑰只放 `.env.local`（已 gitignore），不印出、不 commit，不請使用者貼到對話裡。
 - 能力單位（skill key）：數學 `<冊>_<單元>:<題型>`（例 `7-1_1-1:T07`）；其他科暫用單元 `<冊>_<單元>:U`，等 OLE-QS 補題型（BACKLOG A1）。國文、歷史、地理、公民各版本課次不同，單元帶版本：`7-1_康軒/第三課:U`。
 - 段考範圍：`lib/scope.ts` 依「學校 → 縣市 → 全台」退回推算（`lib/data/scopes.json`，學校 id 是 `縣市|簡稱`）；段考日期 `lib/exam-calendar.ts`。
+- **外觀：Light Crysis HUD**（`docs/DESIGN.md`）：樣式在 `app/globals.css`、元件在 `components/hud.tsx`，不用圓角、斜切卡片與按鈕、標題寫成「英文代號 // 中文」。新畫面一律用這些元件。
+- 題庫附圖：不在 repo 裡，一律用 `lib/bank-sign.ts` 的 `assetUrl()` 產生短效簽章網址，經 `/api/bank/assets/...` 代理（`lib/oleqs.ts` 用 `OLEQS_SITE_CODE` 向 OLE-QS 網站取）；瀏覽器不直接連題庫網站。
 - 對錯一律跟題庫答案比，AI 只判斷步驟與前置缺口。
 - 純函式放 `lib/`，改了跑 `npm test`。
 
