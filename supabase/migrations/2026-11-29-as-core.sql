@@ -1,5 +1,6 @@
 -- AUTO-STUDY 核心資料表（與 student-app 共用 Supabase，一律 as_ 前綴，不動 student-app 的表）
--- 在 Supabase SQL Editor 整份執行；可重複執行（if not exists）。
+-- 在 Supabase SQL Editor 整份執行；可重複執行（if not exists）。最後會列出建好的 13 張 as_ 資料表。
+-- 與 student-app 的關係：沒有任何外鍵、觸發器或檢視表指向 student-app 的表；共用的只有 Supabase Auth 帳號（見 docs/DATA-SEPARATION.md）。
 -- 所有表開 RLS：伺服器 API 用 service role 讀寫；學生端只開「讀自己的推薦與熟練度」給 Realtime 用。
 
 create extension if not exists pgcrypto;
@@ -213,3 +214,15 @@ end $$;
 
 -- 拍照批改的照片（私有）
 insert into storage.buckets (id, name, public) values ('as-scans', 'as-scans', false) on conflict (id) do nothing;
+
+-- ── 標記：每個 AUTO-STUDY 物件都註明歸屬（搬遷、清點時用；見 docs/DATA-SEPARATION.md） ──
+do $$ declare t text; begin
+  for t in select tablename from pg_tables where schemaname = 'public' and tablename like 'as\_%' loop
+    execute format('comment on table public.%I is %L', t, 'AUTO-STUDY（與 student-app 無關，可整組搬遷）');
+  end loop;
+end $$;
+comment on function as_touch_updated_at() is 'AUTO-STUDY';
+
+-- 檢查：列出所有 AUTO-STUDY 資料表（應該是 13 張）
+select tablename, obj_description(('public.' || tablename)::regclass) as owner_note
+from pg_tables where schemaname = 'public' and tablename like 'as\_%' order by tablename;
