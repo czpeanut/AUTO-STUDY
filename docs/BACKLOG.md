@@ -23,7 +23,8 @@ AUTO-STUDY 五科都要做，但有些資料或服務還沒到位。這份文件
 | # | 缺什麼 | 補好之前 | 狀態 |
 |---|---|---|---|
 | B1 | 雲端 GPT-SoVITS（沂彥聲線）：需要 GPU 主機、訓練好的權重（`voice/dataset` 30 句已處理好） | 用 Gemini TTS | 待補 |
-| B2 | 沂彥立繪：ZIP 裡只有 6 個姿勢（smile、explain、cheer、surprised、think、shy），沒有「指著黑板」「寫板書」的姿勢 | 用 explain 姿勢＋板書在旁邊 | 待補 |
+| B2 | 沂彥立繪：ZIP 裡只有 6 個姿勢（smile、explain、cheer、surprised、think、shy），沒有「指著黑板」「寫板書」的姿勢 | 用 explain 姿勢＋黑板在旁邊（已上線） | 待補 |
+| B7 | 板書目前是「由左到右描出」的動畫，不是真的逐筆筆順（Hanzi Writer／SVG 路徑描繪） | 描出效果 | 待補 |
 | B3 | Teacher-manage 只有國小《五上 9 多位數乘除技巧》板書範本 | 板書由 AI 依國中題型產生 | 待補 |
 | B4 | 社群導流的落地頁文案、方案與價格 | 先做免費檢測與報告 | 待補 |
 | B5 | LINE 官方帳號（家長通知、留資料） | 先收手機號碼 | 待補 |

@@ -70,12 +70,19 @@
 - 寫入 `as_events`，更新 `as_skill_state`、`as_prereq_gaps`，產生 `as_recommendations`
 - Supabase Realtime 推給學生端：「接下來練第 X 節」；前置缺口排進下一份教材與線上補課
 
-### P4 虛擬老師與板書動畫
+### P4 虛擬老師與板書動畫（完成）
+- [x] `components/teacher/yiyan-engine.js`：suit_dialogue 的 WebGL 引擎原樣包成工廠函式（網格變形、7 種情緒、眨眼、依音量動嘴）；素材在 `public/teacher/`
+- [x] 板書腳本（`lib/board.ts`）：旁白＋表情＋板書動作（標題／白黃粉筆算式／小字／紅框答案／速解／圖解），答案要等於題庫答案
+- [x] 黑板（`components/teacher/Chalkboard.tsx`）：三色粉筆、由左到右描出來，跟著語音時間寫
+- [x] 語音：Gemini TTS（`gemini-3.8-flash-tts`、Charon），只給已留資料的學生用、有頻率限制
+- [x] `/lesson/[教材]/[題號]`（`?mode=prereq` 先補前置），標準講法快取在 `as_solutions.board`，開場依批改結果個人化
 - `<Teacher>`：suit_dialogue 引擎拆成元件（情緒標記、嘴型、眨眼）
 - 板書腳本 JSON：每句旁白對應板書動作（寫字、畫線、框重點、SVG 圖），筆畫動畫，與 TTS 時間軸同步
 - 中文筆順用 Hanzi Writer，算式與圖形用 SVG 路徑逐筆描繪
 
-### P5 隨時發問與調整教法
+### P5 隨時發問與調整教法（完成）
+- [x] 「這段我不懂」／打字發問 → 換教法重講（換個說法／用圖解／先補前置），依這位學生各教法的聽懂率挑（`lib/tutor-policy.ts`）
+- [x] 「懂了／還是不懂」記到 `as_teaching_prefs`；對話存 `as_tutor_sessions`、`as_tutor_turns`，事件存 `as_events`
 - 「我不懂」或打字／說話 → 暫停 → 判斷卡在哪一步 → 換說法／換圖解／退回前置
 - 記錄有效教法（`as_teaching_prefs`），下次優先使用
 

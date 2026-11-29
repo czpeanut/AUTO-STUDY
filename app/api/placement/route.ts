@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { startPlacement } from '@/lib/placement-server'
 import { errorResponse } from '@/lib/api-util'
 import { SUBJECTS } from '@/lib/scope'
+import { allow, clientIp } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
 
@@ -18,6 +19,7 @@ const Body = z.object({
 
 // 開始檢測
 export async function POST(req: NextRequest) {
+  if (!allow(`placement:${clientIp(req.headers)}`, 12, 60 * 60_000)) return NextResponse.json({ error: '檢測次數太多，請稍後再試' }, { status: 429 })
   const p = Body.safeParse(await req.json().catch(() => null))
   if (!p.success) return NextResponse.json({ error: '參數錯誤' }, { status: 400 })
   try { return NextResponse.json(await startPlacement(p.data)) } catch (e) { return errorResponse(e) }

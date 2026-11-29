@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Printer, Truck, GitBranch, Target, Radio, Check, X, Minus } from 'lucide-react'
+import { Printer, Truck, GitBranch, Target, Radio, Check, X, Minus, PlayCircle } from 'lucide-react'
 import { HudButton, HudCard, HudDivider, HudLabel, HudPanel } from '@/components/hud'
 import WorkbookScan from '@/components/WorkbookScan'
 import { BOOK_NAME } from '@/lib/exam-calendar'
@@ -54,13 +54,7 @@ export default function WorkbookOverview({ id }: { id: string }) {
         <HudPanel index="05" title="NEXT" sub="下一步" action={live ? <span className="flex items-center gap-1 font-hud text-[11px] font-bold text-emerald-700"><Radio className="h-3.5 w-3.5" />LIVE</span> : undefined}>
           <div className="grid gap-2 md:grid-cols-2">
             {wb.next.map((n, i) => (
-              <div key={n.id} className={`chamfer-card animate-hud border border-l-4 border-slate-300 px-3 py-2 ${NEXT_TONE[n.kind] ?? ''}`}>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono-num text-[11px] font-bold text-slate-400">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="bg-slate-900 px-1.5 py-0.5 font-hud text-[10px] font-bold text-white">{NEXT_TAG[n.kind] ?? n.kind}</span>
-                </div>
-                <div className="mt-1 text-sm font-bold text-slate-900">{n.reason}</div>
-              </div>
+              <NextCard key={n.id} n={n} i={i} wbId={id} />
             ))}
           </div>
         </HudPanel>
@@ -135,6 +129,7 @@ function SectionCard({ s, wbId, onChange }: { s: Sec; wbId: string; onChange: ()
           {r.prereq && step?.prereqLabel && <div className="font-bold text-violet-700">↺ 前置缺口：{step.prereqLabel}</div>}
         </div>
       )}
+      <Link href={`/lesson/${wbId}/${s.key.no}`} className="mt-1.5 inline-flex items-center gap-1 font-hud text-[10px] font-bold tracking-wider text-sky-700 hover:text-sky-900"><PlayCircle className="h-3.5 w-3.5" />沂彥講解</Link>
       {edit && (
         <div className="mt-2 flex flex-wrap gap-1">
           {s.key.options.map((_, i) => (
@@ -145,4 +140,20 @@ function SectionCard({ s, wbId, onChange }: { s: Sec; wbId: string; onChange: ()
       )}
     </HudCard>
   )
+}
+
+function NextCard({ n, i, wbId }: { n: WorkbookView['next'][number]; i: number; wbId: string }) {
+  const section = Number(n.target.section)
+  const href = n.kind === 'prereq_review' ? `/lesson/${wbId}/${section}?mode=prereq` : n.kind === 'online_lesson' ? `/lesson/${wbId}/${section}` : n.kind === 'retake' ? '/' : null
+  const body = (
+    <div className={`chamfer-card animate-hud h-full border border-l-4 border-slate-300 px-3 py-2 ${NEXT_TONE[n.kind] ?? ''} ${href ? 'transition hover:translate-x-0.5' : ''}`}>
+      <div className="flex items-center gap-2">
+        <span className="font-mono-num text-[11px] font-bold text-slate-400">{String(i + 1).padStart(2, '0')}</span>
+        <span className="bg-slate-900 px-1.5 py-0.5 font-hud text-[10px] font-bold text-white">{NEXT_TAG[n.kind] ?? n.kind}</span>
+        {href && <span className="ml-auto flex items-center gap-1 font-hud text-[10px] font-bold text-sky-700"><PlayCircle className="h-3.5 w-3.5" />{n.kind === 'retake' ? 'GO' : 'PLAY'}</span>}
+      </div>
+      <div className="mt-1 text-sm font-bold text-slate-900">{n.reason}</div>
+    </div>
+  )
+  return href ? <Link href={href} className="block">{body}</Link> : body
 }
