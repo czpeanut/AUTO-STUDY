@@ -80,11 +80,11 @@ export function rng(seed: number) {
   return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296 }
 }
 
-/** 挑一題：單選、不是題組、沒出過；數學偏好難度 2，原卷答案優先 */
-export function pickQuestion(pool: PoolQuestion[], skill: string, used: Set<string>, rand: () => number, math: boolean): PoolQuestion | null {
+/** 挑一題：單選、不是題組、沒出過；數學偏好難度 target（預設 2），原卷答案優先 */
+export function pickQuestion(pool: PoolQuestion[], skill: string, used: Set<string>, rand: () => number, math: boolean, target = 2): PoolQuestion | null {
   const cands = pool.filter(q => q.skill === skill && q.kind === 'choice' && !q.groupId && !used.has(q.id) && typeof q.answer === 'number')
   if (!cands.length) return null
-  const score = (q: PoolQuestion) => (math ? Math.abs((q.difficulty ?? 2) - 2) * 2 : 0) + (q.answerStatus === 'verified' ? 0 : 0.5)
+  const score = (q: PoolQuestion) => (math ? Math.abs((q.difficulty ?? 2) - target) * 2 : 0) + (q.answerStatus === 'verified' ? 0 : 0.5)
   const best = Math.min(...cands.map(score))
   const top = cands.filter(q => score(q) === best)
   return top[Math.floor(rand() * top.length)]

@@ -1,12 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Check, X, ArrowRight, Lock, GitBranch } from 'lucide-react'
+import { Check, X, ArrowRight, Lock, GitBranch, Printer, Truck } from 'lucide-react'
 import MathText from '@/components/MathText'
 import { Directive, HudButton, HudCard, HudDivider, HudLabel, HudPanel, Meter, toneOf } from '@/components/hud'
 import type { PlacementView } from '@/lib/placement-server'
 import { BOOK_NAME } from '@/lib/exam-calendar'
+import { autoMath } from '@/lib/mathify'
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E']
 const ORDER = { weak: 0, untested: 1, ok: 2 } as const
@@ -80,7 +82,7 @@ export default function PlacementRunner({ id }: { id: string }) {
               <button key={i} type="button" disabled={Boolean(graded)} onClick={() => setChoice(i)}
                 className={`chamfer-card flex items-start gap-3 border-2 px-3 py-2.5 text-left text-sm ${cls}`}>
                 <span className={`font-hud text-sm font-bold ${choice === i ? 'text-sky-700' : 'text-slate-500'}`}>{LETTERS[i]}</span>
-                <span className="flex-1"><MathText>{o}</MathText>
+                <span className="flex-1"><MathText>{autoMath(o)}</MathText>
                   {q.optionImages?.[i] && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={q.optionImages[i]!} alt={`選項 ${LETTERS[i]}`} className="mt-1 max-h-32" />
@@ -183,10 +185,35 @@ function ResultView({ v, onClaimed }: { v: PlacementView; onClaimed: (v: Placeme
               </div>
             </div>
           ) : (
-            <Directive action={<HudButton tone="orange" disabled>產生專屬教材</HudButton>}>下一步：依弱點產生專屬教材</Directive>
+            <MakeWorkbook placementId={v.id} />
           )}
         </div>
       </div>
     </HudPanel>
+  )
+}
+
+function MakeWorkbook({ placementId }: { placementId: string }) {
+  const router = useRouter()
+  const [busy, setBusy] = useState<'' | 'self_print' | 'mail'>('')
+  const [err, setErr] = useState('')
+  const make = async (delivery: 'self_print' | 'mail') => {
+    setBusy(delivery); setErr('')
+    try {
+      const r = await fetch('/api/workbooks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ placementId, delivery }) })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.error ?? '產生失敗')
+      router.push(`/workbook/${j.id}`)
+    } catch (e) { setErr(e instanceof Error ? e.message : '產生失敗'); setBusy('') }
+  }
+  return (
+    <Directive action={
+      <div className="flex flex-wrap gap-2">
+        <HudButton tone="orange" disabled={Boolean(busy)} onClick={() => make('self_print')} className="flex items-center gap-1.5"><Printer className="h-3.5 w-3.5" />{busy === 'self_print' ? '產生中…' : '自己列印'}</HudButton>
+        <HudButton tone="slate" disabled={Boolean(busy)} onClick={() => make('mail')} className="flex items-center gap-1.5"><Truck className="h-3.5 w-3.5" />{busy === 'mail' ? '產生中…' : '寄紙本給我'}</HudButton>
+      </div>
+    }>
+      {err || '下一步：產生專屬教材'}
+    </Directive>
   )
 }

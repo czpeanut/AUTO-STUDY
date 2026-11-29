@@ -15,7 +15,9 @@
 - 段考範圍：`lib/scope.ts` 依「學校 → 縣市 → 全台」退回推算（`lib/data/scopes.json`，學校 id 是 `縣市|簡稱`）；段考日期 `lib/exam-calendar.ts`。
 - **外觀：Light Crysis HUD**（`docs/DESIGN.md`）：樣式在 `app/globals.css`、元件在 `components/hud.tsx`，不用圓角、斜切卡片與按鈕、標題寫成「英文代號 // 中文」。新畫面一律用這些元件。
 - 題庫附圖：不在 repo 裡，一律用 `lib/bank-sign.ts` 的 `assetUrl()` 產生短效簽章網址，經 `/api/bank/assets/...` 代理（`lib/oleqs.ts` 用 `OLEQS_SITE_CODE` 向 OLE-QS 網站取）；瀏覽器不直接連題庫網站。
-- 對錯一律跟題庫答案比，AI 只判斷步驟與前置缺口。
+- 對錯一律跟題庫答案比，AI 只判斷步驟與前置缺口。AI 產生的例題詳解，答案要等於題庫答案才用。
+- 專屬教材（`docs/WORKBOOK.md`）：`lib/workbook.ts`（排小節、版面 mm 座標，與拍照批改共用）、`lib/workbook-server.ts`（選題、AI 準備與快取）、`components/WorkbookPrint.tsx`（列印頁）。AI 文字一律經 `lib/lesson.ts`／`lib/mathify.ts` 整理。
+- 快照（不要單邊改）：`components/MathText.tsx`、`GeometryFigure.tsx`、`lib/gemini.ts`、`lib/latex-repair.ts`（student-app）；`components/ConceptCard.tsx`、`lib/concept.ts`、`lib/json.ts`、`lib/prereq.ts`（Self-learning-sys）。
 - 純函式放 `lib/`，改了跑 `npm test`。
 
 ## 驗證

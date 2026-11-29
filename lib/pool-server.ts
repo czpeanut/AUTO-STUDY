@@ -21,11 +21,14 @@ const catalog = (catalogJson as unknown as { subjects: Record<string, Record<str
 export const catalogOf = (subject: string, book: string): CatalogUnit[] | undefined => catalog[subject]?.[book]
 
 /** 能力 key → 單元名稱與題型名稱 */
-export function describeSkill(subject: string, skill: string): { unitTitle: string; name: string } {
+export function describeSkill(subject: string, skill: string): { unitTitle: string; name: string; desc: string } {
+  return findSkill(subject, skill) ?? { unitTitle: '', name: skill, desc: '' }
+}
+export function findSkill(subject: string, skill: string): { unitTitle: string; name: string; desc: string } | null {
   const book = skill.split('_')[0]
   for (const u of catalogOf(subject, book) ?? []) {
     const k = u.skills.find(s => s.key === skill)
-    if (k) return { unitTitle: u.title, name: k.name }
+    if (k) return { unitTitle: u.title, name: k.name, desc: k.desc }
   }
-  return { unitTitle: '', name: skill }
+  return null
 }

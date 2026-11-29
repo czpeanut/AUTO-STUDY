@@ -1,6 +1,6 @@
 import 'server-only'
-import { createHash, randomBytes } from 'node:crypto'
-import { cookies } from 'next/headers'
+import { randomBytes } from 'node:crypto'
+import { anonToken, tokenHash } from '@/lib/owner'
 import { db } from '@/lib/supabase-server'
 import { catalogOf, describeSkill, loadPool } from '@/lib/pool-server'
 import { assetUrl } from '@/lib/bank-sign'
@@ -12,24 +12,13 @@ import {
 } from '@/lib/placement'
 
 // 檢測的伺服器流程。答案只存在 as_placements.items（伺服器讀），送到瀏覽器的題目不含答案。
-// 免登入：瀏覽器帶 httpOnly cookie as_anon，資料庫只存它的雜湊。
+// 免登入：擁有權見 lib/owner.ts。
 
-const ANON = 'as_anon'
 const COLS = 'id, student_id, anon_token_hash, subject, grade, semester, exam_seq, items, result, status, scope'
-const hash = (s: string) => createHash('sha256').update(s).digest('hex')
+const hash = tokenHash
 
 export class PlacementError extends Error {
   constructor(message: string, public status = 400) { super(message) }
-}
-
-/** 取得（沒有就發一個）匿名代碼 */
-export async function anonToken(create: boolean): Promise<string | null> {
-  const jar = await cookies()
-  const cur = jar.get(ANON)?.value
-  if (cur || !create) return cur ?? null
-  const t = randomBytes(24).toString('base64url')
-  jar.set(ANON, t, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 60 * 60 * 24 * 180, path: '/' })
-  return t
 }
 
 const LIMITS: Record<string, { targets: number; prereq: number }> = { 數學: { targets: 12, prereq: 3 } }
@@ -140,7 +129,7 @@ export async function startPlacement(input: {
   return view(data as Row)
 }
 
-async function loadOwned(id: string): Promise<Row> {
+export async function loadOwned(id: string): Promise<Row> {
   if (!/^[0-9a-f-]{36}$/.test(id)) throw new PlacementError('找不到這份檢測', 404)
   const token = await anonToken(false)
   const { data, error } = await db().from('as_placements')
