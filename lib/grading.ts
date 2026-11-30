@@ -6,6 +6,7 @@
 // 推薦：先補前置 → 看講解（觀念錯但不是前置問題）→ 照順序寫下一節 → 全部寫完就重測。
 
 import type { Section, StepGuide } from './workbook'
+import { clipMath, wrapLatexRuns } from './mathify'
 
 export type ErrorType = 'concept' | 'careless' | null
 export type ItemResult = {
@@ -52,7 +53,7 @@ export function buildResult(sec: Pick<Section, 'key'>, omrChosen: number | null 
   const errorType: ErrorType = status === 'correct' && !firstWrongStep ? null : (et ?? (firstWrongStep ? 'concept' : null))
   return {
     status, chosen, steps, firstWrongStep, errorType,
-    note: typeof ai?.note === 'string' ? ai.note.slice(0, 24) : (ai ? '' : '只判讀劃記'),
+    note: typeof ai?.note === 'string' ? clipMath(wrapLatexRuns(ai.note), 40) : (ai ? '' : '只判讀劃記'),
     prereq: status === 'correct' && errorType !== 'concept' ? null : prereqFromStep(k.guide, firstWrongStep, errorType),
     source: 'scan', at,
   }

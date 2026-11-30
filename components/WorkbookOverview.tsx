@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { Printer, Truck, GitBranch, Target, Radio, Check, X, Minus, PlayCircle } from 'lucide-react'
 import { HudButton, HudCard, HudDivider, HudLabel, HudPanel } from '@/components/hud'
 import WorkbookScan from '@/components/WorkbookScan'
+import MathText from '@/components/MathText'
+import { clipMath } from '@/lib/mathify'
 import { BOOK_NAME } from '@/lib/exam-calendar'
 import { LETTERS } from '@/lib/workbook'
 import { browserDb } from '@/lib/supabase-browser'
@@ -125,7 +127,7 @@ function SectionCard({ s, wbId, onChange }: { s: Sec; wbId: string; onChange: ()
             {r.source === 'manual' && <span className="font-normal text-slate-400">（手動）</span>}
           </div>
           {step && <div className="text-slate-600">卡在 {'①②③④'[r.firstWrongStep! - 1]} {step.label}{r.errorType === 'careless' ? '（粗心）' : ''}</div>}
-          {r.note && r.status !== 'correct' && <div className="text-slate-500">{r.note}</div>}
+          {r.note && r.status !== 'correct' && <div className="text-slate-500"><MathText>{clipMath(r.note, 40)}</MathText></div>}
           {r.prereq && step?.prereqLabel && <div className="font-bold text-violet-700">↺ 前置缺口：{step.prereqLabel}</div>}
         </div>
       )}

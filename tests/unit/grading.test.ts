@@ -69,3 +69,10 @@ describe('推薦優先度', () => {
     expect(r.every(x => Number.isInteger(x.priority))).toBe(true)
   })
 })
+
+describe('評語', () => {
+  it('評語裡的數學式不會被截斷成落單的 $', () => {
+    const r = buildResult(sec(1), 2, { note: '根號值必為非負數，$\\sqrt{(-7)^2}=7$ 不是 -7', firstWrongStep: 1, errorType: 'concept' }, 0)
+    expect((r.note.match(/\$/g) ?? []).length % 2).toBe(0)
+  })
+})
