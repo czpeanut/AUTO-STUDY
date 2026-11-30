@@ -2,7 +2,7 @@
 
 ## 一次性設定
 
-1. Vercel → Add New Project → 匯入 `czpeanut/AUTO-STUDY`。Framework 會自動認成 Next.js，Build／Install 指令都用預設。
+1. 先把程式合併進 `main`（Vercel 匯入時讀的是 `main`；`main` 只有 README 時會被認成 Other）。再到 Vercel → Add New Project → 匯入 `czpeanut/AUTO-STUDY`。`vercel.json` 已指定 `framework: nextjs`，Build／Install 指令都用預設。
 2. 區域：`vercel.json` 已固定 `hnd1`（東京），跟 Supabase 同區，不要改。
 3. Environment Variables（Production 與 Preview 都要）：
 
