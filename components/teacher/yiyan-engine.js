@@ -318,7 +318,7 @@ const Voice={ctx:null,analyser:null,src:null,bins:null,
   pcmToBuffer(b64,rate){ const bin=atob(b64),len=bin.length>>1,buf=this.ensure().createBuffer(1,len,rate),ch=buf.getChannelData(0);
     for(let i=0;i<len;i++){ let v=bin.charCodeAt(i*2)|(bin.charCodeAt(i*2+1)<<8); if(v>=32768)v-=65536; ch[i]=v/32768; } return buf; },
   play(buffer,onStart){ return new Promise(res=>{ const ctx=this.ensure(); if(!ctx){ res(); return; }
-    const an=ctx.createAnalyser(); an.fftSize=512; an.smoothingTimeConstant=0.45;
+    const an=ctx.createAnalyser(); an.fftSize=512; an.smoothingTimeConstant=0.45; this.peak=0; this.floor=null;
     const src=ctx.createBufferSource(); src.buffer=buffer; src.connect(an); an.connect(ctx.destination);
     this.analyser=an; this.src=src; this.bins=new Uint8Array(an.frequencyBinCount);
     src.onended=()=>{ if(this.src===src){ this.src=null; this.analyser=null; } res(); };
@@ -335,7 +335,14 @@ const Voice={ctx:null,analyser:null,src:null,bins:null,
       else if(hz>=2200&&hz<5200){ high+=v; nh++; }
     }
     low=nl?low/nl:0; mid=nm?mid/nm:0; high=nh?high/nh:0;
-    const total=clamp((low*0.35+mid*0.5+high*0.15)*2.1,0,1);
+    // 【AUTO-STUDY 修改】原本固定增益 ×2.1，Gemini TTS 音量大、壓縮重，會一直頂到 1 → 嘴巴整段張開。
+    // 改成自動增益：追蹤最近的高點（慢慢衰減）與低點（慢慢上升），用相對位置決定開合，每個音節都有開有合。
+    const raw=low*0.35+mid*0.5+high*0.15;
+    this.peak=Math.max(raw,(this.peak||0.05)*0.993);
+    this.floor=Math.min(raw,(this.floor==null?raw:this.floor)+0.006);
+    const span=Math.max(0.06,this.peak-this.floor);
+    // 次方曲線拉開對比：只有音節的峰值才大張嘴，其餘是小張嘴或閉嘴
+    const total=raw<0.015?0:Math.pow(clamp((raw-this.floor)/span,0,1),1.7);
     return {total,low,mid,high};
   },
   stop(){ try{ this.src&&this.src.stop(); }catch(e){} this.src=null; this.analyser=null; if(window.speechSynthesis) speechSynthesis.cancel(); }
@@ -370,6 +377,8 @@ const Voice={ctx:null,analyser:null,src:null,bins:null,
     },
     /** 使用者點擊後先呼叫，解鎖瀏覽器音訊 */
     unlock: () => Voice.ensure(),
+    /** 除錯：目前嘴型與音量（測試用） */
+    mouth: () => ({ vis: S.mouth.vis, level: S.mouth.level, speaking: S.mouth.speaking, bands: Voice.analyser ? Voice.bands() : null }),
     stop: () => { Voice.stop(); S.mouth.speaking = false },
     destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); Voice.stop(); try { Voice.ctx && Voice.ctx.close() } catch (e) {} },
   }

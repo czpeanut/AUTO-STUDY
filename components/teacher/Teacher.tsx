@@ -20,6 +20,7 @@ type Engine = {
   unlock: () => void
   stop: () => void
   destroy: () => void
+  mouth?: () => { vis: string; level: number; speaking: boolean; bands: { total: number } | null }
 }
 
 const Teacher = forwardRef<TeacherHandle, { className?: string }>(function Teacher({ className }, ref) {
@@ -32,6 +33,7 @@ const Teacher = forwardRef<TeacherHandle, { className?: string }>(function Teach
     import('./yiyan-engine.js').then(m => m.createYiyan(canvas.current!, '/teacher')).then((e: Engine) => {
       if (!alive) { e.destroy(); return }
       eng.current = e; setState('ready')
+      ;(canvas.current as unknown as { __yiyan?: Engine }).__yiyan = e   // 測試用：讀嘴型
     }).catch(err => { console.error(err); if (alive) setState('error') })
     return () => { alive = false; eng.current?.destroy(); eng.current = null }
   }, [])

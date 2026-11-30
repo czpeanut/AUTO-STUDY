@@ -121,7 +121,10 @@ export default function LessonPlayer({ workbookId, no, mode }: { workbookId: str
         {/* 左：沂彥＋字幕 */}
         <div className="min-w-0 space-y-2">
           <div className="relative h-[380px] overflow-hidden border-2 border-sky-600/40 bg-[radial-gradient(115%_88%_at_50%_30%,#273245,#151c29_60%,#090c14)] lg:h-[460px]">
-            <Teacher ref={teacher} className="absolute inset-x-0 top-0 mx-auto h-[115%] aspect-[560/670]" />
+            {/* 依角色比例（560:670）置中；外框寬度由高度決定，水平置中後多出的部分被裁掉 */}
+            <div className="absolute left-1/2 top-[2%] aspect-[560/670] h-[112%] -translate-x-1/2">
+              <Teacher ref={teacher} className="h-full w-full" />
+            </div>
             <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#090c14] to-transparent" />
             <span className="absolute left-2 top-2 bg-sky-600 px-2 py-0.5 font-hud text-[10px] font-bold tracking-widest text-white">YI YAN</span>
           </div>

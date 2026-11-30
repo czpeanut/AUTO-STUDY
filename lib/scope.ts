@@ -86,7 +86,7 @@ export function inferScope(data: ScopeData, q: ScopeQuery): ScopeResult | null {
     const yrs = slot.years.length ? `${slot.years[0]}${slot.years.length > 1 ? `–${slot.years[slot.years.length - 1]}` : ''} 學年` : ''
     return {
       basis: t.basis, docs: slot.docs, years: slot.years, publisher: pub, units, suggested,
-      reason: `依${where}${yrs} ${slot.docs} 份段考卷`,
+      reason: `依${where} ${yrs ? `${yrs} ` : ""}${slot.docs} 份段考卷`,
     }
   }
   return null

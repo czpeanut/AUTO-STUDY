@@ -19,6 +19,8 @@ import { SUBJECTS } from '@/lib/scope'
 // 學生按「我不懂」或發問時換教法重講，並記錄哪種教法對這位學生有效（as_teaching_prefs）。
 
 type Q = WbQuestion & { qid: string }
+/** 標準講法的快取鍵；板書規格改了（v2：十字交乘、多用圖解）就換版本，舊快取自動重產 */
+const SCRIPT_KEY = 'standard_v2'
 export type LessonView = {
   sessionId: string
   title: string
@@ -36,7 +38,7 @@ async function aiScript(strategy: Strategy, ctx: { subject: string; skillName: s
   const how: Record<Strategy, string> = {
     standard: '標準講法：先點出這題考什麼觀念，再一步一步解，最後提醒常見錯誤。',
     rephrase: '換個說法：學生剛才沒聽懂。用更生活化的比喻、更小的步伐重講，不要重複剛才的句子。',
-    visual: '用圖解：學生剛才沒聽懂。這次一定要用 visual 圖解（數線、面積模型、步驟流程、幾何圖等）帶著看，邊畫邊講。',
+    visual: '用圖解：學生剛才沒聽懂。這次一定要畫圖（visual 的數線、面積模型、步驟流程、幾何圖，或因式分解的 cross 十字交乘圖）帶著看，邊畫邊講。',
     prereq: `先補前置：學生卡住的原因是以前的觀念「${ctx.prereqLabel ?? '前置觀念'}」不穩。先用 2–3 段把那個舊觀念講清楚（舉最簡單的例子），再接回這題。`,
   }
   const prompt = `${PERSONA}
@@ -103,13 +105,13 @@ export async function startLesson(workbookId: string, no: number, mode: 'section
   const info = findSkill(w.subject, skill)
   const sb = db()
   const { data: cached } = await sb.from('as_solutions').select('steps, board').eq('question_id', q.qid).maybeSingle()
-  let script = (cached?.board as Record<string, Script> | null)?.standard ?? null
+  let script = (cached?.board as Record<string, Script> | null)?.[SCRIPT_KEY] ?? null
   if (!script) {
     if (!process.env.GEMINI_API_KEY) throw new PlacementError('講解需要 AI，目前沒有設定', 503)
     script = await aiScript('standard', { subject: w.subject, skillName: info?.name ?? title, unitTitle: info?.unitTitle ?? '', q, guide })
     if (!script) throw new PlacementError('講解產生失敗，請再試一次', 502)
     await sb.from('as_solutions').upsert({
-      question_id: q.qid, steps: cached?.steps ?? {}, board: { ...((cached?.board as object) ?? {}), standard: script }, model: AI_MODEL,
+      question_id: q.qid, steps: cached?.steps ?? {}, board: { ...((cached?.board as object) ?? {}), [SCRIPT_KEY]: script }, model: AI_MODEL,
     }, { onConflict: 'question_id' })
   }
   const step = r?.firstWrongStep ? s.key.guide[r.firstWrongStep - 1] : undefined
