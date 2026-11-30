@@ -18,6 +18,8 @@ export type BoardOp =
   | { op: 'answer'; text: string }
   | { op: 'tip'; text: string }
   | { op: 'visual'; visual: Visual }
+  /** 十字交乘：左欄是首項的兩個因式、右欄是常數項的兩個因式，交叉相乘加起來＝一次項 */
+  | { op: 'cross'; left: [string, string]; right: [string, string]; check?: string; result?: string }
 
 export type Beat = { say: string; emo: Emotion; board: BoardOp[] }
 export type Script = { title: string; strategy: Strategy; beats: Beat[]; answer?: number }
@@ -56,6 +58,11 @@ function cleanOp(raw: unknown): BoardOp | null {
     case 'answer': { const text = tex(o.text, 40); return text ? { op: 'answer', text } : null }
     case 'tip': { const text = tex(o.text, 40); return text ? { op: 'tip', text } : null }
     case 'visual': { const visual = cleanVisual(o.visual); return visual ? { op: 'visual', visual } : null }
+    case 'cross': {
+      const l = arr(o.left).map(x => str(x, 12)).filter(Boolean), r = arr(o.right).map(x => str(x, 12)).filter(Boolean)
+      if (l.length !== 2 || r.length !== 2) return null
+      return { op: 'cross', left: [l[0], l[1]], right: [r[0], r[1]], check: tex(o.check, 40) || undefined, result: tex(o.result, 40) || undefined }
+    }
   }
   return null
 }
@@ -73,7 +80,7 @@ export function cleanScript(raw: unknown, strategy: Strategy, expectAnswer?: { a
   let budget = 14
   const beats: Beat[] = arr(o.beats).slice(0, 8).map(b => {
     const bo = (b ?? {}) as O
-    const board = arr(bo.board).slice(0, 4).map(cleanOp).filter((x): x is BoardOp => !!x).filter(op => (op.op === 'visual' ? (budget -= 4) : --budget) >= 0)
+    const board = arr(bo.board).slice(0, 4).map(cleanOp).filter((x): x is BoardOp => !!x).filter(op => (op.op === 'visual' || op.op === 'cross' ? (budget -= 4) : --budget) >= 0)
     const emo = EMOTIONS.includes(bo.emo as Emotion) ? (bo.emo as Emotion) : 'explain'
     return { say: str(bo.say, 120), emo, board }
   }).filter(b => b.say)
@@ -88,4 +95,6 @@ export const BOARD_SPEC = `board 動作（每段 0–4 個，整份 ≤14 行，
 - {"op":"note","text":"…"}　小字補充 ≤30 字
 - {"op":"answer","text":"…"}　紅粉筆框起來的答案或結論 ≤20 字
 - {"op":"tip","text":"…"}　右下角速解口訣 ≤20 字
-- {"op":"visual","visual":{…}}　圖解（格式同觀念卡 visual），一份最多 1 個`
+- {"op":"visual","visual":{…}}　圖解（格式同觀念卡 visual）
+- {"op":"cross","left":["3x","x"],"right":["+5","-2"],"check":"3x\\cdot(-2)+x\\cdot 5=-x","result":"(3x+5)(x-2)"}　十字交乘圖（因式分解、二次式一定要畫）：left＝首項拆成的兩個因式、right＝常數項拆成的兩個因式（上下對應成一組括號），check＝交叉相乘加起來（LaTeX，不加 $），result＝分解結果
+能畫圖就畫圖（每份 1–2 個）：因式分解用 cross、乘法公式與面積用 visual 的 area、正負數與不等式用 numberline、解方程式步驟用 flow、幾何與坐標用 figure、分類比較用 table`

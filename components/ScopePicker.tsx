@@ -178,6 +178,7 @@ export default function ScopePicker() {
                     </span>
                     <span className="text-slate-500">{cur.reason}</span>
                   </div>
+                  <p className="text-[11px] text-slate-500">% ＝ 歷屆這次段考有考這單元的考卷比例；50% 以上預設勾選</p>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {cur.units.map(u => {
                       const on = picked[curSubject]?.has(u.id) ?? false
@@ -187,7 +188,7 @@ export default function ScopePicker() {
                           <HudCard tone={on ? toneOf(pct) : 'slate'} className={on ? '' : 'opacity-60'}>
                             <div className="flex items-center justify-between text-[11px] text-slate-500">
                               <span className="font-mono-num">{unitCode(u.id)}</span>
-                              <span className="font-mono-num">{pct}%</span>
+                              <span className="font-mono-num" title={`歷屆考卷有 ${pct}% 考這單元`}>出題率 {pct}%</span>
                             </div>
                             <div className="mt-0.5 truncate text-sm font-bold text-slate-900">{u.title || unitCode(u.id)}</div>
                             <div className="mt-2"><Meter pct={pct} tone={on ? undefined : 'slate'} /></div>
