@@ -60,9 +60,18 @@ export function buildResult(sec: Pick<Section, 'key'>, omrChosen: number | null 
 }
 
 /** 熟練度更新（0–1，指數平均；答對往 1、答錯往 0） */
-export function nextMastery(prev: number | undefined, correct: boolean, rate = 0.4): number {
+/**
+ * 熟練度更新（BKT，貝氏知識追蹤）：檢測算出的節點精熟機率當起始值 P(L0)，
+ * 每次作答先用失誤率／猜對率做貝氏更新，再加上「這次練習學會」的機率。
+ */
+export const BKT = { slip: 0.1, guess: 0.2, learn: 0.1 }
+export function nextMastery(prev: number | undefined, correct: boolean, prm = BKT): number {
   const p = prev ?? 0.3
-  return Math.round((p * (1 - rate) + (correct ? 1 : 0) * rate) * 1000) / 1000
+  const post = correct
+    ? (p * (1 - prm.slip)) / (p * (1 - prm.slip) + (1 - p) * prm.guess)
+    : (p * prm.slip) / (p * prm.slip + (1 - p) * (1 - prm.guess))
+  const next = post + (1 - post) * prm.learn
+  return Math.round(Math.min(0.99, Math.max(0.01, next)) * 1000) / 1000
 }
 
 export type Rec = { kind: 'prereq_review' | 'online_lesson' | 'workbook_section' | 'retake'; target: Record<string, unknown>; reason: string; priority: number }
@@ -74,7 +83,7 @@ export type Rec = { kind: 'prereq_review' | 'online_lesson' | 'workbook_section'
  * 3. 還沒批改的小節 → 照順序寫下一節（最多列 2 節）
  * 4. 全部批改完 → 重測（看準備度有沒有上升）
  */
-export function recommend(sections: (Section & { result?: ItemResult })[], workbookId: string): Rec[] {
+export function recommend(sections: (Section & { result?: ItemResult })[], workbookId: string, opts: { deferPrereq?: boolean } = {}): Rec[] {
   const out: Rec[] = []
   const seenPre = new Set<string>()
   for (const s of sections) {
@@ -84,9 +93,12 @@ export function recommend(sections: (Section & { result?: ItemResult })[], workb
       seenPre.add(r.prereq)
       const step = r.firstWrongStep ? s.key.guide[r.firstWrongStep - 1] : undefined
       out.push({
-        kind: 'prereq_review', priority: 90 - out.length,
-        target: { skill: r.prereq, workbookId, section: s.no, step: r.firstWrongStep },
-        reason: `第 ${s.no} 節卡在「${step?.label ?? '步驟'}」，先補${step?.prereqLabel ? `「${step.prereqLabel}」` : '前置觀念'}`,
+        // 考前衝刺：舊章節缺口照記，但排到考後（優先度降到寫下一節之後）
+        kind: 'prereq_review', priority: (opts.deferPrereq ? 40 : 90) - out.length,
+        target: { skill: r.prereq, workbookId, section: s.no, step: r.firstWrongStep, ...(opts.deferPrereq ? { afterExam: true } : {}) },
+        reason: opts.deferPrereq
+          ? `考後再補：第 ${s.no} 節卡在${step?.prereqLabel ? `「${step.prereqLabel}」` : '前置觀念'}`
+          : `第 ${s.no} 節卡在「${step?.label ?? '步驟'}」，先補${step?.prereqLabel ? `「${step.prereqLabel}」` : '前置觀念'}`,
       })
     } else if (r.errorType === 'concept' || r.status === 'blank') {
       out.push({

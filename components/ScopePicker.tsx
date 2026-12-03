@@ -28,6 +28,7 @@ export default function ScopePicker() {
   const [subject, setSubject] = useState('數學')
   const [picked, setPicked] = useState<Record<string, Set<string>>>({})
   const [starting, setStarting] = useState(false)
+  const [band, setBand] = useState<'' | 'A' | 'B' | 'C'>('')
   const [err, setErr] = useState('')
   const router = useRouter()
 
@@ -68,7 +69,7 @@ export default function ScopePicker() {
     try {
       const r = await fetch('/api/placement', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subject: curSubject, grade: data.exam.grade, semester: data.exam.semester, seq: data.exam.seq, schoolId: data.school?.id, basis: cur.basis, units }),
+        body: JSON.stringify({ subject: curSubject, grade: data.exam.grade, semester: data.exam.semester, seq: data.exam.seq, schoolId: data.school?.id, basis: cur.basis, units, ...(band ? { band } : {}) }),
       })
       const j = await r.json()
       if (!r.ok) throw new Error(j.error ?? '無法開始')
@@ -199,12 +200,19 @@ export default function ScopePicker() {
                   </div>
                 </>
               )}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="font-bold text-slate-600">上次段考大約</span>
+                {([['A', '80 分以上'], ['B', '60–79'], ['C', '60 以下'], ['', '不確定']] as const).map(([k, t]) => (
+                  <button key={t} type="button" onClick={() => setBand(k)}
+                    className={`border px-2 py-1 font-bold ${band === k ? 'border-sky-600 bg-sky-600 text-white' : 'border-slate-300 bg-white text-slate-600 hover:border-sky-400'}`}>{t}</button>
+                ))}
+              </div>
               <Directive action={
                 <HudButton tone="orange" disabled={starting || !(picked[curSubject]?.size)} onClick={start} className="flex items-center gap-1.5">
                   <ScanLine className="h-3.5 w-3.5" />{starting ? '準備題目…' : `開始${curSubject}檢測`}
                 </HudButton>
               }>
-                {err || `約 ${curSubject === '數學' ? '12–15' : '15'} 題・10 分鐘`}
+                {err || '約 10–20 題・每題選完按「確定」或「有點猶豫」'}
               </Directive>
             </>
           )}

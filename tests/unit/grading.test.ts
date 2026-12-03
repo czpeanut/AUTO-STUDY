@@ -76,3 +76,11 @@ describe('評語', () => {
     expect((r.note.match(/\$/g) ?? []).length % 2).toBe(0)
   })
 })
+
+describe('BKT 熟練度與考前推薦', () => {
+  it('答對上升、答錯下降，且答錯一題不會歸零', () => {
+    expect(nextMastery(0.8, false)).toBeGreaterThan(0.2)
+    expect(nextMastery(0.2, true)).toBeGreaterThan(0.5)
+    expect(nextMastery(undefined, true)).toBeLessThan(1)
+  })
+})

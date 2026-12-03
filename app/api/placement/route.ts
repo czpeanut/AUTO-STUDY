@@ -15,6 +15,8 @@ const Body = z.object({
   schoolId: z.string().max(40).optional(),
   basis: z.string().max(10).optional(),
   units: z.array(z.object({ id: z.string().max(40), share: z.number().min(0).max(1) })).min(1).max(60),
+  band: z.enum(['A', 'B', 'C']).optional(),                         // 上次段考大約（起始程度）
+  examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),     // 學生填的段考日期
 })
 
 // 開始檢測

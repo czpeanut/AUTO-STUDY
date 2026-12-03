@@ -7,6 +7,9 @@
 //    前置也答錯 → 記成前置缺口。追溯題數有上限 prereqBudget。
 // 4. 準備度：各目標能力依權重（出題率 × 題型占比）加總，答對 1、答錯 0、沒測到 0.5。
 
+import type { DiagResult } from './diagnosis'
+import type { Routing } from './exam-routing'
+
 export type SkillInfo = { key: string; type: string; name: string; desc: string; n: number }
 export type CatalogUnit = { id: string; title: string; chapter: string; skills: SkillInfo[] }
 export type PoolQuestion = {
@@ -43,6 +46,8 @@ export type PlacementResult = {
   correct: number
   skills: SkillResult[]                   // 依權重排序
   gaps: GapResult[]                       // 前置缺口（前置題答錯＝confirmed）
+  diag?: DiagResult                       // v2 混合式診斷的完整結果（lib/diagnosis.ts）
+  routing?: Routing                       // v2 時間軸路由
 }
 
 const skillBook = (skill: string) => skill.split('_')[0]
