@@ -16,6 +16,11 @@
 //
 // 能力（skill）：數學用題型 `<冊>_<單元>:<題型>`；其他科 OLE-QS 還沒有題型（docs/BACKLOG.md A1），
 // 先用單元 `<冊>_<單元>:U`；國文、社會各版本課次不同，單元前面再加版本 `<冊>_<版本>/<單元>:U`。
+//
+// 補標（data/overlay/，docs/BACKLOG.md A4／A5，scripts/import-overlay.py 產生）：
+//   english-publisher.json  英語卷的版本 → 段考範圍可以分版本統計（英語單元是文法主題，各版本共用，單元不加版本）
+//   chinese-units.json      國文缺單元的題目補上「版本＋課次」→ 只進題目池，不算進段考範圍統計
+//                           （常是別版本課文當課外閱讀，算進去會讓範圍推算混進別的版本）
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -32,6 +37,7 @@ const CACHE = path.join(ROOT, '.cache', 'oleqs-export')
 const RAW = 'https://raw.githubusercontent.com/czpeanut/OLE-QS/main/data/export'
 const FILES = ['manifest.json', 'questions.jsonl.gz', 'taxonomy/math_patterns.json']
 
+const OVERLAY = path.join(ROOT, 'data', 'overlay')
 const RELIABLE = new Set(['answer_key_vlm', 'source_answer_key', 'ai:gemini+qwen'])
 const FIGURE_WORDS = /如圖|下圖|右圖|左圖|附圖|上圖|圖中|圖\s*[(（]?[一二三四五六七八九十\d]/
 /** 各版本節次對齊的科目：單元不分版本 */
@@ -99,6 +105,11 @@ async function main() {
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'))
   const patterns = JSON.parse(fs.readFileSync(path.join(dir, 'taxonomy/math_patterns.json'), 'utf8'))
   const source = `czpeanut/OLE-QS data/export @ ${manifest.exported_at}`
+  const readOverlay = f => { const p = path.join(OVERLAY, f); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {} }
+  const enPub = readOverlay('english-publisher.json').papers ?? {}
+  const zhUnit = readOverlay('chinese-units.json').questions ?? {}
+  const titleOf = new Map()   // 國文 `版本|冊|課次` → 課名（從題庫裡有標的題目來）
+  const pending = []          // 補標的國文題，等課名收齊再處理
   console.log(`OLE-QS 匯出檔：${manifest.exported_at}，${manifest.questions} 題`)
 
   const papers = new Map()     // paper_id → { subj, city, school, year, grade, sem, seq, units: Map(unitId→n), pubs: Map, total }
@@ -109,21 +120,34 @@ async function main() {
   const skipped = new Map()
   const skip = why => inc(skipped, why)
 
-  for await (const q of readQuestions(dir)) {
+  let added = 0
+  const all = async function* () { for await (const q of readQuestions(dir)) yield q; for (const q of pending) yield q }
+  for await (const q of all()) {
     if (q.status === 'rejected') continue
     const subj = subjOf(q)
     if (!SUBJECTS.includes(subj)) { skip('自然／社會沒有分科'); continue }
+    if (subj === '國文' && q.unit?.code && q.unit.publisher) titleOf.set(`${q.unit.publisher}|${q.grade}-${q.semester}|${q.unit.code}`, q.unit)
+    if (!q.unit?.code && zhUnit[q.id] && !q._overlay) {
+      const [publisher, code] = zhUnit[q.id]
+      pending.push({ ...q, _overlay: true, unit: { publisher, subject: subj, code } })
+      continue
+    }
+    if (q._overlay) {
+      const u = titleOf.get(`${q.unit.publisher}|${q.grade}-${q.semester}|${q.unit.code}`)
+      q.unit = { ...q.unit, title: u?.title ?? '', chapter: u?.chapter ?? '' }
+      added++
+    }
     if (!q.unit?.code) { skip('沒有單元'); continue }
     const book = `${q.grade}-${q.semester}`
     const unitId = unitIdOf(subj, q)
 
-    // 段考範圍統計（所有題目都算，不管能不能進題目池）
-    let p = papers.get(q.paper_id)
+    // 段考範圍統計（所有題目都算，不管能不能進題目池；補標的國文題不算）
+    let p = q._overlay ? { units: new Map(), pubs: new Map(), total: 0 } : papers.get(q.paper_id)
     if (!p) {
       p = { subj, city: q.city ?? '', school: `${q.city ?? ''}|${q.school_short ?? q.school ?? ''}`, short: q.school_short ?? '', full: q.school ?? '', year: q.year, grade: q.grade, sem: q.semester, seq: q.exam_seq, units: new Map(), pubs: new Map(), total: 0 }
       papers.set(q.paper_id, p)
     }
-    inc(p.units, unitId); inc(p.pubs, q.unit.publisher ?? ''); p.total++
+    inc(p.units, unitId); inc(p.pubs, q.unit.publisher ?? (subj === '英語' ? enPub[q.paper_id] : '') ?? ''); p.total++
 
     // 能力
     const uk = `${subj}|${book}|${unitId}`
@@ -197,6 +221,7 @@ async function main() {
   }
   const bySubj = new Map()
   for (const [key, qs] of pool) inc(bySubj, key.split('-')[0], qs.length)
+  console.log(`補標：英語 ${Object.keys(enPub).length} 份卷有版本；國文補單元 ${added} 題`)
   console.log(`題目池共 ${total} 題 → ${path.relative(ROOT, POOL_DIR)}/`)
   for (const s of SUBJECTS) console.log(`  ${s}：${bySubj.get(s) ?? 0} 題`)
   for (const [k, v] of [...skipped.entries()].sort((a, b) => b[1] - a[1])) console.log(`  排除 ${v} 題：${k}`)
