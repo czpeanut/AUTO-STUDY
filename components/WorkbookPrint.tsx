@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import ConceptCard from '@/components/ConceptCard'
-import MathText from '@/components/MathText'
+import MathText from '@/components/Tex'
 import { BRAND } from '@/lib/brand'
 import { BOOK_NAME } from '@/lib/exam-calendar'
 import { autoMath } from '@/lib/mathify'

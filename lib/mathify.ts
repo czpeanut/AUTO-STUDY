@@ -87,3 +87,24 @@ export function fitMathText(raw: string, max: number): string {
   if (first.length <= max) return first.trim()
   return clipMath(s, max).replace(/[\s(（:：=,，]+$/, '')
 }
+
+/**
+ * MathText（快照）把「英文字母＋$＋數字」當成貨幣（US$10），所以 `$\rightarrow$ 2為質數`、`$x$ 2個`
+ * 的收尾 $ 會被當成錢字號，整個式子不渲染。收尾 $ 前面是英文字母、後面接數字時，在 $ 前補 {}（不影響顯示）。
+ * $ 總數是單數（可能真的是貨幣）時不動。
+ */
+export function guardMathDollars(s: string): string {
+  const pos: number[] = []
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] !== '$' || s[i - 1] === '\\') continue
+    if (s[i + 1] === '$') { i++; continue }            // $$ 區塊公式不管
+    pos.push(i)
+  }
+  if (!pos.length || pos.length % 2) return s
+  let out = '', last = 0
+  for (let k = 1; k < pos.length; k += 2) {
+    const i = pos[k]
+    if (/[A-Za-z]/.test(s[i - 1] ?? '') && /^\s?\d/.test(s.slice(i + 1))) { out += s.slice(last, i) + '{}'; last = i }
+  }
+  return out + s.slice(last)
+}

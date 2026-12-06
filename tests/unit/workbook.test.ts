@@ -139,3 +139,14 @@ describe('比較表格子塞進 24 字', () => {
     expect(fitMathText('正數 ($>0$)', 24)).toBe('正數 ($>0$)')
   })
 })
+
+describe('收尾 $ 不被當成貨幣', () => {
+  it('式子後面接數字時補 {}；貨幣與一般式子不動', async () => {
+    const { guardMathDollars } = await import('@/lib/mathify')
+    expect(guardMathDollars('2的因數有 1, 2 $\\rightarrow$ 2為質數')).toBe('2的因數有 1, 2 $\\rightarrow{}$ 2為質數')
+    expect(guardMathDollars('$x$ 2個')).toBe('$x{}$ 2個')
+    expect(guardMathDollars('$x+1$ 與 $y$')).toBe('$x+1$ 與 $y$')
+    expect(guardMathDollars('US$10 的書')).toBe('US$10 的書')
+    expect(guardMathDollars('$$x$$ 2')).toBe('$$x$$ 2')
+  })
+})
