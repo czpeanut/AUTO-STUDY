@@ -41,3 +41,49 @@ export function clipMath(s: string, max: number): string {
   if (n % 2 === 1) t = t.slice(0, t.lastIndexOf('$')).trimEnd()
   return t
 }
+
+const balanced = (s: string) => {
+  let b = 0, p = 0
+  for (const c of s) {
+    if (c === '{') b++; else if (c === '}') b--; else if (c === '(') p++; else if (c === ')') p--
+    if (b < 0 || p < 0) return false
+  }
+  return b === 0 && p === 0 && !s.endsWith('\\')
+}
+
+/**
+ * 步驟流程的式子（不含 $）塞進 max 字：先拿掉 \left \right、多餘空白；還太長就以「=」分段只留前面幾段。
+ * 已經被截斷的（括號不成對）→ 去掉最後一段。整段救不回來回空字串。
+ */
+/** 縮短 LaTeX（不改意思）：拿掉 \\left \\right、運算符旁的空白，\\frac{1}{2} → \\frac12 */
+export function compactTex(m: string): string {
+  return m.replace(/\\left\s*|\\right\s*/g, '').replace(/\\[dt]?frac\{(\w)\}\{(\w)\}/g, '\\frac$1$2')
+    .replace(/\s*([=+\-<>])\s*/g, '$1').replace(/\s+/g, ' ').trim()
+}
+
+export function fitExpr(raw: string, max = 60): string {
+  const t = compactTex(unescapeLatex(raw).replace(/\$/g, ''))
+  if (t.length <= max && balanced(t)) return t
+  const parts = t.split('=')
+  let out = ''
+  for (const part of parts) {
+    const next = out ? `${out}=${part}` : part
+    if (next.length > max || !balanced(part)) break
+    out = next
+  }
+  return out
+}
+
+/**
+ * 短格子（比較表等）的文字塞進 max 字：數學式先縮短；還太長就只留每個式子「=」前面那段；
+ * 再不行就截斷並去掉落單的 $。括號不成對的式子（之前被截斷的）整段拿掉。
+ */
+export function fitMathText(raw: string, max: number): string {
+  let s = autoMath(wrapLatexRuns(raw))
+  if ((s.match(/(?<!\\)\$/g) ?? []).length % 2) s = clipMath(s, s.length).replace(/[\s(（:：=,，]+$/, '')   // 之前被截斷、$ 落單
+  s = s.replace(/\$([^$]*)\$/g, (_, m: string) => { const c = compactTex(m); return c && balanced(c) ? `$${c}$` : '' })
+  if (s.length <= max) return s.trim()
+  const first = s.replace(/\$([^$]*)\$/g, (_, m: string) => `$${m.split('=')[0]}$`)
+  if (first.length <= max) return first.trim()
+  return clipMath(s, max).replace(/[\s(（:：=,，]+$/, '')
+}

@@ -144,6 +144,8 @@ export async function getWorkbook(id: string): Promise<WorkbookView> {
   const prereqLabel = (skill: string | null) => skillLabel(w.subject, skill)
   const sections = publicSections(w.sections).map(s => ({
     ...s,
+    // 舊教材存的講解也在讀出時修補（式子被截斷、格子缺 $）
+    ...(s.lesson ? (({ card, pitfalls }) => ({ lesson: card, pitfalls }))(fixLesson({ card: s.lesson, pitfalls: s.pitfalls ?? [] })) : {}),
     example: s.example ? { ...s.example, ...sign(s.example) } : undefined,
     key: { ...s.key, ...sign(s.key), guide: s.key.guide.map(g => ({ ...g, prereqLabel: prereqLabel(g.prereq) })) },
   }))

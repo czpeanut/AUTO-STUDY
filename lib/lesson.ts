@@ -2,7 +2,7 @@
 // 原則：AI 只提供文字與圖解資料；答案一律跟題庫比，對不上的詳解直接丟掉。
 
 import { cleanCard, type ConceptCard } from './concept'
-import { autoMath, clipMath, wrapLatexRuns } from './mathify'
+import { clipMath, fitExpr, fitMathText, wrapLatexRuns } from './mathify'
 import type { StepGuide, WorkedStep } from './workbook'
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
@@ -20,12 +20,19 @@ export function cleanLesson(raw: unknown, fallbackTitle: string): Lesson | null 
     ...rawCard,
     formula: fitFormula(typeof rawCard.formula === 'string' ? rawCard.formula : ''),
     points: arr(rawCard.points).map(p => clipMath(wrapLatexRuns(typeof p === 'string' ? p : ''), 40)),
+    visual: fitVisual(rawCard.visual),
   }, fallbackTitle)
   if (!card) return null
-  // 比較表的格子是純文字顯示，LaTeX 要自己包 $
-  if (card.visual?.type === 'table') card.visual = { ...card.visual, head: card.visual.head.map(autoMath), rows: card.visual.rows.map(r => r.map(autoMath)) }
   const pitfalls = arr(o.pitfalls).map(p => clipMath(wrapLatexRuns(typeof p === 'string' ? p : ''), 60)).filter(Boolean).slice(0, 3)
   return { card, pitfalls }
+}
+
+/** 步驟流程的式子與比較表的格子：cleanCard（快照）會截在 60 字，可能切斷 \\right) 之類的指令，先自己縮好；救不回來的步驟拿掉 */
+function fitVisual(v: unknown): unknown {
+  const o = v as O | undefined
+  if (o?.type === 'table') return { ...o, head: arr(o.head).map(x => fitMathText(String(x ?? ''), 16)), rows: arr(o.rows).map(r => arr(r).map(x => fitMathText(String(x ?? ''), 24))) }
+  if (!o || o.type !== 'flow') return v
+  return { ...o, steps: arr(o.steps).map(st => ({ ...(st as O), expr: fitExpr(String((st as O).expr ?? ''), 60) })).filter(st => st.expr) }
 }
 
 /** 公式太長（>78 字）時只留前面幾段（以逗號、分號分段）；第一段就太長就不放 */
@@ -49,7 +56,17 @@ export function fixWorked(w: WorkedStep[] | undefined): WorkedStep[] | undefined
 /** 快取裡的舊講解也套同樣的修補（格子補 $、$ 成對、公式過長） */
 export function fixLesson(l: Lesson): Lesson {
   const card = { ...l.card, formula: l.card.formula ? fitFormula(l.card.formula) || undefined : undefined, points: l.card.points.map(p => clipMath(wrapLatexRuns(p), 60)) }
-  if (card.visual?.type === 'table') card.visual = { ...card.visual, head: card.visual.head.map(autoMath), rows: card.visual.rows.map(r => r.map(autoMath)) }
+  if (card.visual?.type === 'flow') {
+    const steps = card.visual.steps.map(st => ({ ...st, expr: fitExpr(st.expr, 60) })).filter(st => st.expr)
+    card.visual = steps.length >= 2 ? { ...card.visual, steps } : undefined
+  }
+  // 比較表的格子：補 $、縮短，之前被截斷的式子拿掉
+  if (card.visual?.type === 'table') {
+    const head = card.visual.head.map(x => fitMathText(x, 16)), rows = card.visual.rows.map(r => r.map(x => fitMathText(x, 24)))
+    const keep = head.map((_, i) => rows.some(r => r[i]))          // 整欄都救不回來就拿掉這欄
+    const h = head.filter((_, i) => keep[i]), rs = rows.map(r => r.filter((_, i) => keep[i]))
+    card.visual = h.length >= 2 ? { ...card.visual, head: h, rows: rs } : undefined
+  }
   return { card, pitfalls: (l.pitfalls ?? []).map(p => clipMath(wrapLatexRuns(p), 60)).filter(Boolean) }
 }
 
