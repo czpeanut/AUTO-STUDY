@@ -20,7 +20,7 @@ import { SUBJECTS } from '@/lib/scope'
 
 type Q = WbQuestion & { qid: string }
 /** 標準講法的快取鍵；板書規格改了（v2：十字交乘、多用圖解）就換版本，舊快取自動重產 */
-const SCRIPT_KEY = 'standard_v2'
+const SCRIPT_KEY = 'standard_v3'   // v3：一對一口吻（舊的團班口吻快取不再使用）
 export type LessonView = {
   sessionId: string
   title: string
@@ -32,7 +32,11 @@ export type LessonView = {
 }
 
 const optText = (q: Q) => q.options.map((o, i) => `(${LETTERS[i]})${o}`).join(' ')
-const PERSONA = `你是「沂彥」，台灣國中補教名師，穿深灰色三件式西裝，溫和、沉穩、講解清楚，偶爾一點幽默。用繁體中文、台灣用語，像面對面上課。`
+const PERSONA = `你是「沂彥」，台灣國中數理家教，穿深灰色三件式西裝，溫和、沉穩、講解清楚，偶爾一點幽默。用繁體中文、台灣用語。
+這是一對一家教：你坐在一位學生旁邊，看著他的題目跟他說話。
+- 只稱呼「你」，不要說「同學們」「大家」「各位」，不要有「今天這堂課」「下課前」這類團班上課的說法
+- 像聊天一樣講：可以問他「你看這裡，是不是…？」「到這邊還 OK 嗎？」，再接著講
+- 針對他自己的狀況說（他卡住的那一步、他可能的想法），不要對全班喊話式的開場或總結`
 
 async function aiScript(strategy: Strategy, ctx: { subject: string; skillName: string; unitTitle: string; q: Q; guide?: string[]; confusion?: string; prereqLabel?: string | null; previous?: string }): Promise<Script | null> {
   const how: Record<Strategy, string> = {
