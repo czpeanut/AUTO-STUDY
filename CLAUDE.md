@@ -17,6 +17,7 @@
 - 題庫附圖：不在 repo 裡，一律用 `lib/bank-sign.ts` 的 `assetUrl()` 產生短效簽章網址，經 `/api/bank/assets/...` 代理（`lib/oleqs.ts` 用 `OLEQS_SITE_CODE` 向 OLE-QS 網站取）；瀏覽器不直接連題庫網站。
 - 對錯一律跟題庫答案比，AI 只判斷步驟與前置缺口。AI 產生的例題詳解，答案要等於題庫答案才用。
 - 專屬教材（`docs/WORKBOOK.md`）：`lib/workbook.ts`（排小節、版面 mm 座標，與拍照批改共用）、`lib/workbook-server.ts`（選題、AI 準備與快取）、`components/WorkbookPrint.tsx`（列印頁）。AI 文字一律經 `lib/lesson.ts`／`lib/mathify.ts` 整理。
+- 檢測（v2，`docs/DIAGNOSIS.md`）：`lib/exam-routing.ts`（時間軸路由）、`lib/diagnosis.ts`（DINA＋KST＋信心度，純函式）、`lib/diag-graph.ts`（建診斷圖；數學節點 `lib/data/diag-math.json` 由 `scripts/import-diag-pack.py` 產生）、`lib/diag-placement.ts`（狀態與轉舊格式）、`lib/placement-server.ts`（流程）。模擬驗證 `npx tsx scripts/simulate-diagnosis.ts 200`；參數改了要重跑並更新文件數字。
 - 拍照批改：`lib/scan.ts`（快照，前端影像處理）→ `/api/workbooks/[id]/scan` → `lib/grade-server.ts`（AI 判讀步驟）＋`lib/grading.ts`（判分、前置缺口、推薦，純函式）。學生端即時更新用 Realtime broadcast（頻道 `feedTopic(studentId)`，只送 refresh，資料仍經 API）。
 - 虛擬老師沂彥：`components/teacher/yiyan-engine.js` 是 suit_dialogue 引擎的移植（保持原樣，只包成工廠函式）、`Teacher.tsx`、`Chalkboard.tsx`、`components/LessonPlayer.tsx`；腳本 `lib/board.ts`、伺服器 `lib/tutor-server.ts`、換教法 `lib/tutor-policy.ts`、語音 `lib/tts-server.ts`（模型可用 `AS_TTS_MODEL`／`AS_TTS_VOICE` 覆寫）。
 - 快照（不要單邊改）：`components/MathText.tsx`、`GeometryFigure.tsx`、`lib/gemini.ts`、`lib/latex-repair.ts`（student-app）；`components/ConceptCard.tsx`、`lib/concept.ts`、`lib/json.ts`、`lib/prereq.ts`、`lib/scan.ts`（Self-learning-sys）。

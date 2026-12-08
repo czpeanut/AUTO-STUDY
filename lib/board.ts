@@ -67,6 +67,11 @@ function cleanOp(raw: unknown): BoardOp | null {
   return null
 }
 
+/** 一對一家教口吻：AI 偶爾還是會冒出團班用語，改成對單一學生說話 */
+export function oneOnOne(s: string): string {
+  return s.replace(/各位同學|同學們|各位/g, '你').replace(/大家/g, '你').replace(/你們/g, '你').replace(/你你/g, '你')
+}
+
 /**
  * 整理 AI 給的腳本：2–8 段，每段旁白 ≤120 字、板書 ≤4 個動作；整份板書最多 14 行（黑板放得下）。
  * expectAnswer：講的是選擇題時，AI 講出的答案（answer 欄位，選項序號）必須等於題庫答案，否則整份不用。
@@ -82,7 +87,7 @@ export function cleanScript(raw: unknown, strategy: Strategy, expectAnswer?: { a
     const bo = (b ?? {}) as O
     const board = arr(bo.board).slice(0, 4).map(cleanOp).filter((x): x is BoardOp => !!x).filter(op => (op.op === 'visual' || op.op === 'cross' ? (budget -= 4) : --budget) >= 0)
     const emo = EMOTIONS.includes(bo.emo as Emotion) ? (bo.emo as Emotion) : 'explain'
-    return { say: str(bo.say, 120), emo, board }
+    return { say: oneOnOne(str(bo.say, 120)), emo, board }
   }).filter(b => b.say)
   if (beats.length < 2) return null
   return { title: str(o.title, 24) || '講解', strategy, beats, ...(expectAnswer ? { answer: expectAnswer.answer } : {}) }

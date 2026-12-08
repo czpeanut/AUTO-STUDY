@@ -81,7 +81,7 @@ async function commit(w: Row, fresh: Map<number, ItemResult>, source: 'scan' | '
   const newGaps = found.filter((g, i) => !openSet.has(g.skill) && found.findIndex(x => x.skill === g.skill) === i)
   const resolved = changed.filter(s => s.kind === 'prereq' && s.result!.status === 'correct').map(s => s.skill)
 
-  const recs = recommend(sections, w.id)
+  const recs = recommend(sections, w.id, { deferPrereq: Boolean((w.target as { deferPrereq?: boolean } | null)?.deferPrereq) })
   const writes = await Promise.all([
     sb.from('as_workbooks').update({ sections, status }).eq('id', w.id),
     sb.from('as_events').upsert(changed.flatMap(s => {

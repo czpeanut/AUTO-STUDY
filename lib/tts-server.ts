@@ -1,10 +1,10 @@
 import 'server-only'
 
 // 沂彥的語音：Gemini TTS（先用這個，之後換雲端 GPT-SoVITS，見 docs/BACKLOG.md B1）。
-// 聲線與語氣沿用 suit_dialogue 的預設（Charon、台灣口音、溫和沉穩的年輕男聲）。
+// 聲線沿用 suit_dialogue 的預設（Charon、台灣口音、溫和沉穩的年輕男聲）；語氣是一對一家教，不是對全班上課。
 export const TTS_MODEL = (process.env.AS_TTS_MODEL ?? '').trim() || 'gemini-3.8-flash-tts'
 const VOICE = (process.env.AS_TTS_VOICE ?? '').trim() || 'Charon'
-const STYLE = 'Speak in Taiwanese Mandarin with a calm, warm, articulate young male teacher\'s voice, at a clear teaching pace'
+const STYLE = 'Speak in Taiwanese Mandarin as a calm, warm young male private tutor sitting right next to one student, talking to him personally in a relaxed, conversational one-on-one tone (not lecturing to a classroom), at a clear, unhurried pace'
 
 export async function synthesize(text: string): Promise<{ audio: string; mime: string; rate: number }> {
   const key = process.env.GEMINI_API_KEY

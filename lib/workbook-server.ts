@@ -25,7 +25,7 @@ import {
 export const AI_MODEL = (process.env.AS_GEMINI_MODEL ?? '').trim() || 'gemini-3.7-flash'
 const hasAI = () => Boolean(process.env.GEMINI_API_KEY)
 
-type Target = { code: string; label: string; placementId: string; book: string; grade: number; semester: number; seq: number }
+type Target = { code: string; label: string; placementId: string; book: string; grade: number; semester: number; seq: number; deferPrereq?: boolean }
 export type Row = {
   id: string; student_id: string; round: number; subject: string; target: Target; delivery: 'self_print' | 'mail'
   sections: Section[]; layout: Layout | Record<string, never>; status: string; created_at: string
@@ -53,10 +53,12 @@ export async function createWorkbook(placementId: string, delivery: 'self_print'
     sb.from('as_events').select('question_id').eq('student_id', p.student_id).not('question_id', 'is', null),
     sb.from('as_workbooks').select('id', { count: 'exact', head: true }).eq('student_id', p.student_id).eq('subject', subject),
   ])
+  // 考前衝刺（不回溯）：舊章節缺口全部留到考後，這份只練範圍內
+  const noBacktrack = p.result.routing?.backtrackDepth === 0
   const planned = planSections({
     skills: p.result.skills,
-    gaps: p.result.gaps,
-    openGaps: (gaps.data ?? []).map(g => ({ skill: g.skill as string, foundIn: (g.found_in_skill as string | null) ?? null })),
+    gaps: noBacktrack ? [] : p.result.gaps,
+    openGaps: noBacktrack ? [] : (gaps.data ?? []).map(g => ({ skill: g.skill as string, foundIn: (g.found_in_skill as string | null) ?? null })),
     describe: s => findSkill(subject, s),
   })
   const used = new Set((events.data ?? []).map(e => e.question_id as string))
@@ -80,7 +82,7 @@ export async function createWorkbook(placementId: string, delivery: 'self_print'
 
   const target: Target = {
     code: workbookCode(), label: examLabel(p.grade, p.semester, p.exam_seq), placementId, book,
-    grade: p.grade, semester: p.semester, seq: p.exam_seq,
+    grade: p.grade, semester: p.semester, seq: p.exam_seq, ...(noBacktrack ? { deferPrereq: true } : {}),
   }
   const ins = await sb.from('as_workbooks').insert({
     student_id: p.student_id, round: (existing.count ?? 0) + 1, subject, target, delivery, sections, status: 'draft',
@@ -89,7 +91,7 @@ export async function createWorkbook(placementId: string, delivery: 'self_print'
   const wbId = ins.data.id as string
   // 新教材取代舊教材：舊的「下一步」全部收掉，再給這份的第一批（寫第 1、2 節），批改後再更新
   await sb.from('as_recommendations').update({ status: 'dismissed' }).eq('student_id', p.student_id).eq('status', 'active')
-  const recs = recommend(sections, wbId)
+  const recs = recommend(sections, wbId, { deferPrereq: noBacktrack })
   if (recs.length) await sb.from('as_recommendations').insert(recs.map(r => ({ student_id: p.student_id, ...r })))
   const preSkills = sections.filter(s => s.kind === 'prereq').map(s => s.skill)
   if (preSkills.length) {
@@ -142,6 +144,8 @@ export async function getWorkbook(id: string): Promise<WorkbookView> {
   const prereqLabel = (skill: string | null) => skillLabel(w.subject, skill)
   const sections = publicSections(w.sections).map(s => ({
     ...s,
+    // 舊教材存的講解也在讀出時修補（式子被截斷、格子缺 $）
+    ...(s.lesson ? (({ card, pitfalls }) => ({ lesson: card, pitfalls }))(fixLesson({ card: s.lesson, pitfalls: s.pitfalls ?? [] })) : {}),
     example: s.example ? { ...s.example, ...sign(s.example) } : undefined,
     key: { ...s.key, ...sign(s.key), guide: s.key.guide.map(g => ({ ...g, prereqLabel: prereqLabel(g.prereq) })) },
   }))

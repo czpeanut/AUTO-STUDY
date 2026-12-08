@@ -119,3 +119,34 @@ describe('多跳脫的 LaTeX', () => {
     expect(fixWorked([{ text: '$\\\\sqrt{2}+\\\\sqrt{3} \\\\neq \\\\sqrt{5}$', why: '' }])![0].text).toBe('$\\sqrt{2}+\\sqrt{3} \\neq \\sqrt{5}$')
   })
 })
+
+describe('步驟流程的式子塞進 60 字', () => {
+  it('拿掉 \\left \\right 就放得下；已截斷的去掉最後一段', async () => {
+    const { fitExpr } = await import('@/lib/mathify')
+    expect(fitExpr('4\\div\\left(-\\frac{2}{3}\\right)=4\\times\\left(-\\frac{3}{2}\\right)')).toBe("4\\div(-\\frac23)=4\\times(-\\frac32)")
+    expect(fitExpr('4\\div\\left(-\\frac{2}{3}\\right)=4\\times\\left(-\\frac{3}{2}\\rig')).toBe("4\\div(-\\frac23)")
+    expect(fitExpr('x=\\pi')).toBe('x=\\pi')
+    expect(fitExpr('\\frac{1}{2')).toBe('')
+  })
+})
+
+describe('比較表格子塞進 24 字', () => {
+  it('縮短分數、只留等號前、拿掉被截斷的式子', async () => {
+    const { fitMathText } = await import('@/lib/mathify')
+    expect(fitMathText('$(-\\frac{1}{2})^2 = \\frac{1}{4}$', 24)).toBe('$(-\\frac12)^2=\\frac14$')
+    expect(fitMathText('$(-\\frac{1}{2})^2 = \\fra', 24)).toBe('')
+    expect(fitMathText('實例 ($r=-\\frac{1}', 16)).toBe('實例')
+    expect(fitMathText('正數 ($>0$)', 24)).toBe('正數 ($>0$)')
+  })
+})
+
+describe('收尾 $ 不被當成貨幣', () => {
+  it('式子後面接數字時補 {}；貨幣與一般式子不動', async () => {
+    const { guardMathDollars } = await import('@/lib/mathify')
+    expect(guardMathDollars('2的因數有 1, 2 $\\rightarrow$ 2為質數')).toBe('2的因數有 1, 2 $\\rightarrow{}$ 2為質數')
+    expect(guardMathDollars('$x$ 2個')).toBe('$x{}$ 2個')
+    expect(guardMathDollars('$x+1$ 與 $y$')).toBe('$x+1$ 與 $y$')
+    expect(guardMathDollars('US$10 的書')).toBe('US$10 的書')
+    expect(guardMathDollars('$$x$$ 2')).toBe('$$x$$ 2')
+  })
+})

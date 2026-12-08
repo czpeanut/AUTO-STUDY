@@ -33,3 +33,12 @@ describe('旁白唸法', () => {
     expect(speakable('答案是 $\\sqrt{9}=3$ **對**')).toBe('答案是 根號9等於3 對')
   })
 })
+
+describe('一對一口吻', () => {
+  it('團班用語改成對單一學生說話', async () => {
+    const { oneOnOne } = await import('@/lib/board')
+    expect(oneOnOne('同學們，大家看這一步')).toBe('你，你看這一步')
+    expect(oneOnOne('各位同學要注意，你們常常算錯')).toBe('你要注意，你常常算錯')
+    expect(oneOnOne('你看這裡')).toBe('你看這裡')
+  })
+})

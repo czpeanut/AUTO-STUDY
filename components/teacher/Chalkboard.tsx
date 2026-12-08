@@ -1,7 +1,7 @@
 'use client'
 
 // 黑板：Teacher-manage 的三色粉筆（白＝一般、黃＝重點、紅框＝答案），寫上去時由左到右「描出來」
-import MathText from '@/components/MathText'
+import MathText from '@/components/Tex'
 import ConceptCard from '@/components/ConceptCard'
 import type { BoardOp } from '@/lib/board'
 
