@@ -83,6 +83,26 @@ export type EqTerm = {
   flippedTex?: string
 }
 
+export type FlowNode = {
+  id?: string
+  label: string
+  sub?: string
+  badge?: string
+  color?: BoardColor
+}
+
+export type CircuitPart = {
+  label: string
+  value?: string
+  color?: BoardColor
+}
+
+export type ReactionSpecies = {
+  label: string
+  count?: number
+  color?: BoardColor
+}
+
 export type BoardOp =
   | { op: 'title'; id?: string; zone?: BoardZone; text: string }
   | { op: 'line'; id?: string; zone?: BoardZone; text: string; color: BoardColor }
@@ -94,6 +114,14 @@ export type BoardOp =
   | { op: 'cross'; id?: string; zone?: BoardZone; left: [string, string]; right: [string, string]; check?: string; result?: string }
   /** 動態等式移項變號：不同顏色標記移項，並以弧線飛越等號與變號落位 */
   | { op: 'eq'; id?: string; zone?: BoardZone; lhs: EqTerm[]; rhs: EqTerm[]; note?: string; result?: string }
+  /** 動態因果／流程／循環鏈（生物機制、地科循環、解題步驟） */
+  | { op: 'flow'; id?: string; zone?: BoardZone; layout?: 'vertical' | 'horizontal' | 'cycle'; nodes: FlowNode[]; effects?: { label: string; color?: BoardColor }[] }
+  /** 動態波動（橫波傳播＋質點上下振動、縱波疏密部、駐波節點腹點） */
+  | { op: 'wave'; id?: string; zone?: BoardZone; mode?: 'transverse' | 'longitudinal' | 'standing'; wavelength?: string; amplitude?: string; speedLabel?: string; color?: BoardColor }
+  /** 動態電路（串聯／並聯電池＋燈泡電阻＋電流粒子流動） */
+  | { op: 'circuit'; id?: string; zone?: BoardZone; kind?: 'series' | 'parallel'; voltage?: string; current?: string; parts: CircuitPart[] }
+  /** 動態微觀粒子反應／擴散滲透（反應物碰撞重組為生成物，或半透膜兩側擴散平衡） */
+  | { op: 'reaction'; id?: string; zone?: BoardZone; mode?: 'recombine' | 'diffusion'; left: ReactionSpecies[]; right: ReactionSpecies[]; note?: string }
   /** 對既有元素畫螢光、底線、圈選或交叉劃除 */
   | { op: 'mark'; id?: string; target: string; style: MarkStyle; color?: BoardColor }
   /** 移動白板光筆游標指向既有元素 */
@@ -230,7 +258,15 @@ export function extractCues(say: string): {
 
 export type ScheduledOp = { op: BoardOp; atMs: number; drawMs: number }
 
-const isDiagramOp = (op: BoardOp) => op.op === 'visual' || op.op === 'cross' || op.op === 'plot' || op.op === 'vector'
+const isDiagramOp = (op: BoardOp) =>
+  op.op === 'visual' ||
+  op.op === 'cross' ||
+  op.op === 'plot' ||
+  op.op === 'vector' ||
+  op.op === 'flow' ||
+  op.op === 'wave' ||
+  op.op === 'circuit' ||
+  op.op === 'reaction'
 
 /** 依旁白時長與 [[@id]] 錨點排程本段板書的精準動畫時間點 */
 export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
@@ -256,6 +292,7 @@ export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
   })
   const fbTotal = Math.max(1, fallbackIndices.size)
 
+  let lastContentAtMs = 0
   const out: { item: ScheduledOp; order: number }[] = []
   beat.board.forEach((op, idx) => {
     const drawMs = op.op === 'eq'
@@ -269,6 +306,7 @@ export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
             : Math.min(1400, Math.max(520, slot * 0.95))
 
     const ownId = 'id' in op ? op.id : undefined
+    const isContent = op.op !== 'mark' && op.op !== 'point' && op.op !== 'clear' && op.op !== 'tip'
     let atMs: number
     if (ownId && cueMap.has(ownId)) {
       atMs = cueMap.get(ownId)! * dur
@@ -277,7 +315,14 @@ export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
       // 若同一段先寫出 target 再標註它，讓標註稍後於寫字啟動
       atMs = producedIds.has(op.target) ? Math.min(dur * 0.96, base + Math.min(450, drawMs * 0.65)) : base
     } else {
-      atMs = (fallbackCount++ * defaultSpan) / fbTotal
+      const rawFb = (fallbackCount++ * defaultSpan) / fbTotal
+      atMs = isContent ? Math.max(rawFb, lastContentAtMs) : rawFb
+    }
+
+    // 內容型板書（含 1. 2. 3. 條列與算式）嚴格維持 board[] 陣列順序，避免因語音錨點順序或漏標而錯亂倒置
+    if (isContent) {
+      atMs = Math.max(atMs, lastContentAtMs)
+      lastContentAtMs = Math.min(dur * 0.96, atMs + 40)
     }
 
     out.push({ item: { op, atMs: Math.max(0, Math.round(atMs)), drawMs: Math.round(drawMs) }, order: idx })
@@ -495,6 +540,111 @@ function cleanEq(o: O): BoardOp | null {
   }, o)
 }
 
+function cleanFlow(o: O): BoardOp | null {
+  const nodes: FlowNode[] = []
+  for (const raw of arr(o.nodes).slice(0, 6)) {
+    const n = (raw ?? {}) as O
+    const label = tex(n.label, 36)
+    if (!label) continue
+    const id = cleanId(n.id)
+    const sub = tex(n.sub, 36)
+    const badge = str(n.badge, 14)
+    const color = cleanColor(n.color)
+    nodes.push({
+      ...(id ? { id } : {}),
+      label,
+      ...(sub ? { sub } : {}),
+      ...(badge ? { badge } : {}),
+      ...(color ? { color } : {}),
+    })
+  }
+  if (nodes.length < 2) return null
+  const layout: 'vertical' | 'horizontal' | 'cycle' = o.layout === 'horizontal' ? 'horizontal' : o.layout === 'cycle' ? 'cycle' : 'vertical'
+  const effects = arr(o.effects)
+    .slice(0, 4)
+    .map(raw => {
+      const e = (raw ?? {}) as O
+      const label = tex(e.label, 24)
+      if (!label) return null
+      const color = cleanColor(e.color)
+      return { label, ...(color ? { color } : {}) }
+    })
+    .filter((x): x is { label: string; color?: BoardColor } => !!x)
+  return withMeta({
+    op: 'flow' as const,
+    layout,
+    nodes,
+    ...(effects.length ? { effects } : {}),
+  }, o)
+}
+
+function cleanWave(o: O): BoardOp | null {
+  const mode: 'transverse' | 'longitudinal' | 'standing' = o.mode === 'longitudinal' ? 'longitudinal' : o.mode === 'standing' ? 'standing' : 'transverse'
+  const wavelength = str(o.wavelength, 16)
+  const amplitude = str(o.amplitude, 16)
+  const speedLabel = str(o.speedLabel, 18)
+  const color = cleanColor(o.color)
+  return withMeta({
+    op: 'wave' as const,
+    mode,
+    ...(wavelength ? { wavelength } : {}),
+    ...(amplitude ? { amplitude } : {}),
+    ...(speedLabel ? { speedLabel } : {}),
+    ...(color ? { color } : {}),
+  }, o)
+}
+
+function cleanCircuit(o: O): BoardOp | null {
+  const parts: CircuitPart[] = []
+  for (const raw of arr(o.parts).slice(0, 4)) {
+    const p = (raw ?? {}) as O
+    const label = str(p.label, 16)
+    if (!label) continue
+    const value = str(p.value, 14)
+    const color = cleanColor(p.color)
+    parts.push({ label, ...(value ? { value } : {}), ...(color ? { color } : {}) })
+  }
+  if (!parts.length) return null
+  const kind: 'series' | 'parallel' = o.kind === 'parallel' ? 'parallel' : 'series'
+  const voltage = str(o.voltage, 14)
+  const current = str(o.current, 14)
+  return withMeta({
+    op: 'circuit' as const,
+    kind,
+    ...(voltage ? { voltage } : {}),
+    ...(current ? { current } : {}),
+    parts,
+  }, o)
+}
+
+function cleanReaction(o: O): BoardOp | null {
+  const cleanSide = (v: unknown) =>
+    arr(v)
+      .slice(0, 4)
+      .map(raw => {
+        const s = (raw ?? {}) as O
+        const label = tex(s.label, 20)
+        if (!label) return null
+        const rawCount = num(s.count)
+        const count = rawCount != null ? Math.max(1, Math.min(8, Math.round(rawCount))) : undefined
+        const color = cleanColor(s.color)
+        return { label, ...(count ? { count } : {}), ...(color ? { color } : {}) }
+      })
+      .filter((x): x is ReactionSpecies => !!x)
+  const left = cleanSide(o.left)
+  const right = cleanSide(o.right)
+  if (!left.length || !right.length) return null
+  const mode: 'recombine' | 'diffusion' = o.mode === 'diffusion' ? 'diffusion' : 'recombine'
+  const note = tex(o.note, 32)
+  return withMeta({
+    op: 'reaction' as const,
+    mode,
+    left,
+    right,
+    ...(note ? { note } : {}),
+  }, o)
+}
+
 export function cleanOp(raw: unknown): BoardOp | null {
   const o = (raw ?? {}) as O
   switch (o.op) {
@@ -515,6 +665,10 @@ export function cleanOp(raw: unknown): BoardOp | null {
       return withMeta({ op: 'cross' as const, left: [l[0], l[1]] as [string, string], right: [r[0], r[1]] as [string, string], check: tex(o.check, 40) || undefined, result: tex(o.result, 40) || undefined }, o)
     }
     case 'eq': return cleanEq(o)
+    case 'flow': return cleanFlow(o)
+    case 'wave': return cleanWave(o)
+    case 'circuit': return cleanCircuit(o)
+    case 'reaction': return cleanReaction(o)
     case 'mark': {
       const target = cleanId(o.target)
       const style = MARK_STYLES.includes(o.style as MarkStyle) ? (o.style as MarkStyle) : null
@@ -616,5 +770,9 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - {"op":"visual","zone":"left","visual":{…}}　圖解（格式同觀念卡 visual）
 - {"op":"plot","id":"p1","zone":"left","xDomain":[-2,4],"yDomain":[-1,10],"showGrid":true,"funcs":[{"id":"f1","expr":"x^2","label":"y=x²","color":"sky"},{"id":"f2","expr":"2x+3","label":"y=2x+3","color":"yellow"}],"marks":[{"id":"ptA","x":-1,"y":1,"label":"A(-1,1)","color":"red","projectAxes":true}]}　精算函數與交點圖
 - {"op":"vector","id":"v1","zone":"left","groundY":82,"zoomOut":true,"bodies":[{"id":"b1","x":24,"y":46,"shape":"ball","label":"氣體分子","color":"sky","toX":72,"toY":46,"bounce":true},{"id":"w1","x":78,"y":50,"shape":"wall","label":"器壁","color":"white"}],"arrows":[{"id":"f1","body":"w1","dx":16,"dy":0,"label":"推力 F","color":"red"}],"swarm":{"count":12,"fromX":14,"toX":56,"yRange":[20,80],"sumLabel":"總推力 ΣF"}}　物理受力、碰撞與軌跡向量圖（0..100 場景座標；shape 支援 ball/box/point/wall；加 toX/toY/bounce:true 可讓單顆物體飛過去碰撞反彈；巨觀多粒子連續撞擊可用 zoomOut:true + swarm 呈現無數小球碰撞與小箭頭彙整成大箭頭）
+- {"op":"flow","id":"fl1","zone":"left","layout":"vertical|horizontal|cycle","nodes":[{"label":"強烈情緒","color":"yellow"},{"label":"交感神經興奮","badge":"自主神經","color":"sky"},{"label":"分泌腎上腺素","badge":"內分泌","color":"red"}],"effects":[{"label":"心跳加快","color":"red"},{"label":"血管收縮","color":"emerald"}]}　動態因果／機制／循環流程圖（生物生理、化學步驟、地科循環首選！節點依序亮起並有流動訊號線相連）
+- {"op":"wave","id":"w1","zone":"left","mode":"transverse|longitudinal|standing","wavelength":"λ","amplitude":"A","speedLabel":"波速 v","color":"sky"}　動態波動模組（橫波前進＋質點原地上下振動、縱波疏密部傳播、駐波節點與腹點）
+- {"op":"circuit","id":"c1","zone":"left","kind":"series|parallel","voltage":"6V","current":"2A","parts":[{"label":"R₁","value":"3Ω","color":"sky"},{"label":"R₂","value":"6Ω","color":"yellow"}]}　動態電路與電流流動圖（串聯／並聯皆有電子流沿導線循環流動）
+- {"op":"reaction","id":"rx1","zone":"left","mode":"recombine|diffusion","left":[{"label":"H₂","count":2,"color":"sky"},{"label":"O₂","count":1,"color":"red"}],"right":[{"label":"H₂O","count":2,"color":"emerald"}],"note":"原子重新排列"}　微觀粒子碰撞重組（化學反應/質量守恆）或半透膜擴散滲透動畫
 - {"op":"cross","left":["3x","x"],"right":["+5","-2"],"check":"3x\\cdot(-2)+x\\cdot 5=-x","result":"(3x+5)(x-2)"}　十字交乘圖（因式分解一定要畫）
-能畫圖就畫圖（每份 1–2 個）：解方程式移項用 eq、函數交點與變化率用 plot、受力與拋體運動用 vector、因式分解用 cross、數線不等式用 numberline、幾何與坐標用 figure`
+能畫圖就畫圖（每份 1–2 個）：解方程式移項用 eq、函數交點用 plot、受力碰撞用 vector、生物/因果流程用 flow、波動用 wave、電路電流用 circuit、粒子反應/擴散用 reaction、因式分解用 cross`

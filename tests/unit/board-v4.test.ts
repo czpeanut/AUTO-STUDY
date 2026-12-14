@@ -232,4 +232,68 @@ describe('v4 板書指令驗證與預設腳本', () => {
       expect(vOp.swarm?.sumLabel).toBe('總推力 ΣF')
     }
   })
+
+  it('scheduleBeatOps 嚴格維持 board[] 順序，即使時間錨點缺漏或倒序也不會讓 3. 跑到 1. 前面', () => {
+    const s = cleanScript({
+      title: '條列順序測試',
+      beats: [
+        {
+          say: '先講 [[@l3]] 第三點，再回頭講 [[@l1]] 第一點',
+          board: [
+            { op: 'line', id: 'l1', text: '1. 心跳加快', color: 'white' },
+            { op: 'line', id: 'l2', text: '2. 血壓上升', color: 'sky' },
+            { op: 'line', id: 'l3', text: '3. 血液集中至骨骼肌', color: 'emerald' },
+          ],
+        },
+        {
+          say: '總結',
+          board: [{ op: 'answer', text: '完成' }],
+        },
+      ],
+    }, 'standard')
+
+    expect(s).not.toBeNull()
+    const scheduled = scheduleBeatOps(s!.beats[0], 5000)
+    const ids = scheduled.map(x => ('id' in x.op ? x.op.id : undefined))
+    expect(ids).toEqual(['l1', 'l2', 'l3'])
+    expect(scheduled[0].atMs).toBeLessThanOrEqual(scheduled[1].atMs)
+    expect(scheduled[1].atMs).toBeLessThanOrEqual(scheduled[2].atMs)
+  })
+
+  it('支援 flow / wave / circuit / reaction 四種泛用動畫模組', () => {
+    const s = cleanScript({
+      title: '多模組測試',
+      beats: [
+        {
+          say: '因果流程與波動',
+          board: [
+            {
+              op: 'flow',
+              layout: 'vertical',
+              nodes: [{ label: '刺激', color: 'yellow' }, { label: '反應', color: 'sky' }],
+              effects: [{ label: '心跳↑', color: 'red' }],
+            },
+            { op: 'wave', mode: 'transverse', wavelength: 'λ', amplitude: 'A' },
+          ],
+        },
+        {
+          say: '電路與粒子反應',
+          board: [
+            { op: 'clear' },
+            { op: 'circuit', kind: 'parallel', voltage: '6V', parts: [{ label: 'R1', value: '3Ω' }] },
+            {
+              op: 'reaction',
+              mode: 'recombine',
+              left: [{ label: 'H₂', count: 2, color: 'sky' }],
+              right: [{ label: 'H₂O', count: 2, color: 'emerald' }],
+            },
+          ],
+        },
+      ],
+    }, 'standard')
+
+    expect(s).not.toBeNull()
+    expect(s!.beats[0].board.map(o => o.op)).toEqual(['flow', 'wave'])
+    expect(s!.beats[1].board.map(o => o.op)).toEqual(['clear', 'circuit', 'reaction'])
+  })
 })

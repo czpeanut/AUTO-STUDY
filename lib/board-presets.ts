@@ -351,6 +351,102 @@ export const BOARD_PRESETS: BoardPreset[] = [
       ],
     },
   },
+  {
+    id: 'bio-adrenaline',
+    subject: '生物',
+    label: '神經與內分泌聯動（腎上腺素）',
+    summary: '動態因果流程鏈 (flow) ＋ 流動訊號線 ＋ 生理效應標籤',
+    raw: {
+      title: '生物學的超級賽亞人',
+      beats: [
+        {
+          say: '[[@fl1]] 當遇到強烈危機時，大腦會立刻啟動自主神經，[[@l1]] 讓交感神經興奮，接著刺激腎上腺髓質分泌大量腎上腺素。',
+          emo: 'explain',
+          board: [
+            { op: 'title', id: 't1', text: '緊急應變：交感神經 ＋ 腎上腺素' },
+            {
+              op: 'flow',
+              id: 'fl1',
+              zone: 'left',
+              layout: 'vertical',
+              nodes: [
+                { label: '強烈情緒（危機／憤怒）', color: 'yellow' },
+                { label: '交感神經興奮', badge: '自主神經', color: 'sky' },
+                { label: '腎上腺髓質分泌激素', badge: '內分泌', color: 'red' },
+              ],
+              effects: [
+                { label: '心跳加快', color: 'red' },
+                { label: '血壓上升', color: 'yellow' },
+                { label: '肌肉充血', color: 'emerald' },
+              ],
+            },
+            { op: 'line', id: 'l1', text: '1. 交感神經快速啟動應變', color: 'sky' },
+            { op: 'line', id: 'l2', text: '2. 腎上腺素放大並延長戰力', color: 'yellow' },
+          ],
+        },
+        {
+          say: '[[@l3]] 血液會集中到骨骼肌、心跳加快且血壓上升，讓身體進入最佳戰鬥狀態！',
+          emo: 'explain',
+          board: [
+            { op: 'line', id: 'l3', text: '3. 血液集中至骨骼肌準備戰鬥', color: 'emerald' },
+            { op: 'mark', target: 'l3', style: 'highlight', color: 'emerald' },
+          ],
+        },
+        {
+          say: '[[@ans]] 這就是為什麼危機來臨時，人的反應與力量會瞬間爆發！',
+          emo: 'happy',
+          board: [
+            { op: 'answer', id: 'ans', text: '神經（快）＋ 激素（久）聯手爆發' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'physics-wave',
+    subject: '理化',
+    label: '橫波傳播與質點振動',
+    summary: '連續前進波 (wave) ＋ 質點上下振動 ＋ 波長振幅標註',
+    raw: {
+      title: '波動與能量傳遞',
+      beats: [
+        {
+          say: '[[@w1]] 注意看左邊的橫波動畫：波浪一直往右傳遞能量，[[@l1]] 但紅色的質點只會在原地上下振動，不會跟著跑走！',
+          emo: 'explain',
+          board: [
+            { op: 'title', id: 't1', text: '橫波：波向右傳 vs 質點原地振動' },
+            {
+              op: 'wave',
+              id: 'w1',
+              zone: 'left',
+              mode: 'transverse',
+              wavelength: '波長 λ',
+              amplitude: '振幅 A',
+              speedLabel: '波速 v（能量向右）',
+              color: 'sky',
+            },
+            { op: 'line', id: 'l1', text: '1. 介質只做原地上下簡諧振動', color: 'red' },
+          ],
+        },
+        {
+          say: '[[@l2]] 相鄰兩個波峰之間的距離就是波長 $\\lambda$，振幅 $A$ 則決定波攜帶的能量大小。',
+          emo: 'explain',
+          board: [
+            { op: 'line', id: 'l2', text: '2. 能量與波形以波速 $v$ 向右傳遞', color: 'sky' },
+            { op: 'mark', target: 'l2', style: 'underline', color: 'sky' },
+          ],
+        },
+        {
+          say: '[[@ans]] 記住：波傳遞的是能量，不是物質！',
+          emo: 'happy',
+          board: [
+            { op: 'answer', id: 'ans', text: '波傳遞能量，介質不隨波遷移' },
+            { op: 'tip', text: '波速 v = 頻率 f × 波長 λ' },
+          ],
+        },
+      ],
+    },
+  },
 ]
 
 export function getPresetScripts(): (BoardPreset & { script: Script })[] {
