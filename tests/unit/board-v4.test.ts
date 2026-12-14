@@ -165,4 +165,39 @@ describe('v4 板書指令驗證與預設腳本', () => {
     const scheduled = scheduleBeatOps(s!.beats[0], 4500)
     expect(scheduled[0].drawMs).toBeGreaterThanOrEqual(2600)
   })
+
+  it('支援 vector wall 器壁形狀與分子飛行碰撞反彈 (toX / toY / bounce)', () => {
+    const s = cleanScript({
+      title: '氣體壓力',
+      beats: [
+        {
+          say: '氣體分子撞擊器壁反彈',
+          board: [
+            {
+              op: 'vector',
+              id: 'v1',
+              bodies: [
+                { id: 'mol', x: 20, y: 50, shape: 'ball', toX: 70, toY: 50, bounce: true, color: 'sky' },
+                { id: 'wall', x: 78, y: 50, shape: 'wall', label: '器壁', color: 'white' },
+              ],
+            },
+          ],
+        },
+        {
+          say: '產生壓力',
+          board: [{ op: 'answer', text: 'P = F / A' }],
+        },
+      ],
+    }, 'standard')
+
+    expect(s).not.toBeNull()
+    const vOp = s!.beats[0].board[0]
+    expect(vOp.op).toBe('vector')
+    if (vOp.op === 'vector') {
+      expect(vOp.bodies[0].toX).toBe(70)
+      expect(vOp.bodies[0].toY).toBe(50)
+      expect(vOp.bodies[0].bounce).toBe(true)
+      expect(vOp.bodies[1].shape).toBe('wall')
+    }
+  })
 })

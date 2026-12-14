@@ -38,9 +38,12 @@ export type VectorBody = {
   id?: string
   x: number
   y: number
-  shape?: 'box' | 'ball' | 'point'
+  shape?: 'box' | 'ball' | 'point' | 'wall'
   label?: string
   color?: BoardColor
+  toX?: number
+  toY?: number
+  bounce?: boolean
 }
 
 export type VectorArrow = {
@@ -344,15 +347,21 @@ function cleanVector(o: O): BoardOp | null {
     const x = num(b.x), y = num(b.y)
     if (x == null || y == null || x < -20 || x > 120 || y < -20 || y > 120) continue
     const id = cleanId(b.id)
-    const shape = b.shape === 'box' || b.shape === 'ball' || b.shape === 'point' ? b.shape : undefined
+    const shape = b.shape === 'box' || b.shape === 'ball' || b.shape === 'point' || b.shape === 'wall' ? b.shape : undefined
     const label = str(b.label, 24)
     const color = cleanColor(b.color)
+    const rawToX = num(b.toX), rawToY = num(b.toY)
+    const toX = rawToX != null && rawToX >= -20 && rawToX <= 120 ? rawToX : undefined
+    const toY = rawToY != null && rawToY >= -20 && rawToY <= 120 ? rawToY : undefined
     bodies.push({
       ...(id ? { id } : {}),
       x, y,
       ...(shape ? { shape } : {}),
       ...(label ? { label } : {}),
       ...(color ? { color } : {}),
+      ...(toX != null ? { toX } : {}),
+      ...(toY != null ? { toY } : {}),
+      ...(b.bounce === true ? { bounce: true } : {}),
     })
   }
   const arrows: VectorArrow[] = []
@@ -567,6 +576,6 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - {"op":"clear","keep":["t1"]}　局部清場，只留 keep 內 id，騰出白板空間給下一幕
 - {"op":"visual","zone":"left","visual":{…}}　圖解（格式同觀念卡 visual）
 - {"op":"plot","id":"p1","zone":"left","xDomain":[-2,4],"yDomain":[-1,10],"showGrid":true,"funcs":[{"id":"f1","expr":"x^2","label":"y=x²","color":"sky"},{"id":"f2","expr":"2x+3","label":"y=2x+3","color":"yellow"}],"marks":[{"id":"ptA","x":-1,"y":1,"label":"A(-1,1)","color":"red","projectAxes":true}]}　精算函數與交點圖
-- {"op":"vector","id":"v1","zone":"left","groundY":82,"bodies":[{"id":"b1","x":50,"y":40,"shape":"ball","label":"球"}],"arrows":[{"id":"fg","body":"b1","dx":0,"dy":26,"label":"重力","color":"sky"},{"id":"ff","body":"b1","dx":22,"dy":0,"label":"推力？","color":"red","dashed":true}],"trajectories":[{"points":[[20,25],[50,40],[82,82]],"dashed":true,"color":"yellow"}]}　物理受力與軌跡向量圖（0..100 場景座標）
+- {"op":"vector","id":"v1","zone":"left","groundY":82,"bodies":[{"id":"b1","x":24,"y":46,"shape":"ball","label":"氣體分子","color":"sky","toX":72,"toY":46,"bounce":true},{"id":"w1","x":78,"y":50,"shape":"wall","label":"器壁","color":"white"}],"arrows":[{"id":"f1","body":"w1","dx":16,"dy":0,"label":"推力 F","color":"red"}],"trajectories":[{"points":[[24,46],[72,46]],"dashed":true,"color":"yellow"}]}　物理受力、碰撞與軌跡向量圖（0..100 場景座標；shape 支援 ball/box/point/wall（一長條牆面或器壁）；加 toX/toY/bounce:true 可讓物體飛過去碰撞反彈）
 - {"op":"cross","left":["3x","x"],"right":["+5","-2"],"check":"3x\\cdot(-2)+x\\cdot 5=-x","result":"(3x+5)(x-2)"}　十字交乘圖（因式分解一定要畫）
 能畫圖就畫圖（每份 1–2 個）：解方程式移項用 eq、函數交點與變化率用 plot、受力與拋體運動用 vector、因式分解用 cross、數線不等式用 numberline、幾何與坐標用 figure`

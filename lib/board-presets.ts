@@ -280,6 +280,57 @@ export const BOARD_PRESETS: BoardPreset[] = [
       ],
     },
   },
+  {
+    id: 'physics-gas-pressure',
+    subject: '理化',
+    label: '氣體壓力的微觀碰撞',
+    summary: '長條器壁 (wall) ＋ 氣體分子飛越碰撞反彈 (bounce) ＋ 撞擊波紋與施力箭頭',
+    raw: {
+      title: '氣體壓力的微觀本質',
+      beats: [
+        {
+          say: '[[@v1]] 容器裡有無數個高速亂竄的氣體分子，[[@l1]] 我們把單一分子飛過去撞擊右邊器壁的瞬間放大來看。',
+          emo: 'explain',
+          board: [
+            { op: 'title', id: 't1', text: '氣體壓力的微觀本質' },
+            {
+              op: 'vector',
+              id: 'v1',
+              zone: 'left',
+              bodies: [
+                { id: 'mol1', x: 20, y: 48, shape: 'ball', label: '氣體分子', color: 'sky', toX: 70, toY: 48, bounce: true },
+                { id: 'wall1', x: 78, y: 50, shape: 'wall', label: '器壁', color: 'white' },
+              ],
+              trajectories: [
+                { id: 'path1', points: [[20, 48], [70, 48]], dashed: true, color: 'yellow', label: '碰撞軌跡' },
+              ],
+              arrows: [
+                { id: 'f_wall', body: 'wall1', dx: 16, dy: 0, label: '正向推力 F', color: 'red' },
+              ],
+            },
+            { op: 'line', id: 'l1', text: '氣體分子具有質量與速度 $v$', color: 'white' },
+            { op: 'line', id: 'l2', text: '撞擊器壁反彈 $\\rightarrow$ 給予器壁推力 $F$', color: 'yellow' },
+          ],
+        },
+        {
+          say: '[[@l3]] 當單位面積內，分子撞擊越頻繁、或撞擊力道越大，[[@m3]] 器壁感受到的壓力就越大！',
+          emo: 'explain',
+          board: [
+            { op: 'line', id: 'l3', text: '碰撞頻率與力道 $\\rightarrow$ 決定壓力大小', color: 'emerald' },
+            { op: 'mark', id: 'm3', target: 'l3', style: 'highlight', color: 'emerald' },
+          ],
+        },
+        {
+          say: '[[@ans]] 所以巨觀上我們量到的氣體壓力，其實就是無數分子連續撞擊器壁的平均總力除以面積 $P = \\frac{F}{A}$！',
+          emo: 'happy',
+          board: [
+            { op: 'answer', id: 'ans', text: '微觀連續撞擊 $\\Rightarrow$ 巨觀壓力 $P = \\frac{F}{A}$' },
+            { op: 'tip', text: '溫度高或體積小 $\\rightarrow$ 撞更兇、壓力變大' },
+          ],
+        },
+      ],
+    },
+  },
 ]
 
 export function getPresetScripts(): (BoardPreset & { script: Script })[] {

@@ -465,14 +465,15 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
   const vLabels: LabelNode[] = []
   op.bodies.forEach((b, i) => {
     const cx = px(b.x), cy = py(b.y)
-    const rBox = b.shape === 'box' ? 38 : b.shape === 'point' ? 14 : 28
-    vLabels.push({ key: `obs_${i}`, cx, cy, w: rBox, h: rBox, fixed: true })
+    const rW = b.shape === 'box' ? 38 : b.shape === 'wall' ? 24 : b.shape === 'point' ? 14 : 28
+    const rH = b.shape === 'wall' ? 128 : rW
+    vLabels.push({ key: `obs_${i}`, cx, cy, w: rW, h: rH, fixed: true })
     if (b.label) {
       const w = estimateTextW(b.label, 11.5) + 8
       vLabels.push({
         key: `bd_${i}`,
         cx,
-        cy: b.shape === 'box' ? cy - 22 : cy - 22,
+        cy: b.shape === 'wall' ? Math.max(16, cy - 72) : cy - 22,
         w,
         h: 16,
       })
@@ -571,25 +572,58 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
         )
       })}
 
-      {/* 物體 */}
+      {/* 物體（支援 wall 長條器壁與 toX/toY/bounce 碰撞反彈動畫） */}
       {op.bodies.map((b, i) => {
         const cx = px(b.x), cy = py(b.y)
+        const tx = b.toX != null ? px(b.toX) : cx
+        const ty = b.toY != null ? py(b.y === b.toY ? b.y : b.toY) : cy
+        const dxPx = r2(tx - cx)
+        const dyPx = r2(ty - cy)
+        const hasMotion = Math.abs(dxPx) > 0.5 || Math.abs(dyPx) > 0.5
         const color = BOARD_COLORS[b.color ?? 'sky']
-        const dDelay = total * 0.16 + i * 130
+        const dDelay = total * 0.14 + i * 120
+        const moveDelay = dDelay + 260
+        const moveDur = Math.max(900, total * 0.48)
+        const impactDelay = b.bounce ? moveDelay + moveDur * 0.48 : moveDelay + moveDur * 0.94
         const pos = vMap.get(`bd_${i}`)
+        const motionStyle = hasMotion
+          ? ({
+              ['--dx' as string]: `${dxPx}px`,
+              ['--dy' as string]: `${dyPx}px`,
+              ['--dur' as string]: `${Math.round(moveDur)}ms`,
+              ['--delay' as string]: `${Math.round(moveDelay)}ms`,
+            } as React.CSSProperties)
+          : undefined
+
         return (
           <g key={`bd${i}`} data-op-id={b.id}>
-            <g className="board-pop" style={{ ...fadeStyle(dDelay, 280), transformOrigin: `${cx}px ${cy}px` }}>
-              {b.shape === 'box' ? (
-                <g transform={`translate(${cx},${cy}) rotate(${-deg})`}>
-                  <rect x={-18} y={-13} width={36} height={26} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
-                </g>
-              ) : b.shape === 'point' ? (
-                <circle cx={cx} cy={cy} r={4.5} fill={color} stroke={BOARD_BG} strokeWidth={1.5} />
-              ) : (
-                <circle cx={cx} cy={cy} r={12} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
-              )}
+            <g className={hasMotion ? (b.bounce ? 'board-bounce' : 'board-move') : undefined} style={motionStyle}>
+              <g className="board-pop" style={{ ...fadeStyle(dDelay, 280), transformOrigin: `${cx}px ${cy}px` }}>
+                {b.shape === 'wall' ? (
+                  <g transform={`translate(${cx},${cy})`}>
+                    <rect x={-6} y={-62} width={12} height={124} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
+                    {Array.from({ length: 11 }, (_, k) => {
+                      const hy = -54 + k * 11
+                      return <line key={k} x1={6} y1={hy} x2={13} y2={hy - 6} stroke="#64748b" strokeWidth={1.3} />
+                    })}
+                  </g>
+                ) : b.shape === 'box' ? (
+                  <g transform={`translate(${cx},${cy}) rotate(${-deg})`}>
+                    <rect x={-18} y={-13} width={36} height={26} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
+                  </g>
+                ) : b.shape === 'point' ? (
+                  <circle cx={cx} cy={cy} r={4.5} fill={color} stroke={BOARD_BG} strokeWidth={1.5} />
+                ) : (
+                  <circle cx={cx} cy={cy} r={12} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
+                )}
+              </g>
             </g>
+            {hasMotion && b.bounce && (
+              <g className="board-impact" style={{ ...fadeStyle(impactDelay, 520), transformOrigin: `${tx}px ${ty}px` }}>
+                <circle cx={tx} cy={ty} r={14} fill="none" stroke="#fb7185" strokeWidth={2} />
+                <circle cx={tx} cy={ty} r={7} fill="#fcd34d" fillOpacity={0.3} />
+              </g>
+            )}
             {b.label && pos && (
               <text
                 x={r2(pos.cx)}

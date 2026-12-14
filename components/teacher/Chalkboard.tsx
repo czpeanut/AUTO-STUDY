@@ -226,12 +226,18 @@ export default function Chalkboard({
         @keyframes board-wipe { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
         .board-bar { transform-box: fill-box; animation: board-bar var(--dur, 320ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both }
         @keyframes board-bar { from { transform: scaleY(0) } to { transform: scaleY(1) } }
+        .board-move { animation: board-move var(--dur, 1200ms) cubic-bezier(0.25, 0.85, 0.35, 1) var(--delay, 0ms) both }
+        @keyframes board-move { 0% { transform: translate(0, 0) } 100% { transform: translate(var(--dx, 0px), var(--dy, 0px)) } }
+        .board-bounce { animation: board-bounce var(--dur, 1600ms) cubic-bezier(0.35, 0.1, 0.25, 1) var(--delay, 0ms) both }
+        @keyframes board-bounce { 0% { transform: translate(0, 0) } 48% { transform: translate(var(--dx, 0px), var(--dy, 0px)) } 54% { transform: translate(var(--dx, 0px), var(--dy, 0px)) } 100% { transform: translate(0, 0) } }
+        .board-impact { transform-box: fill-box; transform-origin: center; animation: board-impact var(--dur, 520ms) cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) both }
+        @keyframes board-impact { 0% { opacity: 0; transform: scale(0.25) } 28% { opacity: 0.95; transform: scale(1) } 100% { opacity: 0; transform: scale(1.75) } }
         .chalkboard .katex { color: inherit }
-        .board-paused .chalk, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar {
+        .board-paused .chalk, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar, .board-paused .board-move, .board-paused .board-bounce, .board-paused .board-impact {
           animation-play-state: paused !important;
         }
         @media (prefers-reduced-motion: reduce) {
-          .chalk, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar {
+          .chalk, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar, .board-move, .board-bounce, .board-impact {
             animation: none !important; stroke-dashoffset: 0 !important; clip-path: none !important; opacity: 1 !important; transform: none !important;
           }
         }
@@ -253,17 +259,10 @@ export default function Chalkboard({
             </div>
           )}
 
-          {split ? (
-            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(250px,46%)_1fr]">
-              <div className="space-y-3">{leftOps.map(renderOp)}</div>
-              <div className="space-y-2.5">{mainOps.map(renderOp)}</div>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {leftOps.map(renderOp)}
-              {mainOps.map(renderOp)}
-            </div>
-          )}
+          <div className={split ? 'grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(250px,46%)_1fr]' : 'space-y-2.5'}>
+            <div className={leftOps.length === 0 ? 'hidden' : split ? 'space-y-3' : 'space-y-2.5'}>{leftOps.map(renderOp)}</div>
+            <div className={mainOps.length === 0 ? 'hidden' : 'space-y-2.5'}>{mainOps.map(renderOp)}</div>
+          </div>
 
           {/* 頂層 SVG 標註與光筆游標層（鎖在 overflow-hidden 內，絕不撐開或跳動邊界） */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
