@@ -124,4 +124,45 @@ describe('v4 板書指令驗證與預設腳本', () => {
       expect(s!.beats.length).toBeGreaterThanOrEqual(3)
     }
   })
+
+  it('支援 eq 移項動畫操作（自動補齊變號 flippedTex 與分色、排程時間 >= 2600ms）', () => {
+    const s = cleanScript({
+      title: '移項測試',
+      beats: [
+        {
+          say: '[[@eq1]] 把右邊各項移到左邊並變號',
+          board: [
+            {
+              op: 'eq',
+              id: 'eq1',
+              lhs: [{ tex: '2x^2' }, { tex: '+3x' }],
+              rhs: [
+                { tex: 'x^2', color: 'sky', moveTo: 'left' },
+                { tex: '-4x', color: 'yellow', moveTo: 'left' },
+                { tex: '+1', color: 'red', moveTo: 'left', flippedTex: '-1' },
+              ],
+              note: '移項變號',
+            },
+          ],
+        },
+        {
+          say: '整理完成',
+          board: [{ op: 'answer', text: 'x^2 + 7x - 1 = 0' }],
+        },
+      ],
+    }, 'standard')
+
+    expect(s).not.toBeNull()
+    const eqOp = s!.beats[0].board[0]
+    expect(eqOp.op).toBe('eq')
+    if (eqOp.op === 'eq') {
+      expect(eqOp.rhs[0].flippedTex).toBe('-x^2')
+      expect(eqOp.rhs[1].flippedTex).toBe('+4x')
+      expect(eqOp.rhs[2].flippedTex).toBe('-1')
+      expect(eqOp.rhs.map(t => t.color)).toEqual(['sky', 'yellow', 'red'])
+    }
+
+    const scheduled = scheduleBeatOps(s!.beats[0], 4500)
+    expect(scheduled[0].drawMs).toBeGreaterThanOrEqual(2600)
+  })
 })

@@ -124,12 +124,19 @@ export const BOARD_PRESETS: BoardPreset[] = [
           ],
         },
         {
-          say: '[[@s2]] 把兩條式子連起來寫成 $x^2 = 2x + 3$，[[@s3]] 全部移到左邊整理成等於零。',
+          say: '[[@s2]] 把兩條式子連起來寫成 $x^2 = 2x + 3$，全部移到左邊變號整理成等於零。',
           emo: 'explain',
           board: [
-            { op: 'line', id: 's2', text: '$x^2 = 2x + 3$', color: 'sky' },
-            { op: 'line', id: 's3', text: '$x^2 - 2x - 3 = 0$', color: 'yellow' },
-            { op: 'mark', target: 's3', style: 'underline', color: 'yellow' },
+            {
+              op: 'eq',
+              id: 's2',
+              lhs: [{ tex: 'x^2' }],
+              rhs: [
+                { tex: '2x', color: 'sky', moveTo: 'left', flippedTex: '-2x' },
+                { tex: '+3', color: 'yellow', moveTo: 'left', flippedTex: '-3' },
+              ],
+              note: '移項變號',
+            },
           ],
         },
         {
@@ -156,17 +163,26 @@ export const BOARD_PRESETS: BoardPreset[] = [
     id: 'math-algebra',
     subject: '數學',
     label: '移項消去與十字交乘',
-    summary: '同類項消去 (cross-out) ＋ 變號圈選警示 (circle) ＋ 十字交乘',
+    summary: '分色飛越移項變號 (eq) ＋ 同類項消去 ＋ 十字交乘',
     raw: {
       title: '一元二次方程式解法',
       beats: [
         {
-          say: '[[@e1]] 這題兩邊都有二次項和常數，不要急著展開或亂猜。[[@e2]] 先把右邊整組移到左邊，記得全部都要變號。',
+          say: '[[@e1]] 這題兩邊都有二次項和常數，我們把右邊這三項分別移到左邊，記得過等號全部都要變號！',
           emo: 'explain',
           board: [
             { op: 'title', id: 't1', text: '解 $2x^2+3x-5 = x^2+4x+1$' },
-            { op: 'line', id: 'e1', text: '$2x^2 + 3x - 5 = x^2 + 4x + 1$', color: 'white' },
-            { op: 'line', id: 'e2', text: '$2x^2 - x^2 + 3x - 4x - 5 - 1 = 0$', color: 'sky' },
+            {
+              op: 'eq',
+              id: 'e1',
+              lhs: [{ tex: '2x^2' }, { tex: '+3x' }, { tex: '-5' }],
+              rhs: [
+                { tex: 'x^2', color: 'sky', moveTo: 'left', flippedTex: '-x^2' },
+                { tex: '+4x', color: 'yellow', moveTo: 'left', flippedTex: '-4x' },
+                { tex: '+1', color: 'red', moveTo: 'left', flippedTex: '-1' },
+              ],
+              note: '移項變號',
+            },
           ],
         },
         {

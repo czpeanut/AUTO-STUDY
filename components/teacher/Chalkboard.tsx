@@ -4,6 +4,7 @@
 // 頂層 SVG 標註（螢光、底線、圈選、交叉劃除）與 HUD 光筆游標，支援暫停影格凍結與點擊步驟跳段。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MathText from '@/components/Tex'
+import AnimatedEquation from '@/components/teacher/AnimatedEquation'
 import AnimatedVisual, { AnimatedPlot, AnimatedVector, BOARD_COLORS } from '@/components/teacher/AnimatedVisual'
 import type { BoardColor, BoardOp } from '@/lib/board'
 
@@ -191,6 +192,13 @@ export default function Chalkboard({
       return (
         <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full overflow-x-auto border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5 ${hoverCls} ${activeCls}`}>
           <AnimatedVector op={o} ms={o.ms} />
+        </div>
+      )
+    }
+    if (o.op === 'eq') {
+      return (
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+          <AnimatedEquation op={o} ms={o.ms} />
         </div>
       )
     }

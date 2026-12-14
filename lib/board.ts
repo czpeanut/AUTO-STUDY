@@ -62,6 +62,13 @@ export type VectorTrajectory = {
   dashed?: boolean
 }
 
+export type EqTerm = {
+  tex: string
+  color?: BoardColor
+  moveTo?: 'left' | 'right'
+  flippedTex?: string
+}
+
 export type BoardOp =
   | { op: 'title'; id?: string; zone?: BoardZone; text: string }
   | { op: 'line'; id?: string; zone?: BoardZone; text: string; color: BoardColor }
@@ -71,6 +78,8 @@ export type BoardOp =
   | { op: 'visual'; id?: string; zone?: BoardZone; visual: Visual }
   /** 十字交乘：左欄是首項的兩個因式、右欄是常數項的兩個因式，交叉相乘加起來＝一次項 */
   | { op: 'cross'; id?: string; zone?: BoardZone; left: [string, string]; right: [string, string]; check?: string; result?: string }
+  /** 動態等式移項變號：不同顏色標記移項，並以弧線飛越等號與變號落位 */
+  | { op: 'eq'; id?: string; zone?: BoardZone; lhs: EqTerm[]; rhs: EqTerm[]; note?: string; result?: string }
   /** 對既有元素畫螢光、底線、圈選或交叉劃除 */
   | { op: 'mark'; id?: string; target: string; style: MarkStyle; color?: BoardColor }
   /** 移動白板光筆游標指向既有元素 */
@@ -233,13 +242,15 @@ export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
 
   const out: { item: ScheduledOp; order: number }[] = []
   beat.board.forEach((op, idx) => {
-    const drawMs = isDiagramOp(op)
-      ? Math.min(4800, Math.max(2400, dur * 0.72))
-      : op.op === 'mark'
-        ? Math.min(950, Math.max(480, slot * 0.8))
-        : op.op === 'point' || op.op === 'clear'
-          ? 280
-          : Math.min(1400, Math.max(520, slot * 0.95))
+    const drawMs = op.op === 'eq'
+      ? Math.min(4400, Math.max(2600, dur * 0.78))
+      : isDiagramOp(op)
+        ? Math.min(4800, Math.max(2400, dur * 0.72))
+        : op.op === 'mark'
+          ? Math.min(950, Math.max(480, slot * 0.8))
+          : op.op === 'point' || op.op === 'clear'
+            ? 280
+            : Math.min(1400, Math.max(520, slot * 0.95))
 
     const ownId = 'id' in op ? op.id : undefined
     let atMs: number
@@ -394,6 +405,48 @@ function cleanVector(o: O): BoardOp | null {
   }, o)
 }
 
+function flipSignTex(t: string): string {
+  const s = t.trim()
+  if (s.startsWith('+')) return `-${s.slice(1).trimStart()}`
+  if (s.startsWith('-')) return `+${s.slice(1).trimStart()}`
+  return `-${s}`
+}
+
+function cleanEqTerms(raw: unknown): EqTerm[] {
+  const out: EqTerm[] = []
+  for (const item of arr(raw).slice(0, 8)) {
+    const t = (item ?? {}) as O
+    const rawTex = str(t.tex, 36).replace(/\$/g, '').trim()
+    if (!rawTex) continue
+    const color = cleanColor(t.color)
+    const moveTo = t.moveTo === 'left' || t.moveTo === 'right' ? t.moveTo : undefined
+    const rawFlip = str(t.flippedTex, 36).replace(/\$/g, '').trim()
+    const flippedTex = moveTo ? (rawFlip || flipSignTex(rawTex)) : undefined
+    out.push({
+      tex: rawTex,
+      ...(color ? { color } : {}),
+      ...(moveTo ? { moveTo } : {}),
+      ...(flippedTex ? { flippedTex } : {}),
+    })
+  }
+  return out
+}
+
+function cleanEq(o: O): BoardOp | null {
+  const lhs = cleanEqTerms(o.lhs)
+  const rhs = cleanEqTerms(o.rhs)
+  if (!lhs.length || !rhs.length) return null
+  const note = str(o.note, 20)
+  const result = tex(o.result, 80)
+  return withMeta({
+    op: 'eq' as const,
+    lhs,
+    rhs,
+    ...(note ? { note } : {}),
+    ...(result ? { result } : {}),
+  }, o)
+}
+
 export function cleanOp(raw: unknown): BoardOp | null {
   const o = (raw ?? {}) as O
   switch (o.op) {
@@ -413,6 +466,7 @@ export function cleanOp(raw: unknown): BoardOp | null {
       if (l.length !== 2 || r.length !== 2) return null
       return withMeta({ op: 'cross' as const, left: [l[0], l[1]] as [string, string], right: [r[0], r[1]] as [string, string], check: tex(o.check, 40) || undefined, result: tex(o.result, 40) || undefined }, o)
     }
+    case 'eq': return cleanEq(o)
     case 'mark': {
       const target = cleanId(o.target)
       const style = MARK_STYLES.includes(o.style as MarkStyle) ? (o.style as MarkStyle) : null
@@ -444,6 +498,7 @@ export function oneOnOne(s: string): string {
 
 const opCost = (op: BoardOp) => {
   if (op.op === 'mark' || op.op === 'point' || op.op === 'clear') return 0
+  if (op.op === 'eq') return 2
   return isDiagramOp(op) ? 4 : 1
 }
 
@@ -503,6 +558,7 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - 每個元素都可加 "id":"s1"（英數底線減號，≤24字）與 "zone":"left|main"（有圖時圖放 left、算式放 main）；旁白 say 裡在唸到對應詞前插 [[@s1]] 即可音畫同步。
 - {"op":"title","id":"t1","text":"…"}　標題 ≤12 字（白粉筆）
 - {"op":"line","id":"s1","text":"…","color":"white|yellow|sky|emerald|red"}　一行算式或關鍵字，數學用 $…$；yellow＝重點
+- {"op":"eq","id":"eq1","lhs":[{"tex":"2x^2"},{"tex":"+3x"},{"tex":"-5"}],"rhs":[{"tex":"x^2","color":"sky","moveTo":"left","flippedTex":"-x^2"},{"tex":"+4x","color":"yellow","moveTo":"left","flippedTex":"-4x"},{"tex":"+1","color":"red","moveTo":"left","flippedTex":"-1"}],"note":"移項變號","result":"$x^2 - x - 6 = 0$"}　動態移項變號動畫（解方程式、整理多項式一定要用！用不同 color 標記要移過去的項，會實際飛越等號並變號落位）
 - {"op":"note","id":"n1","text":"…"}　小字補充 ≤30 字
 - {"op":"answer","id":"ans","text":"…"}　紅粉筆框起來的答案或結論 ≤20 字
 - {"op":"tip","text":"…"}　右下角速解口訣 ≤20 字
@@ -513,4 +569,4 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - {"op":"plot","id":"p1","zone":"left","xDomain":[-2,4],"yDomain":[-1,10],"showGrid":true,"funcs":[{"id":"f1","expr":"x^2","label":"y=x²","color":"sky"},{"id":"f2","expr":"2x+3","label":"y=2x+3","color":"yellow"}],"marks":[{"id":"ptA","x":-1,"y":1,"label":"A(-1,1)","color":"red","projectAxes":true}]}　精算函數與交點圖
 - {"op":"vector","id":"v1","zone":"left","groundY":82,"bodies":[{"id":"b1","x":50,"y":40,"shape":"ball","label":"球"}],"arrows":[{"id":"fg","body":"b1","dx":0,"dy":26,"label":"重力","color":"sky"},{"id":"ff","body":"b1","dx":22,"dy":0,"label":"推力？","color":"red","dashed":true}],"trajectories":[{"points":[[20,25],[50,40],[82,82]],"dashed":true,"color":"yellow"}]}　物理受力與軌跡向量圖（0..100 場景座標）
 - {"op":"cross","left":["3x","x"],"right":["+5","-2"],"check":"3x\\cdot(-2)+x\\cdot 5=-x","result":"(3x+5)(x-2)"}　十字交乘圖（因式分解一定要畫）
-能畫圖就畫圖（每份 1–2 個）：函數交點與變化率用 plot、受力與拋體運動用 vector、因式分解用 cross、數線不等式用 numberline、幾何與坐標用 figure`
+能畫圖就畫圖（每份 1–2 個）：解方程式移項用 eq、函數交點與變化率用 plot、受力與拋體運動用 vector、因式分解用 cross、數線不等式用 numberline、幾何與坐標用 figure`
