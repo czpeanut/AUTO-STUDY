@@ -321,9 +321,29 @@ export const BOARD_PRESETS: BoardPreset[] = [
           ],
         },
         {
-          say: '[[@ans]] 所以巨觀上我們量到的氣體壓力，其實就是無數分子連續撞擊器壁的平均總力除以面積 $P = \\frac{F}{A}$！',
+          say: '[[@v2]] 把鏡頭拉遠到巨觀世界：無數個氣體分子連續撞擊器壁，[[@ans]] 所有小推力彙整成一個大推力，就是壓力 $P = \\frac{F}{A}$！',
           emo: 'happy',
           board: [
+            { op: 'clear', keep: ['t1', 'l1', 'l2', 'l3', 'm3'] },
+            {
+              op: 'vector',
+              id: 'v2',
+              zone: 'left',
+              zoomOut: true,
+              bodies: [
+                { id: 'wall2', x: 52, y: 50, shape: 'wall', label: '器壁（巨觀）', color: 'white' },
+              ],
+              swarm: {
+                count: 12,
+                fromX: 12,
+                toX: 48,
+                yRange: [20, 80],
+                color: 'sky',
+                arrowColor: 'yellow',
+                sumLabel: '總推力 ΣF',
+                sumColor: 'red',
+              },
+            },
             { op: 'answer', id: 'ans', text: '微觀連續撞擊 $\\Rightarrow$ 巨觀壓力 $P = \\frac{F}{A}$' },
             { op: 'tip', text: '溫度高或體積小 $\\rightarrow$ 撞更兇、壓力變大' },
           ],

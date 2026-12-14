@@ -527,6 +527,7 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
+      <g className={op.zoomOut ? 'board-zoom-out' : undefined}>
       {/* 水平地面或桌面 */}
       {groundY != null && (
         <g>
@@ -760,6 +761,114 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
           </g>
         )
       })}
+
+      {/* 巨觀多粒子連續碰撞與小箭頭彙整成大箭頭（swarm） */}
+      {op.swarm && (() => {
+        const sw = op.swarm
+        const count = sw.count ?? 12
+        const ballColor = BOARD_COLORS[sw.color ?? 'sky']
+        const tinyColor = BOARD_COLORS[sw.arrowColor ?? 'yellow']
+        const sumColor = BOARD_COLORS[sw.sumColor ?? 'red']
+        const sy0 = py(sw.yRange[0]), sy1 = py(sw.yRange[1])
+        const midY = r2((sy0 + sy1) / 2)
+        const startX = px(sw.fromX)
+        const hitX = px(sw.toX)
+        const wallRightX = hitX + 14
+        const sumX1 = r2(wallRightX + 42)
+        const sumX2 = r2(Math.min(W - 14, wallRightX + 86))
+        const sumHead = chevronPath(sumX1, midY, sumX2, midY, 12, 6.2)
+        const cycleMs = 1700
+
+        return (
+          <g>
+            {Array.from({ length: count }, (_, k) => {
+              const frac = count === 1 ? 0.5 : k / (count - 1)
+              const hy = r2(sy0 + 6 + frac * (sy1 - sy0 - 12))
+              const jitterY = ((k % 3) - 1) * 11
+              const py0 = r2(hy + jitterY)
+              const pyRebound = r2(hy - jitterY)
+              const jitterX = ((k % 4) - 1.5) * 4
+              const dx = r2(hitX - startX - jitterX)
+              const dy = r2(hy - py0)
+              const rx = r2(dx * 0.25)
+              const ry = r2(pyRebound - py0)
+              // 交錯負延遲讓粒子群一開始就呈現連續不斷的撞擊流
+              const phaseMs = -Math.round(((k * 5) % count) * (cycleMs / count))
+              const ax1 = r2(wallRightX + 2)
+              const ax2 = r2(wallRightX + 20)
+              const aHead = chevronPath(ax1, hy, ax2, hy, 5.5, 2.8)
+
+              return (
+                <g key={`sw_${k}`}>
+                  <circle
+                    cx={r2(startX + jitterX)}
+                    cy={py0}
+                    r={4.2}
+                    fill="#1e3a34"
+                    stroke={ballColor}
+                    strokeWidth={1.7}
+                    className="board-swarm-ball"
+                    style={{
+                      ['--dx' as string]: `${dx}px`,
+                      ['--dy' as string]: `${dy}px`,
+                      ['--rx' as string]: `${rx}px`,
+                      ['--ry' as string]: `${ry}px`,
+                      ['--dur' as string]: `${cycleMs}ms`,
+                      ['--delay' as string]: `${phaseMs}ms`,
+                    } as React.CSSProperties}
+                  />
+                  <g
+                    className="board-swarm-arrow"
+                    style={{
+                      ['--dur' as string]: `${cycleMs}ms`,
+                      ['--delay' as string]: `${phaseMs}ms`,
+                      transformOrigin: `${ax1}px ${hy}px`,
+                    } as React.CSSProperties}
+                  >
+                    <path d={`M${ax1},${hy} L${ax2},${hy}`} fill="none" stroke={tinyColor} strokeWidth={1.7} strokeLinecap="round" />
+                    {aHead && <path d={aHead} fill="none" stroke={tinyColor} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />}
+                  </g>
+                </g>
+              )
+            })}
+
+            {/* 彙整導引線與大箭頭 */}
+            <g className="board-fade" style={fadeStyle(280, 360)}>
+              <path
+                d={`M${r2(wallRightX + 24)},${r2(sy0 + 8)} L${sumX1},${midY} M${r2(wallRightX + 24)},${r2(sy1 - 8)} L${sumX1},${midY}`}
+                fill="none"
+                stroke={tinyColor}
+                strokeOpacity={0.55}
+                strokeWidth={1.4}
+                strokeDasharray="4 4"
+              />
+            </g>
+            <g className="board-sum-pulse" style={{ transformOrigin: `${sumX1}px ${midY}px` }}>
+              <AnimatedStroke d={`M${sumX1},${midY} L${sumX2},${midY}`} color={sumColor} strokeWidth={4.2} delay={360} dur={440} />
+              {sumHead && <AnimatedStroke d={sumHead} color={sumColor} strokeWidth={4.2} delay={620} dur={240} />}
+            </g>
+            {sw.sumLabel && (
+              <text
+                x={r2((sumX1 + sumX2) / 2 - 4)}
+                y={r2(midY - 20)}
+                fill={sumColor}
+                fontSize={12}
+                fontWeight={700}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                stroke={BOARD_BG}
+                strokeWidth={5}
+                strokeLinejoin="round"
+                style={{ ...fadeStyle(680, 260), paintOrder: 'stroke' }}
+                className="board-fade"
+              >
+                {sw.sumLabel}
+              </text>
+            )}
+          </g>
+        )
+      })()}
+      </g>
     </svg>
   )
 }

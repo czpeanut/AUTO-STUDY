@@ -200,4 +200,36 @@ describe('v4 板書指令驗證與預設腳本', () => {
       expect(vOp.bodies[1].shape).toBe('wall')
     }
   })
+
+  it('支援 vector zoomOut 拉遠與 swarm 多粒子撞擊彙整大箭頭', () => {
+    const s = cleanScript({
+      title: '巨觀壓力',
+      beats: [
+        {
+          say: '微觀撞擊',
+          board: [{ op: 'line', text: '單一分子', color: 'sky' }],
+        },
+        {
+          say: '拉遠看巨觀',
+          board: [
+            {
+              op: 'vector',
+              zoomOut: true,
+              bodies: [{ id: 'w', x: 52, y: 50, shape: 'wall' }],
+              swarm: { count: 12, fromX: 12, toX: 48, yRange: [20, 80], sumLabel: '總推力 ΣF' },
+            },
+          ],
+        },
+      ],
+    }, 'standard')
+
+    expect(s).not.toBeNull()
+    const vOp = s!.beats[1].board[0]
+    expect(vOp.op).toBe('vector')
+    if (vOp.op === 'vector') {
+      expect(vOp.zoomOut).toBe(true)
+      expect(vOp.swarm?.count).toBe(12)
+      expect(vOp.swarm?.sumLabel).toBe('總推力 ΣF')
+    }
+  })
 })

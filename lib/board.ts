@@ -65,6 +65,17 @@ export type VectorTrajectory = {
   dashed?: boolean
 }
 
+export type VectorSwarm = {
+  count?: number
+  fromX: number
+  toX: number
+  yRange: [number, number]
+  color?: BoardColor
+  arrowColor?: BoardColor
+  sumLabel?: string
+  sumColor?: BoardColor
+}
+
 export type EqTerm = {
   tex: string
   color?: BoardColor
@@ -109,9 +120,11 @@ export type BoardOp =
       zone?: BoardZone
       inclineAngle?: number
       groundY?: number
+      zoomOut?: boolean
       bodies: VectorBody[]
       arrows?: VectorArrow[]
       trajectories?: VectorTrajectory[]
+      swarm?: VectorSwarm
     }
 
 export type Beat = { say: string; emo: Emotion; board: BoardOp[] }
@@ -401,16 +414,42 @@ function cleanVector(o: O): BoardOp | null {
       ...(t.dashed === true ? { dashed: true } : {}),
     })
   }
-  if (!bodies.length && !arrows.length && !trajectories.length) return null
+  let swarm: VectorSwarm | undefined
+  if (o.swarm && typeof o.swarm === 'object') {
+    const sw = o.swarm as O
+    const fromX = num(sw.fromX), toX = num(sw.toX)
+    const yr = cleanPair(sw.yRange)
+    if (fromX != null && toX != null && yr && yr[1] > yr[0]) {
+      const rawCount = num(sw.count)
+      const count = rawCount != null ? Math.max(4, Math.min(20, Math.round(rawCount))) : undefined
+      const color = cleanColor(sw.color)
+      const arrowColor = cleanColor(sw.arrowColor)
+      const sumLabel = str(sw.sumLabel, 28)
+      const sumColor = cleanColor(sw.sumColor)
+      swarm = {
+        ...(count ? { count } : {}),
+        fromX: Math.max(0, Math.min(100, fromX)),
+        toX: Math.max(0, Math.min(100, toX)),
+        yRange: [Math.max(5, Math.min(90, yr[0])), Math.max(10, Math.min(95, yr[1]))],
+        ...(color ? { color } : {}),
+        ...(arrowColor ? { arrowColor } : {}),
+        ...(sumLabel ? { sumLabel } : {}),
+        ...(sumColor ? { sumColor } : {}),
+      }
+    }
+  }
+  if (!bodies.length && !arrows.length && !trajectories.length && !swarm) return null
   const inclineAngle = num(o.inclineAngle)
   const groundY = num(o.groundY)
   return withMeta({
     op: 'vector' as const,
     ...(inclineAngle != null && inclineAngle >= 0 && inclineAngle <= 60 ? { inclineAngle } : {}),
     ...(groundY != null && groundY >= 0 && groundY <= 95 ? { groundY } : {}),
+    ...(o.zoomOut === true ? { zoomOut: true } : {}),
     bodies,
     ...(arrows.length ? { arrows } : {}),
     ...(trajectories.length ? { trajectories } : {}),
+    ...(swarm ? { swarm } : {}),
   }, o)
 }
 
@@ -576,6 +615,6 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - {"op":"clear","keep":["t1"]}　局部清場，只留 keep 內 id，騰出白板空間給下一幕
 - {"op":"visual","zone":"left","visual":{…}}　圖解（格式同觀念卡 visual）
 - {"op":"plot","id":"p1","zone":"left","xDomain":[-2,4],"yDomain":[-1,10],"showGrid":true,"funcs":[{"id":"f1","expr":"x^2","label":"y=x²","color":"sky"},{"id":"f2","expr":"2x+3","label":"y=2x+3","color":"yellow"}],"marks":[{"id":"ptA","x":-1,"y":1,"label":"A(-1,1)","color":"red","projectAxes":true}]}　精算函數與交點圖
-- {"op":"vector","id":"v1","zone":"left","groundY":82,"bodies":[{"id":"b1","x":24,"y":46,"shape":"ball","label":"氣體分子","color":"sky","toX":72,"toY":46,"bounce":true},{"id":"w1","x":78,"y":50,"shape":"wall","label":"器壁","color":"white"}],"arrows":[{"id":"f1","body":"w1","dx":16,"dy":0,"label":"推力 F","color":"red"}],"trajectories":[{"points":[[24,46],[72,46]],"dashed":true,"color":"yellow"}]}　物理受力、碰撞與軌跡向量圖（0..100 場景座標；shape 支援 ball/box/point/wall（一長條牆面或器壁）；加 toX/toY/bounce:true 可讓物體飛過去碰撞反彈）
+- {"op":"vector","id":"v1","zone":"left","groundY":82,"zoomOut":true,"bodies":[{"id":"b1","x":24,"y":46,"shape":"ball","label":"氣體分子","color":"sky","toX":72,"toY":46,"bounce":true},{"id":"w1","x":78,"y":50,"shape":"wall","label":"器壁","color":"white"}],"arrows":[{"id":"f1","body":"w1","dx":16,"dy":0,"label":"推力 F","color":"red"}],"swarm":{"count":12,"fromX":14,"toX":56,"yRange":[20,80],"sumLabel":"總推力 ΣF"}}　物理受力、碰撞與軌跡向量圖（0..100 場景座標；shape 支援 ball/box/point/wall；加 toX/toY/bounce:true 可讓單顆物體飛過去碰撞反彈；巨觀多粒子連續撞擊可用 zoomOut:true + swarm 呈現無數小球碰撞與小箭頭彙整成大箭頭）
 - {"op":"cross","left":["3x","x"],"right":["+5","-2"],"check":"3x\\cdot(-2)+x\\cdot 5=-x","result":"(3x+5)(x-2)"}　十字交乘圖（因式分解一定要畫）
 能畫圖就畫圖（每份 1–2 個）：解方程式移項用 eq、函數交點與變化率用 plot、受力與拋體運動用 vector、因式分解用 cross、數線不等式用 numberline、幾何與坐標用 figure`

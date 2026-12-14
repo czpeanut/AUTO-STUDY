@@ -261,12 +261,31 @@ export default function Chalkboard({
           78% { opacity: 1 }
           90%, 100% { opacity: 0 }
         }
+        .board-zoom-out { transform-box: fill-box; transform-origin: center; animation: board-zoom-out 720ms cubic-bezier(0.22, 1, 0.36, 1) both }
+        @keyframes board-zoom-out { from { opacity: 0.4; transform: scale(1.26) } to { opacity: 1; transform: scale(1) } }
+        .board-swarm-ball { animation: board-swarm-ball var(--dur, 1700ms) linear var(--delay, 0ms) infinite both }
+        @keyframes board-swarm-ball {
+          0% { opacity: 0; transform: translate(0, 0) }
+          10% { opacity: 0.95; transform: translate(0, 0); animation-timing-function: ease-in }
+          48% { opacity: 0.95; transform: translate(var(--dx, 0px), var(--dy, 0px)); animation-timing-function: ease-out }
+          86% { opacity: 0; transform: translate(var(--rx, 0px), var(--ry, 0px)) }
+          100% { opacity: 0; transform: translate(var(--rx, 0px), var(--ry, 0px)) }
+        }
+        .board-swarm-arrow { animation: board-swarm-arrow var(--dur, 1700ms) linear var(--delay, 0ms) infinite both }
+        @keyframes board-swarm-arrow {
+          0%, 45% { opacity: 0; transform: scale(0.3) }
+          53% { opacity: 0.95; transform: scale(1) }
+          76% { opacity: 0.85; transform: scale(1) }
+          90%, 100% { opacity: 0; transform: scale(1) }
+        }
+        .board-sum-pulse { transform-box: fill-box; animation: board-sum-pulse 1800ms ease-in-out 700ms infinite }
+        @keyframes board-sum-pulse { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.04) } }
         .chalkboard .katex { color: inherit }
-        .board-paused .chalk, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar, .board-paused .board-move, .board-paused .board-bounce, .board-paused .board-impact, .board-paused .board-bounce-loop, .board-paused .board-impact-loop, .board-paused .board-arrow-loop, .board-paused .board-arrow-label-loop {
+        .board-paused .chalk, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar, .board-paused .board-move, .board-paused .board-bounce, .board-paused .board-impact, .board-paused .board-bounce-loop, .board-paused .board-impact-loop, .board-paused .board-arrow-loop, .board-paused .board-arrow-label-loop, .board-paused .board-zoom-out, .board-paused .board-swarm-ball, .board-paused .board-swarm-arrow, .board-paused .board-sum-pulse {
           animation-play-state: paused !important;
         }
         @media (prefers-reduced-motion: reduce) {
-          .chalk, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar, .board-move, .board-bounce, .board-impact, .board-bounce-loop, .board-impact-loop, .board-arrow-loop, .board-arrow-label-loop {
+          .chalk, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar, .board-move, .board-bounce, .board-impact, .board-bounce-loop, .board-impact-loop, .board-arrow-loop, .board-arrow-label-loop, .board-zoom-out, .board-swarm-ball, .board-swarm-arrow, .board-sum-pulse {
             animation: none !important; stroke-dashoffset: 0 !important; clip-path: none !important; opacity: 1 !important; transform: none !important;
           }
         }
