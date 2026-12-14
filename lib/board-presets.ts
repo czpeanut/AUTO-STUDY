@@ -447,6 +447,123 @@ export const BOARD_PRESETS: BoardPreset[] = [
       ],
     },
   },
+  {
+    id: 'english-tense-grammar',
+    subject: '英文',
+    label: '現在完成式與關係子句',
+    summary: '時態時間軸 (timeline) ＋ 句構修飾箭頭 (grammar)',
+    raw: {
+      title: '英文時態與關係子句',
+      beats: [
+        {
+          say: '[[@tl1]] 很多同學分不清過去式和現在完成式，看左邊的時間軸：過去式只停在過去一點，但現在完成式是從過去一路延續到現在！',
+          emo: 'explain',
+          board: [
+            { op: 'title', id: 't1', text: '現在完成式 vs 關係子句' },
+            {
+              op: 'timeline',
+              id: 'tl1',
+              zone: 'left',
+              nowPos: 72,
+              span: { from: 26, to: 72, label: 'have lived（持續至今）', color: 'emerald' },
+              events: [
+                { label: 'Past 過去', sub: '3 years ago', pos: 26, color: 'sky' },
+                { label: 'Now 現在', sub: 'still here', pos: 72, color: 'yellow' },
+              ],
+            },
+            { op: 'line', id: 'l1', text: '1. 過去式 (V-ed)：動作在過去已結束', color: 'sky' },
+            { op: 'line', id: 'l2', text: '2. 完成式 (have + p.p.)：從過去持續到現在', color: 'emerald' },
+          ],
+        },
+        {
+          say: '[[@gr1]] 再看關係子句：which I bought 是用來修飾前面的先行詞 the book，所以箭頭會回指它！',
+          emo: 'explain',
+          board: [
+            { op: 'clear', keep: ['t1', 'l1', 'l2'] },
+            {
+              op: 'grammar',
+              id: 'gr1',
+              zone: 'left',
+              tokens: [
+                { text: 'I', role: '主詞 S', color: 'sky' },
+                { text: 'read', role: '動詞 V', color: 'red' },
+                { text: 'the book', role: '先行詞 O', color: 'yellow' },
+                { text: 'which I bought', role: '關係子句', color: 'emerald', modTarget: 2 },
+              ],
+              note: '關係子句回指修飾先行詞',
+              result: 'I read the book [which I bought].',
+            },
+          ],
+        },
+        {
+          say: '[[@ans]] 把時態軸跟修飾箭頭記起來，長難句一眼就能看懂！',
+          emo: 'happy',
+          board: [
+            { op: 'answer', id: 'ans', text: 'have + p.p. 連到現在；關代回指先行詞' },
+            { op: 'tip', text: '看到 since / for 常配現在完成式' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'chinese-classical',
+    subject: '國文',
+    label: '文言倒裝句與古今異義',
+    summary: '賓語提前移位還原 (grammar) ＋ 古今詞義對照 (compare)',
+    raw: {
+      title: '文言文倒裝與古今異義',
+      beats: [
+        {
+          say: '[[@gr1]] 讀《陋室銘》的「何陋之有」時，其實是把賓語「何陋」提前了！「之」只是倒裝的語氣助詞，還原回來就是「有何陋」？',
+          emo: 'explain',
+          board: [
+            { op: 'title', id: 't1', text: '文言密碼：倒裝還原 ＆ 古今異義' },
+            {
+              op: 'grammar',
+              id: 'gr1',
+              zone: 'left',
+              tokens: [
+                { text: '何陋', role: '賓語(提前)', color: 'yellow', moveTo: 2 },
+                { text: '之', role: '助詞(無義)', color: 'white' },
+                { text: '有', role: '謂語(動詞)', color: 'sky' },
+              ],
+              note: '「之」作賓語提前標誌，還原移到動詞後',
+              result: '有何陋？（有什麼簡陋的呢？）',
+            },
+            { op: 'line', id: 'l1', text: '1. 遇到「……之有」先找倒裝賓語', color: 'yellow' },
+          ],
+        },
+        {
+          say: '[[@cp1]] 另外古文裡很多字跟現在意思不同，例如「走」在古時候是快跑，「湯」是指熱水，千萬別用白話文直覺去猜！',
+          emo: 'explain',
+          board: [
+            { op: 'clear', keep: ['t1', 'l1'] },
+            {
+              op: 'compare',
+              id: 'cp1',
+              zone: 'left',
+              leftTitle: '古義（文言文）',
+              rightTitle: '今義（現代白話）',
+              pairs: [
+                { left: '走（快跑、逃跑）', right: '步行、走路', note: '如「兒童急走追黃蝶」', color: 'sky' },
+                { left: '湯（熱水、開水）', right: '食物煮的湯汁', note: '如「赴湯蹈火」', color: 'yellow' },
+              ],
+            },
+            { op: 'line', id: 'l2', text: '2. 古今異義詞須依上下文與典故判斷', color: 'sky' },
+          ],
+        },
+        {
+          say: '[[@ans]] 掌握倒裝還原跟古今異義，文言文閱讀就會順非常多！',
+          emo: 'happy',
+          board: [
+            { op: 'answer', id: 'ans', text: '倒裝看「之／是」；詞義別望文生義' },
+            { op: 'tip', text: '何陋之有 ＝ 有何陋；走 ＝ 跑' },
+          ],
+        },
+      ],
+    },
+  },
 ]
 
 export function getPresetScripts(): (BoardPreset & { script: Script })[] {

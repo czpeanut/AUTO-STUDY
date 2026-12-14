@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MathText from '@/components/Tex'
 import AnimatedEquation from '@/components/teacher/AnimatedEquation'
+import { AnimatedCompare, AnimatedGrammar, AnimatedTimeline } from '@/components/teacher/AnimatedLangModules'
 import {
   AnimatedBalance,
   AnimatedCircuit,
@@ -62,7 +63,7 @@ export default function Chalkboard({
   const titleOps = useMemo(() => content.filter((o): o is Extract<Placed, { op: 'title' }> => o.op === 'title'), [content])
   const bodyOps = useMemo(() => content.filter(o => o.op !== 'title'), [content])
 
-  const isLeft = (o: Placed) => (('zone' in o && o.zone) ? o.zone === 'left' : o.op === 'plot' || o.op === 'vector' || o.op === 'visual' || o.op === 'flow' || o.op === 'wave' || o.op === 'circuit' || o.op === 'reaction' || o.op === 'optics' || o.op === 'balance' || o.op === 'energy' || o.op === 'thermo')
+  const isLeft = (o: Placed) => (('zone' in o && o.zone) ? o.zone === 'left' : o.op === 'plot' || o.op === 'vector' || o.op === 'visual' || o.op === 'flow' || o.op === 'wave' || o.op === 'circuit' || o.op === 'reaction' || o.op === 'optics' || o.op === 'balance' || o.op === 'energy' || o.op === 'thermo' || o.op === 'grammar' || o.op === 'timeline' || o.op === 'compare')
   const leftOps = useMemo(() => bodyOps.filter(isLeft), [bodyOps])
   const mainOps = useMemo(() => bodyOps.filter(o => !isLeft(o)), [bodyOps])
   const split = leftOps.length > 0 && mainOps.length > 0
@@ -265,6 +266,27 @@ export default function Chalkboard({
       return (
         <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
           <AnimatedThermo op={o} ms={o.ms} />
+        </div>
+      )
+    }
+    if (o.op === 'grammar') {
+      return (
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+          <AnimatedGrammar op={o} ms={o.ms} />
+        </div>
+      )
+    }
+    if (o.op === 'timeline') {
+      return (
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+          <AnimatedTimeline op={o} ms={o.ms} />
+        </div>
+      )
+    }
+    if (o.op === 'compare') {
+      return (
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+          <AnimatedCompare op={o} ms={o.ms} />
         </div>
       )
     }

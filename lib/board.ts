@@ -130,6 +130,33 @@ export type BoardOp =
   | { op: 'energy'; id?: string; zone?: BoardZone; items: { label: string; from: number; to: number; color?: BoardColor }[]; totalLabel?: string }
   /** 動態相變化加熱曲線（固→液→氣 潛熱平台攀升） */
   | { op: 'thermo'; id?: string; zone?: BoardZone; meltLabel?: string; boilLabel?: string; substance?: string }
+  /** 動態語法與句構拆解（英文 S+V+O 修飾箭頭 / 文言倒裝移位還原） */
+  | {
+      op: 'grammar'
+      id?: string
+      zone?: BoardZone
+      tokens: { text: string; role?: string; color?: BoardColor; moveTo?: number; modTarget?: number }[]
+      result?: string
+      note?: string
+    }
+  /** 動態時間軸（英文時態區間 Past→Now→Future / 國文朝代與起承轉合脈絡） */
+  | {
+      op: 'timeline'
+      id?: string
+      zone?: BoardZone
+      events: { label: string; sub?: string; pos: number; color?: BoardColor }[]
+      span?: { from: number; to: number; label?: string; color?: BoardColor }
+      nowPos?: number
+    }
+  /** 動態對照／詞義辨析／字根拼合（國文古今異義與修辭 / 英文易混淆字與字根） */
+  | {
+      op: 'compare'
+      id?: string
+      zone?: BoardZone
+      leftTitle: string
+      rightTitle: string
+      pairs: { left: string; right: string; note?: string; color?: BoardColor }[]
+    }
   /** 對既有元素畫螢光、底線、圈選或交叉劃除 */
   | { op: 'mark'; id?: string; target: string; style: MarkStyle; color?: BoardColor }
   /** 移動白板光筆游標指向既有元素 */
@@ -278,7 +305,10 @@ const isDiagramOp = (op: BoardOp) =>
   op.op === 'optics' ||
   op.op === 'balance' ||
   op.op === 'energy' ||
-  op.op === 'thermo'
+  op.op === 'thermo' ||
+  op.op === 'grammar' ||
+  op.op === 'timeline' ||
+  op.op === 'compare'
 
 /** 依旁白時長與 [[@id]] 錨點排程本段板書的精準動畫時間點 */
 export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
@@ -729,6 +759,101 @@ function cleanThermo(o: O): BoardOp | null {
   }, o)
 }
 
+function cleanGrammar(o: O): BoardOp | null {
+  const tokens: { text: string; role?: string; color?: BoardColor; moveTo?: number; modTarget?: number }[] = []
+  for (const raw of arr(o.tokens).slice(0, 8)) {
+    const t = (raw ?? {}) as O
+    const text = str(t.text, 32)
+    if (!text) continue
+    const role = str(t.role, 12)
+    const color = cleanColor(t.color)
+    const moveTo = num(t.moveTo)
+    const modTarget = num(t.modTarget)
+    tokens.push({
+      text,
+      ...(role ? { role } : {}),
+      ...(color ? { color } : {}),
+      ...(moveTo != null && moveTo >= 0 && moveTo <= 7 ? { moveTo: Math.round(moveTo) } : {}),
+      ...(modTarget != null && modTarget >= 0 && modTarget <= 7 ? { modTarget: Math.round(modTarget) } : {}),
+    })
+  }
+  if (!tokens.length) return null
+  const result = str(o.result, 60)
+  const note = str(o.note, 28)
+  return withMeta({
+    op: 'grammar' as const,
+    tokens,
+    ...(result ? { result } : {}),
+    ...(note ? { note } : {}),
+  }, o)
+}
+
+function cleanTimeline(o: O): BoardOp | null {
+  const events: { label: string; sub?: string; pos: number; color?: BoardColor }[] = []
+  for (const raw of arr(o.events).slice(0, 6)) {
+    const e = (raw ?? {}) as O
+    const label = str(e.label, 20)
+    const pos = num(e.pos)
+    if (!label || pos == null) continue
+    const sub = str(e.sub, 20)
+    const color = cleanColor(e.color)
+    events.push({
+      label,
+      pos: Math.max(5, Math.min(95, pos)),
+      ...(sub ? { sub } : {}),
+      ...(color ? { color } : {}),
+    })
+  }
+  if (!events.length) return null
+  let span: { from: number; to: number; label?: string; color?: BoardColor } | undefined
+  if (o.span && typeof o.span === 'object') {
+    const sp = o.span as O
+    const from = num(sp.from), to = num(sp.to)
+    if (from != null && to != null && to > from) {
+      const label = str(sp.label, 24)
+      const color = cleanColor(sp.color)
+      span = {
+        from: Math.max(5, Math.min(95, from)),
+        to: Math.max(5, Math.min(95, to)),
+        ...(label ? { label } : {}),
+        ...(color ? { color } : {}),
+      }
+    }
+  }
+  const nowPos = num(o.nowPos)
+  return withMeta({
+    op: 'timeline' as const,
+    events,
+    ...(span ? { span } : {}),
+    ...(nowPos != null && nowPos >= 5 && nowPos <= 95 ? { nowPos } : {}),
+  }, o)
+}
+
+function cleanCompare(o: O): BoardOp | null {
+  const leftTitle = str(o.leftTitle, 20)
+  const rightTitle = str(o.rightTitle, 20)
+  if (!leftTitle || !rightTitle) return null
+  const pairs = arr(o.pairs)
+    .slice(0, 5)
+    .map(raw => {
+      const p = (raw ?? {}) as O
+      const left = str(p.left, 28)
+      const right = str(p.right, 28)
+      if (!left || !right) return null
+      const note = str(p.note, 24)
+      const color = cleanColor(p.color)
+      return { left, right, ...(note ? { note } : {}), ...(color ? { color } : {}) }
+    })
+    .filter((x): x is { left: string; right: string; note?: string; color?: BoardColor } => !!x)
+  if (!pairs.length) return null
+  return withMeta({
+    op: 'compare' as const,
+    leftTitle,
+    rightTitle,
+    pairs,
+  }, o)
+}
+
 export function cleanOp(raw: unknown): BoardOp | null {
   const o = (raw ?? {}) as O
   switch (o.op) {
@@ -757,6 +882,9 @@ export function cleanOp(raw: unknown): BoardOp | null {
     case 'balance': return cleanBalance(o)
     case 'energy': return cleanEnergy(o)
     case 'thermo': return cleanThermo(o)
+    case 'grammar': return cleanGrammar(o)
+    case 'timeline': return cleanTimeline(o)
+    case 'compare': return cleanCompare(o)
     case 'mark': {
       const target = cleanId(o.target)
       const style = MARK_STYLES.includes(o.style as MarkStyle) ? (o.style as MarkStyle) : null
@@ -866,5 +994,8 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - {"op":"balance","id":"bl1","zone":"left","leftLabel":"2x + 3","rightLabel":"11","leftArm":"d₁","rightArm":"d₂","tilt":"level|left|right"}　等式天平／槓桿力矩平衡動態圖
 - {"op":"energy","id":"en1","zone":"left","items":[{"label":"位能 U","from":90,"to":20,"color":"sky"},{"label":"動能 K","from":10,"to":80,"color":"yellow"}],"totalLabel":"總力學能守恆 E"}　能量消長轉換動態柱狀圖
 - {"op":"thermo","id":"th1","zone":"left","substance":"水","meltLabel":"熔點 0°C","boilLabel":"沸點 100°C"}　相變化溫度-時間加熱曲線（含潛熱平台攀升動畫）
+- {"op":"grammar","id":"gr1","zone":"left","tokens":[{"text":"何陋","role":"賓語(提前)","color":"yellow","moveTo":2},{"text":"之","role":"助詞","color":"white"},{"text":"有","role":"謂語","color":"sky"}],"note":"賓語提前倒裝","result":"有何陋？"}　國文文言倒裝移位／英文 S+V+O 句構拆解與修飾箭頭（modTarget 指向被修飾詞索引，moveTo 指向移位後索引）
+- {"op":"timeline","id":"tl1","zone":"left","nowPos":68,"span":{"from":28,"to":68,"label":"have + p.p. 持續至今","color":"emerald"},"events":[{"label":"Past 過去","sub":"3 years ago","pos":28,"color":"sky"},{"label":"Now 現在","pos":68,"color":"yellow"}]}　英文時態時間軸（Past/Now/Future 區間延伸）或國文朝代／起承轉合脈絡軸
+- {"op":"compare","id":"cp1","zone":"left","leftTitle":"古義（文言）","rightTitle":"今義（白話）","pairs":[{"left":"走（快跑）","right":"步行","note":"兩腳交替快奔","color":"sky"},{"left":"湯（熱水）","right":"菜湯","color":"yellow"}]}　國文古今異義／修辭對比／一詞多義，或英文易混淆字詞與字根拆解動態對照表
 - {"op":"cross","left":["3x","x"],"right":["+5","-2"],"check":"3x\\cdot(-2)+x\\cdot 5=-x","result":"(3x+5)(x-2)"}　十字交乘圖（因式分解一定要畫）
-能畫圖就畫圖（每份 1–2 個）：解方程式移項用 eq、函數交點用 plot、受力碰撞用 vector、生物/因果流程用 flow、波動用 wave、電路電流用 circuit、粒子反應/擴散用 reaction、光學成像用 optics、槓桿/等式平衡用 balance、能量轉換用 energy、三態相變用 thermo、因式分解用 cross`
+能畫圖就畫圖（每份 1–2 個）：數學用 eq/plot/cross、理化用 vector/wave/circuit/optics/balance/energy/thermo、生物化學用 flow/reaction、國文英文用 grammar/timeline/compare`

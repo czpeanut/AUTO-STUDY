@@ -323,4 +323,39 @@ describe('v4 板書指令驗證與預設腳本', () => {
     expect(s!.beats[0].board.map(o => o.op)).toEqual(['optics', 'balance'])
     expect(s!.beats[1].board.map(o => o.op)).toEqual(['clear', 'energy', 'thermo'])
   })
+
+  it('支援 grammar / timeline / compare 三種國文英文動畫模組', () => {
+    const s = cleanScript({
+      title: '國英模組測試',
+      beats: [
+        {
+          say: '語法移位與時間軸',
+          board: [
+            {
+              op: 'grammar',
+              tokens: [{ text: '何陋', role: '賓語', moveTo: 2 }, { text: '之' }, { text: '有' }],
+              result: '有何陋？',
+            },
+            {
+              op: 'timeline',
+              nowPos: 70,
+              span: { from: 25, to: 70, label: 'have + p.p.' },
+              events: [{ label: 'Past', pos: 25 }],
+            },
+          ],
+        },
+        {
+          say: '古今對照',
+          board: [
+            { op: 'clear' },
+            { op: 'compare', leftTitle: '古義', rightTitle: '今義', pairs: [{ left: '走', right: '步行' }] },
+          ],
+        },
+      ],
+    }, 'standard')
+
+    expect(s).not.toBeNull()
+    expect(s!.beats[0].board.map(o => o.op)).toEqual(['grammar', 'timeline'])
+    expect(s!.beats[1].board.map(o => o.op)).toEqual(['clear', 'compare'])
+  })
 })
