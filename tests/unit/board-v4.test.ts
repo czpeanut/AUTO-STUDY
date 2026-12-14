@@ -296,4 +296,31 @@ describe('v4 板書指令驗證與預設腳本', () => {
     expect(s!.beats[0].board.map(o => o.op)).toEqual(['flow', 'wave'])
     expect(s!.beats[1].board.map(o => o.op)).toEqual(['clear', 'circuit', 'reaction'])
   })
+
+  it('支援 optics / balance / energy / thermo 四種延伸動畫模組', () => {
+    const s = cleanScript({
+      title: '延伸模組測試',
+      beats: [
+        {
+          say: '光學成像與天平平衡',
+          board: [
+            { op: 'optics', kind: 'convex', objDist: 90, focal: 45, objLabel: '物體', imgLabel: '實像' },
+            { op: 'balance', leftLabel: '2x + 3', rightLabel: '11', tilt: 'level' },
+          ],
+        },
+        {
+          say: '能量轉換與相變加熱曲線',
+          board: [
+            { op: 'clear' },
+            { op: 'energy', items: [{ label: '位能 U', from: 80, to: 20, color: 'sky' }], totalLabel: '總能守恆' },
+            { op: 'thermo', substance: '水', meltLabel: '0°C', boilLabel: '100°C' },
+          ],
+        },
+      ],
+    }, 'standard')
+
+    expect(s).not.toBeNull()
+    expect(s!.beats[0].board.map(o => o.op)).toEqual(['optics', 'balance'])
+    expect(s!.beats[1].board.map(o => o.op)).toEqual(['clear', 'energy', 'thermo'])
+  })
 })

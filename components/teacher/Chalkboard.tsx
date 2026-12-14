@@ -5,7 +5,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MathText from '@/components/Tex'
 import AnimatedEquation from '@/components/teacher/AnimatedEquation'
-import { AnimatedCircuit, AnimatedFlow, AnimatedReaction, AnimatedWave } from '@/components/teacher/AnimatedModules'
+import {
+  AnimatedBalance,
+  AnimatedCircuit,
+  AnimatedEnergy,
+  AnimatedFlow,
+  AnimatedOptics,
+  AnimatedReaction,
+  AnimatedThermo,
+  AnimatedWave,
+} from '@/components/teacher/AnimatedModules'
 import AnimatedVisual, { AnimatedPlot, AnimatedVector, BOARD_COLORS } from '@/components/teacher/AnimatedVisual'
 import type { BoardColor, BoardOp } from '@/lib/board'
 
@@ -53,7 +62,7 @@ export default function Chalkboard({
   const titleOps = useMemo(() => content.filter((o): o is Extract<Placed, { op: 'title' }> => o.op === 'title'), [content])
   const bodyOps = useMemo(() => content.filter(o => o.op !== 'title'), [content])
 
-  const isLeft = (o: Placed) => (('zone' in o && o.zone) ? o.zone === 'left' : o.op === 'plot' || o.op === 'vector' || o.op === 'visual' || o.op === 'flow' || o.op === 'wave' || o.op === 'circuit' || o.op === 'reaction')
+  const isLeft = (o: Placed) => (('zone' in o && o.zone) ? o.zone === 'left' : o.op === 'plot' || o.op === 'vector' || o.op === 'visual' || o.op === 'flow' || o.op === 'wave' || o.op === 'circuit' || o.op === 'reaction' || o.op === 'optics' || o.op === 'balance' || o.op === 'energy' || o.op === 'thermo')
   const leftOps = useMemo(() => bodyOps.filter(isLeft), [bodyOps])
   const mainOps = useMemo(() => bodyOps.filter(o => !isLeft(o)), [bodyOps])
   const split = leftOps.length > 0 && mainOps.length > 0
@@ -231,6 +240,34 @@ export default function Chalkboard({
         </div>
       )
     }
+    if (o.op === 'optics') {
+      return (
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+          <AnimatedOptics op={o} ms={o.ms} />
+        </div>
+      )
+    }
+    if (o.op === 'balance') {
+      return (
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+          <AnimatedBalance op={o} ms={o.ms} />
+        </div>
+      )
+    }
+    if (o.op === 'energy') {
+      return (
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+          <AnimatedEnergy op={o} ms={o.ms} />
+        </div>
+      )
+    }
+    if (o.op === 'thermo') {
+      return (
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+          <AnimatedThermo op={o} ms={o.ms} />
+        </div>
+      )
+    }
     return null
   }
 
@@ -314,21 +351,43 @@ export default function Chalkboard({
         .board-current-dash { animation: board-current-dash 750ms linear infinite }
         @keyframes board-current-dash { to { stroke-dashoffset: -20 } }
         .board-wave-shift { animation: board-wave-shift 1800ms linear infinite }
-        @keyframes board-wave-shift { from { transform: translateX(0) } to { transform: translateX(-120px) } }
+        @keyframes board-wave-shift { from { transform: translateX(-120px) } to { transform: translateX(0px) } }
         .board-wave-stand { transform-box: fill-box; transform-origin: center; animation: board-wave-stand 1600ms ease-in-out infinite }
         @keyframes board-wave-stand { 0%, 100% { transform: scaleY(1) } 50% { transform: scaleY(-1) } }
-        .board-wave-bob { animation: board-wave-bob 1800ms ease-in-out infinite }
-        @keyframes board-wave-bob { 0%, 100% { transform: translateY(0) } 25% { transform: translateY(36px) } 75% { transform: translateY(-36px) } }
+        .board-wave-bob { animation: board-wave-bob 1800ms linear infinite }
+        @keyframes board-wave-bob {
+          0% { transform: translateY(0px) }
+          6.25% { transform: translateY(13.78px) }
+          12.5% { transform: translateY(25.46px) }
+          18.75% { transform: translateY(33.26px) }
+          25% { transform: translateY(36px) }
+          31.25% { transform: translateY(33.26px) }
+          37.5% { transform: translateY(25.46px) }
+          43.75% { transform: translateY(13.78px) }
+          50% { transform: translateY(0px) }
+          56.25% { transform: translateY(-13.78px) }
+          62.5% { transform: translateY(-25.46px) }
+          68.75% { transform: translateY(-33.26px) }
+          75% { transform: translateY(-36px) }
+          81.25% { transform: translateY(-33.26px) }
+          87.5% { transform: translateY(-25.46px) }
+          93.75% { transform: translateY(-13.78px) }
+          100% { transform: translateY(0px) }
+        }
         .board-wave-long { animation: board-wave-long 1440ms ease-in-out var(--delay, 0ms) infinite }
         @keyframes board-wave-long { 0%, 100% { transform: translateX(-8px) } 50% { transform: translateX(8px) } }
         .board-react-drift { animation: board-react-drift 2200ms ease-in-out var(--delay, 0ms) infinite alternate }
         @keyframes board-react-drift { from { transform: translateX(0) } to { transform: translateX(96px) } }
+        .board-balance-beam { animation: board-balance-beam var(--dur, 1100ms) cubic-bezier(0.22, 1, 0.36, 1) both }
+        @keyframes board-balance-beam { 0% { transform: rotate(-10deg) } 55% { transform: rotate(4deg) } 100% { transform: rotate(var(--tilt, 0deg)) } }
+        .board-energy-bar { animation: board-energy-bar var(--dur, 1400ms) cubic-bezier(0.22, 1, 0.36, 1) both }
+        @keyframes board-energy-bar { from { width: var(--from, 0%) } to { width: var(--to, 100%) } }
         .chalkboard .katex { color: inherit }
-        .board-paused .chalk, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar, .board-paused .board-move, .board-paused .board-bounce, .board-paused .board-impact, .board-paused .board-bounce-loop, .board-paused .board-impact-loop, .board-paused .board-arrow-loop, .board-paused .board-arrow-label-loop, .board-paused .board-zoom-out, .board-paused .board-swarm-ball, .board-paused .board-swarm-arrow, .board-paused .board-sum-pulse, .board-paused .board-flow-dash, .board-paused .board-current-dash, .board-paused .board-wave-shift, .board-paused .board-wave-stand, .board-paused .board-wave-bob, .board-paused .board-wave-long, .board-paused .board-react-drift {
+        .board-paused .chalk, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar, .board-paused .board-move, .board-paused .board-bounce, .board-paused .board-impact, .board-paused .board-bounce-loop, .board-paused .board-impact-loop, .board-paused .board-arrow-loop, .board-paused .board-arrow-label-loop, .board-paused .board-zoom-out, .board-paused .board-swarm-ball, .board-paused .board-swarm-arrow, .board-paused .board-sum-pulse, .board-paused .board-flow-dash, .board-paused .board-current-dash, .board-paused .board-wave-shift, .board-paused .board-wave-stand, .board-paused .board-wave-bob, .board-paused .board-wave-long, .board-paused .board-react-drift, .board-paused .board-balance-beam, .board-paused .board-energy-bar {
           animation-play-state: paused !important;
         }
         @media (prefers-reduced-motion: reduce) {
-          .chalk, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar, .board-move, .board-bounce, .board-impact, .board-bounce-loop, .board-impact-loop, .board-arrow-loop, .board-arrow-label-loop, .board-zoom-out, .board-swarm-ball, .board-swarm-arrow, .board-sum-pulse, .board-flow-dash, .board-current-dash, .board-wave-shift, .board-wave-stand, .board-wave-bob, .board-wave-long, .board-react-drift {
+          .chalk, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar, .board-move, .board-bounce, .board-impact, .board-bounce-loop, .board-impact-loop, .board-arrow-loop, .board-arrow-label-loop, .board-zoom-out, .board-swarm-ball, .board-swarm-arrow, .board-sum-pulse, .board-flow-dash, .board-current-dash, .board-wave-shift, .board-wave-stand, .board-wave-bob, .board-wave-long, .board-react-drift, .board-balance-beam, .board-energy-bar {
             animation: none !important; stroke-dashoffset: 0 !important; clip-path: none !important; opacity: 1 !important; transform: none !important;
           }
         }

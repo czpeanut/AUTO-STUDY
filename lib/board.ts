@@ -122,6 +122,14 @@ export type BoardOp =
   | { op: 'circuit'; id?: string; zone?: BoardZone; kind?: 'series' | 'parallel'; voltage?: string; current?: string; parts: CircuitPart[] }
   /** 動態微觀粒子反應／擴散滲透（反應物碰撞重組為生成物，或半透膜兩側擴散平衡） */
   | { op: 'reaction'; id?: string; zone?: BoardZone; mode?: 'recombine' | 'diffusion'; left: ReactionSpecies[]; right: ReactionSpecies[]; note?: string }
+  /** 動態光學成像（凸透鏡/凹面鏡三條主光線逐條射出會聚成像） */
+  | { op: 'optics'; id?: string; zone?: BoardZone; kind?: 'convex' | 'concave'; objDist?: number; focal?: number; objLabel?: string; imgLabel?: string }
+  /** 動態天平／槓桿力矩平衡（支點＋力臂＋左右砝碼／力動態擺平） */
+  | { op: 'balance'; id?: string; zone?: BoardZone; leftLabel: string; rightLabel: string; leftArm?: string; rightArm?: string; tilt?: 'left' | 'right' | 'level' }
+  /** 動態能量轉換柱狀圖（動能 K / 位能 U / 總能 E 消長守恆） */
+  | { op: 'energy'; id?: string; zone?: BoardZone; items: { label: string; from: number; to: number; color?: BoardColor }[]; totalLabel?: string }
+  /** 動態相變化加熱曲線（固→液→氣 潛熱平台攀升） */
+  | { op: 'thermo'; id?: string; zone?: BoardZone; meltLabel?: string; boilLabel?: string; substance?: string }
   /** 對既有元素畫螢光、底線、圈選或交叉劃除 */
   | { op: 'mark'; id?: string; target: string; style: MarkStyle; color?: BoardColor }
   /** 移動白板光筆游標指向既有元素 */
@@ -266,7 +274,11 @@ const isDiagramOp = (op: BoardOp) =>
   op.op === 'flow' ||
   op.op === 'wave' ||
   op.op === 'circuit' ||
-  op.op === 'reaction'
+  op.op === 'reaction' ||
+  op.op === 'optics' ||
+  op.op === 'balance' ||
+  op.op === 'energy' ||
+  op.op === 'thermo'
 
 /** 依旁白時長與 [[@id]] 錨點排程本段板書的精準動畫時間點 */
 export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
@@ -645,6 +657,78 @@ function cleanReaction(o: O): BoardOp | null {
   }, o)
 }
 
+function cleanOptics(o: O): BoardOp | null {
+  const kind: 'convex' | 'concave' = o.kind === 'concave' ? 'concave' : 'convex'
+  const rawObj = num(o.objDist), rawF = num(o.focal)
+  const objDist = rawObj != null ? Math.max(15, Math.min(180, rawObj)) : undefined
+  const focal = rawF != null ? Math.max(20, Math.min(90, rawF)) : undefined
+  const objLabel = str(o.objLabel, 16)
+  const imgLabel = str(o.imgLabel, 16)
+  return withMeta({
+    op: 'optics' as const,
+    kind,
+    ...(objDist != null ? { objDist } : {}),
+    ...(focal != null ? { focal } : {}),
+    ...(objLabel ? { objLabel } : {}),
+    ...(imgLabel ? { imgLabel } : {}),
+  }, o)
+}
+
+function cleanBalance(o: O): BoardOp | null {
+  const leftLabel = tex(o.leftLabel, 24)
+  const rightLabel = tex(o.rightLabel, 24)
+  if (!leftLabel || !rightLabel) return null
+  const leftArm = str(o.leftArm, 14)
+  const rightArm = str(o.rightArm, 14)
+  const tilt: 'left' | 'right' | 'level' = o.tilt === 'left' ? 'left' : o.tilt === 'right' ? 'right' : 'level'
+  return withMeta({
+    op: 'balance' as const,
+    leftLabel,
+    rightLabel,
+    ...(leftArm ? { leftArm } : {}),
+    ...(rightArm ? { rightArm } : {}),
+    tilt,
+  }, o)
+}
+
+function cleanEnergy(o: O): BoardOp | null {
+  const items = arr(o.items)
+    .slice(0, 4)
+    .map(raw => {
+      const it = (raw ?? {}) as O
+      const label = str(it.label, 14)
+      const from = num(it.from), to = num(it.to)
+      if (!label || from == null || to == null) return null
+      const color = cleanColor(it.color)
+      return {
+        label,
+        from: Math.max(0, Math.min(100, from)),
+        to: Math.max(0, Math.min(100, to)),
+        ...(color ? { color } : {}),
+      }
+    })
+    .filter((x): x is { label: string; from: number; to: number; color?: BoardColor } => !!x)
+  if (!items.length) return null
+  const totalLabel = str(o.totalLabel, 24)
+  return withMeta({
+    op: 'energy' as const,
+    items,
+    ...(totalLabel ? { totalLabel } : {}),
+  }, o)
+}
+
+function cleanThermo(o: O): BoardOp | null {
+  const meltLabel = str(o.meltLabel, 16)
+  const boilLabel = str(o.boilLabel, 16)
+  const substance = str(o.substance, 16)
+  return withMeta({
+    op: 'thermo' as const,
+    ...(meltLabel ? { meltLabel } : {}),
+    ...(boilLabel ? { boilLabel } : {}),
+    ...(substance ? { substance } : {}),
+  }, o)
+}
+
 export function cleanOp(raw: unknown): BoardOp | null {
   const o = (raw ?? {}) as O
   switch (o.op) {
@@ -669,6 +753,10 @@ export function cleanOp(raw: unknown): BoardOp | null {
     case 'wave': return cleanWave(o)
     case 'circuit': return cleanCircuit(o)
     case 'reaction': return cleanReaction(o)
+    case 'optics': return cleanOptics(o)
+    case 'balance': return cleanBalance(o)
+    case 'energy': return cleanEnergy(o)
+    case 'thermo': return cleanThermo(o)
     case 'mark': {
       const target = cleanId(o.target)
       const style = MARK_STYLES.includes(o.style as MarkStyle) ? (o.style as MarkStyle) : null
@@ -774,5 +862,9 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - {"op":"wave","id":"w1","zone":"left","mode":"transverse|longitudinal|standing","wavelength":"λ","amplitude":"A","speedLabel":"波速 v","color":"sky"}　動態波動模組（橫波前進＋質點原地上下振動、縱波疏密部傳播、駐波節點與腹點）
 - {"op":"circuit","id":"c1","zone":"left","kind":"series|parallel","voltage":"6V","current":"2A","parts":[{"label":"R₁","value":"3Ω","color":"sky"},{"label":"R₂","value":"6Ω","color":"yellow"}]}　動態電路與電流流動圖（串聯／並聯皆有電子流沿導線循環流動）
 - {"op":"reaction","id":"rx1","zone":"left","mode":"recombine|diffusion","left":[{"label":"H₂","count":2,"color":"sky"},{"label":"O₂","count":1,"color":"red"}],"right":[{"label":"H₂O","count":2,"color":"emerald"}],"note":"原子重新排列"}　微觀粒子碰撞重組（化學反應/質量守恆）或半透膜擴散滲透動畫
+- {"op":"optics","id":"op1","zone":"left","kind":"convex|concave","objDist":90,"focal":45,"objLabel":"物體","imgLabel":"倒立實像"}　光學透鏡/面鏡三條主光線動態成像圖
+- {"op":"balance","id":"bl1","zone":"left","leftLabel":"2x + 3","rightLabel":"11","leftArm":"d₁","rightArm":"d₂","tilt":"level|left|right"}　等式天平／槓桿力矩平衡動態圖
+- {"op":"energy","id":"en1","zone":"left","items":[{"label":"位能 U","from":90,"to":20,"color":"sky"},{"label":"動能 K","from":10,"to":80,"color":"yellow"}],"totalLabel":"總力學能守恆 E"}　能量消長轉換動態柱狀圖
+- {"op":"thermo","id":"th1","zone":"left","substance":"水","meltLabel":"熔點 0°C","boilLabel":"沸點 100°C"}　相變化溫度-時間加熱曲線（含潛熱平台攀升動畫）
 - {"op":"cross","left":["3x","x"],"right":["+5","-2"],"check":"3x\\cdot(-2)+x\\cdot 5=-x","result":"(3x+5)(x-2)"}　十字交乘圖（因式分解一定要畫）
-能畫圖就畫圖（每份 1–2 個）：解方程式移項用 eq、函數交點用 plot、受力碰撞用 vector、生物/因果流程用 flow、波動用 wave、電路電流用 circuit、粒子反應/擴散用 reaction、因式分解用 cross`
+能畫圖就畫圖（每份 1–2 個）：解方程式移項用 eq、函數交點用 plot、受力碰撞用 vector、生物/因果流程用 flow、波動用 wave、電路電流用 circuit、粒子反應/擴散用 reaction、光學成像用 optics、槓桿/等式平衡用 balance、能量轉換用 energy、三態相變用 thermo、因式分解用 cross`

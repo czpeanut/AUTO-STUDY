@@ -236,8 +236,11 @@ export function AnimatedWave({ op, ms }: { op: Extract<BoardOp, { op: 'wave' }>;
 
         {op.amplitude && (
           <g className="board-fade" style={fadeStyle(total * 0.2, 280)}>
-            <line x1={260} y1={midY} x2={260} y2={midY - amp} stroke="#34d399" strokeWidth={1.8} />
-            <text x={268} y={midY - amp / 2 + 4} fill="#34d399" fontSize={11} fontWeight={700}>{op.amplitude}</text>
+            <line x1={20} y1={midY - amp} x2={344} y2={midY - amp} stroke="#34d399" strokeOpacity={0.35} strokeWidth={1.2} strokeDasharray="4 4" />
+            <line x1={336} y1={midY} x2={336} y2={midY - amp} stroke="#34d399" strokeWidth={1.8} />
+            <line x1={331} y1={midY} x2={341} y2={midY} stroke="#34d399" strokeWidth={1.5} />
+            <line x1={331} y1={midY - amp} x2={341} y2={midY - amp} stroke="#34d399" strokeWidth={1.5} />
+            <text x={328} y={midY - amp / 2 + 4} fill="#34d399" fontSize={11} fontWeight={700} textAnchor="end">{op.amplitude}</text>
           </g>
         )}
 
@@ -385,3 +388,190 @@ export function AnimatedReaction({ op, ms }: { op: Extract<BoardOp, { op: 'react
     </div>
   )
 }
+
+/** 5. 光學透鏡／面鏡三條主光線動態成像 */
+export function AnimatedOptics({ op, ms }: { op: Extract<BoardOp, { op: 'optics' }>; ms: number }) {
+  const W = 380, H = 220, cx = 190, cy = 116
+  const f = Math.max(28, Math.min(72, op.focal ?? 48))
+  const u = Math.max(22, Math.min(148, op.objDist ?? 96))
+  const objH = 44
+  const objX = r2(cx - u), objTopY = r2(cy - objH)
+  const isVirtual = u < f
+  const v = Math.abs(u - f) < 4 ? 140 : (u * f) / (u - f)
+  const clampedV = Math.max(-145, Math.min(155, v))
+  const imgX = r2(cx + clampedV)
+  const imgH = r2(objH * (clampedV / u))
+  const imgTopY = r2(cy + imgH)
+  const total = Math.max(1800, ms)
+
+  return (
+    <div className="w-full border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
+        {/* 主軸與透鏡/面鏡 */}
+        <line x1={18} y1={cy} x2={W - 18} y2={cy} stroke="#64748b" strokeWidth={1.3} strokeDasharray="5 4" />
+        <ellipse cx={cx} cy={cy} rx={7} ry={78} fill="#38bdf8" fillOpacity={0.12} stroke="#38bdf8" strokeWidth={2} />
+        {[cx - f, cx - 2 * f, cx + f, cx + 2 * f].map((fx, idx) =>
+          fx > 22 && fx < W - 22 ? (
+            <g key={idx}>
+              <circle cx={r2(fx)} cy={cy} r={3} fill="#94a3b8" />
+              <text x={r2(fx)} y={cy + 14} fill="#94a3b8" fontSize={10} textAnchor="middle">
+                {idx % 2 === 0 ? 'F' : '2F'}
+              </text>
+            </g>
+          ) : null,
+        )}
+
+        {/* 物體箭頭 */}
+        <g className="board-fade" style={fadeStyle(80, 260)}>
+          <line x1={objX} y1={cy} x2={objX} y2={objTopY} stroke="#fcd34d" strokeWidth={3} />
+          <path d={`M${objX - 5},${objTopY + 7} L${objX},${objTopY} L${objX + 5},${objTopY + 7}`} fill="none" stroke="#fcd34d" strokeWidth={2.4} />
+          <text x={objX} y={objTopY - 8} fill="#fcd34d" fontSize={11} fontWeight={700} textAnchor="middle">{op.objLabel ?? '物體'}</text>
+        </g>
+
+        {/* 光線 1：平行主軸 -> 過焦點 */}
+        <path
+          d={`M${objX},${objTopY} L${cx},${objTopY} L${isVirtual ? cx + 135 : imgX},${isVirtual ? r2(objTopY + (135 * objH) / f) : imgTopY}`}
+          pathLength={1}
+          fill="none"
+          stroke="#fb7185"
+          strokeWidth={2}
+          className="board-stroke"
+          style={fadeStyle(total * 0.18, 620)}
+        />
+        {/* 光線 2：過鏡心不偏折 */}
+        <path
+          d={`M${objX},${objTopY} L${isVirtual ? cx + 135 : imgX},${isVirtual ? r2(cy + (135 * objH) / u) : imgTopY}`}
+          pathLength={1}
+          fill="none"
+          stroke="#34d399"
+          strokeWidth={2}
+          className="board-stroke"
+          style={fadeStyle(total * 0.36, 620)}
+        />
+        {isVirtual && (
+          <path
+            d={`M${cx},${objTopY} L${imgX},${imgTopY} M${cx},${cy} L${imgX},${imgTopY}`}
+            fill="none"
+            stroke="#fb7185"
+            strokeOpacity={0.55}
+            strokeWidth={1.5}
+            strokeDasharray="4 4"
+            className="board-fade"
+            style={fadeStyle(total * 0.55, 280)}
+          />
+        )}
+
+        {/* 成像箭頭 */}
+        <g className="board-fade" style={fadeStyle(total * 0.62, 320)}>
+          <line x1={imgX} y1={cy} x2={imgX} y2={imgTopY} stroke="#38bdf8" strokeWidth={3} strokeDasharray={isVirtual ? '4 3' : undefined} />
+          <text x={imgX} y={imgTopY + (imgTopY > cy ? 14 : -10)} fill="#38bdf8" fontSize={11} fontWeight={700} textAnchor="middle">
+            {op.imgLabel ?? (isVirtual ? '正立放大虛像' : '倒立實像')}
+          </text>
+        </g>
+      </svg>
+    </div>
+  )
+}
+
+/** 6. 動態天平／槓桿力矩平衡 */
+export function AnimatedBalance({ op, ms }: { op: Extract<BoardOp, { op: 'balance' }>; ms: number }) {
+  const W = 380, H = 185, cx = 190, fy = 136
+  const total = Math.max(1500, ms)
+  const targetDeg = op.tilt === 'left' ? -8 : op.tilt === 'right' ? 8 : 0
+
+  return (
+    <div className="w-full border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
+        {/* 支點 */}
+        <polygon points={`${cx},${fy - 22} ${cx - 16},${fy + 8} ${cx + 16},${fy + 8}`} fill="#1e3a34" stroke="#94a3b8" strokeWidth={2} />
+        <g
+          className="board-balance-beam"
+          style={{
+            ['--tilt' as string]: `${targetDeg}deg`,
+            ['--dur' as string]: `${Math.min(1200, total * 0.55)}ms`,
+            transformOrigin: `${cx}px ${fy - 22}px`,
+          } as React.CSSProperties}
+        >
+          <line x1={64} y1={fy - 22} x2={316} y2={fy - 22} stroke="#cbd5e1" strokeWidth={3.5} strokeLinecap="round" />
+          {/* 左盤 */}
+          <rect x={56} y={fy - 62} width={88} height={34} rx={5} fill="#1e3a34" stroke="#38bdf8" strokeWidth={2} />
+          <text x={100} y={fy - 41} fill="#38bdf8" fontSize={12} fontWeight={700} textAnchor="middle">{op.leftLabel.replace(/\$/g, '')}</text>
+          {/* 右盤 */}
+          <rect x={236} y={fy - 62} width={88} height={34} rx={5} fill="#1e3a34" stroke="#fcd34d" strokeWidth={2} />
+          <text x={280} y={fy - 41} fill="#fcd34d" fontSize={12} fontWeight={700} textAnchor="middle">{op.rightLabel.replace(/\$/g, '')}</text>
+          {op.leftArm && <text x={142} y={fy - 8} fill="#94a3b8" fontSize={10.5} textAnchor="middle">{op.leftArm}</text>}
+          {op.rightArm && <text x={238} y={fy - 8} fill="#94a3b8" fontSize={10.5} textAnchor="middle">{op.rightArm}</text>}
+        </g>
+      </svg>
+    </div>
+  )
+}
+
+/** 7. 動態能量消長與守恆柱狀圖 */
+export function AnimatedEnergy({ op, ms }: { op: Extract<BoardOp, { op: 'energy' }>; ms: number }) {
+  const total = Math.max(1500, ms)
+  return (
+    <div className="w-full border border-sky-400/20 bg-[#0d1f1c]/70 p-3">
+      <div className="space-y-2.5">
+        {op.items.map((it, i) => {
+          const c = BOARD_COLORS[it.color ?? (i === 0 ? 'sky' : i === 1 ? 'yellow' : 'emerald')]
+          return (
+            <div key={i} className="space-y-1">
+              <div className="flex items-center justify-between text-xs font-bold" style={{ color: c }}>
+                <span>{it.label}</span>
+                <span className="font-mono-num">{it.from}% → {it.to}%</span>
+              </div>
+              <div className="h-3.5 w-full overflow-hidden bg-white/10">
+                <div
+                  className="board-energy-bar h-full"
+                  style={{
+                    backgroundColor: c,
+                    ['--from' as string]: `${it.from}%`,
+                    ['--to' as string]: `${it.to}%`,
+                    ['--dur' as string]: `${Math.min(1600, total * 0.65)}ms`,
+                  } as React.CSSProperties}
+                />
+              </div>
+            </div>
+          )
+        })}
+        {op.totalLabel && (
+          <div className="border-t border-white/10 pt-1.5 text-center text-xs font-bold text-emerald-300">
+            {op.totalLabel}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** 8. 相變化加熱曲線（潛熱平台動態攀升） */
+export function AnimatedThermo({ op, ms }: { op: Extract<BoardOp, { op: 'thermo' }>; ms: number }) {
+  const W = 380, H = 200
+  const total = Math.max(1800, ms)
+  const curveD = 'M48,162 L96,122 L176,122 L236,68 L314,68 L350,34'
+  return (
+    <div className="w-full border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
+        <line x1={48} y1={168} x2={358} y2={168} stroke="#94a3b8" strokeWidth={1.6} />
+        <line x1={48} y1={168} x2={48} y2={24} stroke="#94a3b8" strokeWidth={1.6} />
+        <text x={358} y={184} fill="#94a3b8" fontSize={10.5} textAnchor="end">加熱時間（吸熱）</text>
+        <text x={54} y={24} fill="#94a3b8" fontSize={10.5}>溫度 T</text>
+        {op.substance && <text x={200} y={24} fill="#38bdf8" fontSize={11.5} fontWeight={700} textAnchor="middle">{op.substance}的三態變化</text>}
+
+        <path d={curveD} pathLength={1} fill="none" stroke="#38bdf8" strokeWidth={2.8} className="board-stroke" style={fadeStyle(120, total * 0.65)} />
+
+        {/* 潛熱平台高亮 */}
+        <g className="board-fade" style={fadeStyle(total * 0.35, 300)}>
+          <line x1={96} y1={122} x2={176} y2={122} stroke="#fcd34d" strokeWidth={4} />
+          <text x={136} y={110} fill="#fcd34d" fontSize={10.5} fontWeight={700} textAnchor="middle">{op.meltLabel ?? '熔化（固+液）'}</text>
+        </g>
+        <g className="board-fade" style={fadeStyle(total * 0.58, 300)}>
+          <line x1={236} y1={68} x2={314} y2={68} stroke="#fb7185" strokeWidth={4} />
+          <text x={275} y={56} fill="#fb7185" fontSize={10.5} fontWeight={700} textAnchor="middle">{op.boilLabel ?? '沸騰（液+氣）'}</text>
+        </g>
+      </svg>
+    </div>
+  )
+}
+
