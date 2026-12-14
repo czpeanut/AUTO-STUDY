@@ -393,7 +393,7 @@ export function AnimatedPlot({ op, ms }: { op: PlotOp; ms: number }) {
                 <AnimatedStroke d={`M${mx},${my} L${yAxisX},${my}`} color="#94a3b8" strokeWidth={1.3} dashed dashArray="4 4" delay={dDelay + 90} dur={380} opacity={0.8} maskBounds={mb} />
               </>
             )}
-            <g className="board-pop" style={{ ...fadeStyle(dDelay + 50, 260), transformOrigin: `${mx}px ${my}px` }}>
+            <g className="board-pop" style={fadeStyle(dDelay + 50, 260)}>
               <circle cx={mx} cy={my} r={6.5} fill={color} fillOpacity={0.22} />
               <circle cx={mx} cy={my} r={3.8} fill={color} stroke={BOARD_BG} strokeWidth={1.4} />
             </g>
@@ -641,15 +641,17 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
               </g>
             ) : (
               <g className={hasMotion ? 'board-move' : undefined} style={motionStyle}>
-                <g className="board-pop" style={{ ...fadeStyle(dDelay, 280), transformOrigin: `${cx}px ${cy}px` }}>
+                <g className="board-pop" style={fadeStyle(dDelay, 280)}>
                   {shapeNode}
                 </g>
               </g>
             )}
             {isBounceLoop && (
-              <g className="board-impact-loop" style={{ ...fadeStyle(moveDelay, loopCycleMs), transformOrigin: `${tx}px ${ty}px` }}>
-                <circle cx={tx} cy={ty} r={14} fill="none" stroke="#fb7185" strokeWidth={2} />
-                <circle cx={tx} cy={ty} r={7} fill="#fcd34d" fillOpacity={0.3} />
+              <g transform={`translate(${tx},${ty})`}>
+                <g className="board-impact-loop" style={fadeStyle(moveDelay, loopCycleMs)}>
+                  <circle cx={0} cy={0} r={14} fill="none" stroke="#fb7185" strokeWidth={2} />
+                  <circle cx={0} cy={0} r={7} fill="#fcd34d" fillOpacity={0.3} />
+                </g>
               </g>
             )}
             {b.label && pos && (
@@ -843,7 +845,7 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
                 strokeDasharray="4 4"
               />
             </g>
-            <g className="board-sum-pulse" style={{ transformOrigin: `${sumX1}px ${midY}px` }}>
+            <g className="board-sum-pulse">
               <AnimatedStroke d={`M${sumX1},${midY} L${sumX2},${midY}`} color={sumColor} strokeWidth={4.2} delay={360} dur={440} />
               {sumHead && <AnimatedStroke d={sumHead} color={sumColor} strokeWidth={4.2} delay={620} dur={240} />}
             </g>

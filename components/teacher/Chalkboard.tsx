@@ -220,7 +220,7 @@ export default function Chalkboard({
         @keyframes board-draw { to { stroke-dashoffset: 0 } }
         .board-fade { animation: board-fade var(--dur, 240ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both }
         @keyframes board-fade { from { opacity: 0; transform: translateY(3px) } to { opacity: 1; transform: none } }
-        .board-pop { transform-box: fill-box; animation: board-pop var(--dur, 220ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both }
+        .board-pop { transform-box: fill-box; transform-origin: center; animation: board-pop var(--dur, 220ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both }
         @keyframes board-pop { from { opacity: 0; transform: scale(0.35) } to { opacity: 1; transform: scale(1) } }
         .board-wipe { animation: board-wipe var(--dur, 380ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both }
         @keyframes board-wipe { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
@@ -278,7 +278,7 @@ export default function Chalkboard({
           76% { opacity: 0.85; transform: scale(1) }
           90%, 100% { opacity: 0; transform: scale(1) }
         }
-        .board-sum-pulse { transform-box: fill-box; animation: board-sum-pulse 1800ms ease-in-out 700ms infinite }
+        .board-sum-pulse { transform-box: fill-box; transform-origin: left center; animation: board-sum-pulse 1800ms ease-in-out 700ms infinite }
         @keyframes board-sum-pulse { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.04) } }
         .chalkboard .katex { color: inherit }
         .board-paused .chalk, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar, .board-paused .board-move, .board-paused .board-bounce, .board-paused .board-impact, .board-paused .board-bounce-loop, .board-paused .board-impact-loop, .board-paused .board-arrow-loop, .board-paused .board-arrow-label-loop, .board-paused .board-zoom-out, .board-paused .board-swarm-ball, .board-paused .board-swarm-arrow, .board-paused .board-sum-pulse {
