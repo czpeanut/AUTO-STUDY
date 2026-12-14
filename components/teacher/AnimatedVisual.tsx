@@ -144,8 +144,61 @@ function AnimatedArrow({
   )
 }
 
-function fadeStyle(delay: number, dur = 240): React.CSSProperties {
+function fadeStyle(delay: number, dur = 280): React.CSSProperties {
   return { ['--dur' as string]: `${Math.round(dur)}ms`, ['--delay' as string]: `${Math.max(0, Math.round(delay))}ms` } as React.CSSProperties
+}
+
+const charWidthOf = (ch: string, fs: number) => ((ch.codePointAt(0) ?? 0) > 0x2e80 ? fs * 1.02 : fs * 0.6)
+const estimateTextW = (s: string, fs: number) => Array.from(s).reduce((w, c) => w + charWidthOf(c, fs), 0)
+
+type LabelNode = {
+  key: string
+  cx: number
+  cy: number
+  w: number
+  h: number
+  fixed?: boolean
+}
+
+function resolveSvgLabels<T extends LabelNode>(
+  items: T[],
+  bounds?: { x0: number; y0: number; x1: number; y1: number },
+  gap = 7,
+): T[] {
+  for (let iter = 0; iter < 80; iter++) {
+    let moved = false
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i], b = items[j]
+        if (a.fixed && b.fixed) continue
+        const dx = b.cx - a.cx
+        const dy = b.cy - a.cy
+        const ox = (a.w + b.w) / 2 + gap - Math.abs(dx)
+        const oy = (a.h + b.h) / 2 + gap - Math.abs(dy)
+        if (ox > 0 && oy > 0) {
+          const sx = dx === 0 ? (i % 2 === 0 ? 1 : -1) : Math.sign(dx)
+          const sy = dy === 0 ? (j % 2 === 0 ? -1 : 1) : Math.sign(dy)
+          if (ox < oy) {
+            if (a.fixed) b.cx += sx * ox
+            else if (b.fixed) a.cx -= sx * ox
+            else { a.cx -= (sx * ox) / 2; b.cx += (sx * ox) / 2 }
+          } else {
+            if (a.fixed) b.cy += sy * oy
+            else if (b.fixed) a.cy -= sy * oy
+            else { a.cy -= (sy * oy) / 2; b.cy += (sy * oy) / 2 }
+          }
+          moved = true
+        }
+      }
+      if (bounds && !items[i].fixed) {
+        const it = items[i]
+        it.cx = Math.max(bounds.x0 + it.w / 2, Math.min(bounds.x1 - it.w / 2, it.cx))
+        it.cy = Math.max(bounds.y0 + it.h / 2, Math.min(bounds.y1 - it.h / 2, it.cy))
+      }
+    }
+    if (!moved) break
+  }
+  return items
 }
 
 type PlotOp = Extract<BoardOp, { op: 'plot' }>
@@ -160,7 +213,7 @@ export function AnimatedPlot({ op, ms }: { op: PlotOp; ms: number }) {
   const sx = (x: number) => r2(pad + ((x - xMin) / (xMax - xMin)) * plotW)
   const sy = (y: number) => r2(pad + ((yMax - y) / (yMax - yMin)) * plotH)
   const mb = { x: -20, y: -20, w: W + 40, h: H + 40 }
-  const total = Math.max(700, ms)
+  const total = Math.max(2200, ms)
 
   const niceTicks = (min: number, max: number) => {
     const span = max - min
@@ -183,11 +236,53 @@ export function AnimatedPlot({ op, ms }: { op: PlotOp; ms: number }) {
   const fmtTick = (n: number) => (Math.abs(n) < 1e-9 ? '0' : Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100))
 
   const fnCount = Math.max(1, op.funcs.length)
-  const fnWindow = total * 0.46
+  const fnWindow = total * 0.48
   const fnStep = fnWindow / fnCount
   const mkCount = Math.max(1, op.marks?.length ?? 0)
   const mkStart = total * 0.66
   const mkStep = (total * 0.3) / mkCount
+
+  const sampledFuncs = op.funcs.map((fn, i) => ({
+    fn,
+    i,
+    ...sampleFunctionPath({
+      expr: fn.expr,
+      points: fn.points,
+      xDomain: op.xDomain,
+      yDomain: op.yDomain,
+      width: W,
+      height: H,
+      pad,
+      samples: 180,
+    }),
+  }))
+
+  // 統一收集曲線標籤、交點標籤與交點圓點障礙物，做 2D 防重疊計算
+  const labelNodes: LabelNode[] = []
+  ;(op.marks ?? []).forEach((mk, i) => {
+    const mx = sx(mk.x), my = sy(mk.y)
+    labelNodes.push({ key: `dot_${i}`, cx: mx, cy: my, w: 16, h: 16, fixed: true })
+    if (mk.label) {
+      const w = estimateTextW(mk.label, 11.5) + 8
+      const labelRight = mx < W - pad - 56
+      const labelUp = my > pad + 26
+      const cx = mx + (labelRight ? 10 + w / 2 : -10 - w / 2)
+      const cy = my + (labelUp ? -12 : 14)
+      labelNodes.push({ key: `mk_${i}`, cx, cy, w, h: 16 })
+    }
+  })
+  sampledFuncs.forEach(({ fn, endPoint, i, d }) => {
+    if (!d || !fn.label) return
+    const w = estimateTextW(fn.label, 11.5) + 8
+    const anchorRight = endPoint ? endPoint[0] > W - pad - 54 : true
+    const rawCx = endPoint
+      ? (anchorRight ? Math.min(W - pad - w / 2, endPoint[0] - 8) : Math.max(pad + w / 2, endPoint[0] + w / 2 + 8))
+      : W - pad - w / 2 - 4
+    const rawCy = endPoint ? Math.min(H - pad - 10, Math.max(pad + 12, endPoint[1] - 12)) : pad + 18 + i * 20
+    labelNodes.push({ key: `fn_${i}`, cx: rawCx, cy: rawCy, w, h: 16 })
+  })
+  resolveSvgLabels(labelNodes, { x0: pad + 2, y0: pad, x1: W - 4, y1: H - 6 }, 7)
+  const labelMap = new Map(labelNodes.map(n => [n.key, n]))
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
@@ -199,7 +294,7 @@ export function AnimatedPlot({ op, ms }: { op: PlotOp; ms: number }) {
 
       {/* 格線 */}
       {op.showGrid && (
-        <g className="board-fade" style={fadeStyle(0, 260)}>
+        <g className="board-fade" style={fadeStyle(0, 320)}>
           {xTicks.map(tx => (
             <line key={`gx${tx}`} x1={sx(tx)} y1={pad} x2={sx(tx)} y2={H - pad} stroke="#ffffff" strokeOpacity={0.1} strokeWidth={1} />
           ))}
@@ -210,11 +305,11 @@ export function AnimatedPlot({ op, ms }: { op: PlotOp; ms: number }) {
       )}
 
       {/* X / Y 坐標軸 */}
-      <AnimatedArrow x1={pad - 8} y1={xAxisY} x2={W - pad + 12} y2={xAxisY} color="#cbd5e1" strokeWidth={1.6} delay={0} dur={total * 0.18} headLen={7} halfW={3.5} />
-      <AnimatedArrow x1={yAxisX} y1={H - pad + 8} x2={yAxisX} y2={pad - 12} color="#cbd5e1" strokeWidth={1.6} delay={total * 0.05} dur={total * 0.18} headLen={7} halfW={3.5} />
+      <AnimatedArrow x1={pad - 8} y1={xAxisY} x2={W - pad + 12} y2={xAxisY} color="#cbd5e1" strokeWidth={1.6} delay={0} dur={Math.max(360, total * 0.2)} headLen={7} halfW={3.5} />
+      <AnimatedArrow x1={yAxisX} y1={H - pad + 8} x2={yAxisX} y2={pad - 12} color="#cbd5e1" strokeWidth={1.6} delay={total * 0.06} dur={Math.max(360, total * 0.2)} headLen={7} halfW={3.5} />
 
       {/* 刻度與軸標籤 */}
-      <g className="board-fade" style={fadeStyle(total * 0.12, 240)}>
+      <g className="board-fade" style={fadeStyle(total * 0.14, 280)}>
         {xTicks.map(tx => {
           const x = sx(tx)
           const skipZero = Math.abs(tx) < 1e-9 && xMin <= 0 && xMax >= 0 && yMin <= 0 && yMax >= 0
@@ -251,91 +346,70 @@ export function AnimatedPlot({ op, ms }: { op: PlotOp; ms: number }) {
       </g>
 
       {/* 函數曲線（精算取樣，裁切在座標框內） */}
-      {(() => {
-        const occupied: { x: number; y: number }[] = (op.marks ?? []).map(mk => ({ x: sx(mk.x), y: sy(mk.y) }))
-        return op.funcs.map((fn, i) => {
-          const { d, endPoint } = sampleFunctionPath({
-            expr: fn.expr,
-            points: fn.points,
-            xDomain: op.xDomain,
-            yDomain: op.yDomain,
-            width: W,
-            height: H,
-            pad,
-            samples: 180,
-          })
-          if (!d) return null
-          const color = BOARD_COLORS[fn.color ?? (i === 0 ? 'sky' : 'yellow')]
-          const dDelay = total * 0.22 + i * fnStep
-          const dDur = Math.max(360, fnStep * 0.9)
-          const lx = endPoint ? Math.min(W - pad - 4, Math.max(pad + 18, endPoint[0] + 6)) : W - pad - 12
-          let ly = endPoint ? Math.min(H - pad - 6, Math.max(pad + 12, endPoint[1] - 8)) : pad + 16 + i * 18
-          if (fn.label) {
-            for (let step = 0; step < 5; step++) {
-              const hit = occupied.some(p => Math.abs(p.x - lx) < 56 && Math.abs(p.y - ly) < 18)
-              if (!hit) break
-              ly = Math.min(H - pad - 8, ly + 17)
-            }
-            occupied.push({ x: lx, y: ly })
-          }
-          return (
-            <g key={`fn${i}`} data-op-id={fn.id}>
-              <g clipPath={`url(#${clipId})`}>
-                <AnimatedStroke d={d} color={color} strokeWidth={2.5} dashed={fn.dashed} dashArray="6 4" delay={dDelay} dur={dDur} maskBounds={mb} />
-              </g>
-              {fn.label && (
-                <text
-                  x={lx}
-                  y={ly}
-                  fill={color}
-                  fontSize={11.5}
-                  fontWeight={700}
-                  textAnchor={lx > W - pad - 48 ? 'end' : 'start'}
-                  stroke={BOARD_BG}
-                  strokeWidth={4}
-                  strokeLinejoin="round"
-                  style={{ ...fadeStyle(dDelay + dDur * 0.72, 220), paintOrder: 'stroke' }}
-                  className="board-fade"
-                >
-                  {fn.label}
-                </text>
-              )}
+      {sampledFuncs.map(({ fn, i, d }) => {
+        if (!d) return null
+        const color = BOARD_COLORS[fn.color ?? (i === 0 ? 'sky' : 'yellow')]
+        const dDelay = total * 0.22 + i * fnStep
+        const dDur = Math.max(580, fnStep * 0.92)
+        const pos = labelMap.get(`fn_${i}`)
+        return (
+          <g key={`fn${i}`} data-op-id={fn.id}>
+            <g clipPath={`url(#${clipId})`}>
+              <AnimatedStroke d={d} color={color} strokeWidth={2.5} dashed={fn.dashed} dashArray="6 4" delay={dDelay} dur={dDur} maskBounds={mb} />
             </g>
-          )
-        })
-      })()}
+            {fn.label && pos && (
+              <text
+                x={r2(pos.cx)}
+                y={r2(pos.cy)}
+                fill={color}
+                fontSize={11.5}
+                fontWeight={700}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                stroke={BOARD_BG}
+                strokeWidth={5}
+                strokeLinejoin="round"
+                style={{ ...fadeStyle(dDelay + dDur * 0.72, 240), paintOrder: 'stroke' }}
+                className="board-fade"
+              >
+                {fn.label}
+              </text>
+            )}
+          </g>
+        )
+      })}
 
       {/* 關鍵交點 / 極值點與投影虛線 */}
       {(op.marks ?? []).map((mk, i) => {
         const mx = sx(mk.x), my = sy(mk.y)
         const color = BOARD_COLORS[mk.color ?? 'red']
         const dDelay = mkStart + i * mkStep
-        const labelUp = my > pad + 26
-        const labelRight = mx < W - pad - 56
+        const pos = labelMap.get(`mk_${i}`)
         return (
           <g key={`mk${i}`} data-op-id={mk.id}>
             {mk.projectAxes && (
               <>
-                <AnimatedStroke d={`M${mx},${my} L${mx},${xAxisY}`} color="#94a3b8" strokeWidth={1.3} dashed dashArray="4 4" delay={dDelay} dur={240} opacity={0.8} maskBounds={mb} />
-                <AnimatedStroke d={`M${mx},${my} L${yAxisX},${my}`} color="#94a3b8" strokeWidth={1.3} dashed dashArray="4 4" delay={dDelay + 60} dur={240} opacity={0.8} maskBounds={mb} />
+                <AnimatedStroke d={`M${mx},${my} L${mx},${xAxisY}`} color="#94a3b8" strokeWidth={1.3} dashed dashArray="4 4" delay={dDelay} dur={380} opacity={0.8} maskBounds={mb} />
+                <AnimatedStroke d={`M${mx},${my} L${yAxisX},${my}`} color="#94a3b8" strokeWidth={1.3} dashed dashArray="4 4" delay={dDelay + 90} dur={380} opacity={0.8} maskBounds={mb} />
               </>
             )}
-            <g className="board-pop" style={{ ...fadeStyle(dDelay + 40, 220), transformOrigin: `${mx}px ${my}px` }}>
+            <g className="board-pop" style={{ ...fadeStyle(dDelay + 50, 260), transformOrigin: `${mx}px ${my}px` }}>
               <circle cx={mx} cy={my} r={6.5} fill={color} fillOpacity={0.22} />
               <circle cx={mx} cy={my} r={3.8} fill={color} stroke={BOARD_BG} strokeWidth={1.4} />
             </g>
-            {mk.label && (
+            {mk.label && pos && (
               <text
-                x={mx + (labelRight ? 8 : -8)}
-                y={my + (labelUp ? -9 : 14)}
+                x={r2(pos.cx)}
+                y={r2(pos.cy)}
                 fill={color}
                 fontSize={11.5}
                 fontWeight={700}
-                textAnchor={labelRight ? 'start' : 'end'}
+                textAnchor="middle"
+                dominantBaseline="middle"
                 stroke={BOARD_BG}
-                strokeWidth={4.5}
+                strokeWidth={5}
                 strokeLinejoin="round"
-                style={{ ...fadeStyle(dDelay + 120, 200), paintOrder: 'stroke' }}
+                style={{ ...fadeStyle(dDelay + 140, 220), paintOrder: 'stroke' }}
                 className="board-fade"
               >
                 {mk.label}
@@ -370,7 +444,7 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
   const px = (x: number) => r2(22 + (x / 100) * (W - 44))
   const py = (y: number) => r2(16 + (y / 100) * (H - 34))
   const mb = { x: -20, y: -20, w: W + 40, h: H + 40 }
-  const total = Math.max(700, ms)
+  const total = Math.max(2200, ms)
 
   const bodyMap = new Map<string, { x: number; y: number }>()
   for (const b of op.bodies) {
@@ -387,13 +461,58 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
   const trajList = op.trajectories ?? []
   const arrowList = op.arrows ?? []
 
+  // 統一收集物體障礙物、軌跡標籤、物體標籤與箭頭標籤，做 2D 防重疊計算
+  const vLabels: LabelNode[] = []
+  op.bodies.forEach((b, i) => {
+    const cx = px(b.x), cy = py(b.y)
+    const rBox = b.shape === 'box' ? 38 : b.shape === 'point' ? 14 : 28
+    vLabels.push({ key: `obs_${i}`, cx, cy, w: rBox, h: rBox, fixed: true })
+    if (b.label) {
+      const w = estimateTextW(b.label, 11.5) + 8
+      vLabels.push({
+        key: `bd_${i}`,
+        cx,
+        cy: b.shape === 'box' ? cy - 22 : cy - 22,
+        w,
+        h: 16,
+      })
+    }
+  })
+  trajList.forEach((tr, i) => {
+    if (!tr.label || !tr.points.length) return
+    const mid = tr.points[Math.floor(tr.points.length / 2)]
+    const w = estimateTextW(tr.label, 11.5) + 8
+    vLabels.push({
+      key: `tr_${i}`,
+      cx: px(mid[0]) + 10 + w / 2,
+      cy: py(mid[1]) - 10,
+      w,
+      h: 16,
+    })
+  })
+  arrowList.forEach((a, i) => {
+    if (!a.label) return
+    const origin = a.body ? bodyMap.get(a.body) : undefined
+    const sx0 = origin ? origin.x : (a.from?.[0] ?? 50)
+    const sy0 = origin ? origin.y : (a.from?.[1] ?? 50)
+    const x1 = px(sx0), y1 = py(sy0)
+    const x2 = px(sx0 + a.dx), y2 = py(sy0 + a.dy)
+    const w = estimateTextW(a.label, 12) + 8
+    const vertical = Math.abs(a.dy) > Math.abs(a.dx)
+    const cx = vertical ? (x1 + x2) / 2 + 12 + w / 2 : (x1 + x2) / 2
+    const cy = vertical ? (y1 + y2) / 2 : (y1 + y2) / 2 - 14
+    vLabels.push({ key: `ar_${i}`, cx, cy, w, h: 16 })
+  })
+  resolveSvgLabels(vLabels, { x0: 8, y0: 10, x1: W - 8, y1: H - 8 }, 8)
+  const vMap = new Map(vLabels.map(n => [n.key, n]))
+
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
       {/* 水平地面或桌面 */}
       {groundY != null && (
         <g>
-          <AnimatedStroke d={`M${px(4)},${groundY} L${px(96)},${groundY}`} color="#94a3b8" strokeWidth={2} delay={0} dur={total * 0.18} />
-          <g className="board-fade" style={fadeStyle(total * 0.1, 200)}>
+          <AnimatedStroke d={`M${px(4)},${groundY} L${px(96)},${groundY}`} color="#94a3b8" strokeWidth={2} delay={0} dur={Math.max(360, total * 0.18)} />
+          <g className="board-fade" style={fadeStyle(total * 0.1, 240)}>
             {Array.from({ length: 16 }, (_, i) => {
               const hx = px(8) + i * ((px(92) - px(8)) / 15)
               return <line key={i} x1={hx} y1={groundY} x2={hx - 6} y2={groundY + 7} stroke="#64748b" strokeWidth={1.2} />
@@ -412,9 +531,9 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
             fill="#38bdf8"
             fillOpacity={0.07}
             delay={total * 0.04}
-            dur={total * 0.2}
+            dur={Math.max(400, total * 0.22)}
           />
-          <text x={rampLeftX + 34} y={rampBaseY - 7} fill="#94a3b8" fontSize={11} fontWeight={700} className="board-fade" style={fadeStyle(total * 0.18, 200)}>
+          <text x={rampLeftX + 34} y={rampBaseY - 7} fill="#94a3b8" fontSize={11} fontWeight={700} className="board-fade" style={fadeStyle(total * 0.18, 220)}>
             {deg}°
           </text>
         </g>
@@ -424,23 +543,25 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
       {trajList.map((tr, i) => {
         const d = buildTrajectoryPath(tr.points, px, py)
         const color = BOARD_COLORS[tr.color ?? 'yellow']
-        const dDelay = total * 0.22 + i * (total * 0.15)
-        const dDur = Math.max(360, total * 0.28)
-        const mid = tr.points[Math.floor(tr.points.length / 2)]
+        const dDelay = total * 0.22 + i * (total * 0.16)
+        const dDur = Math.max(560, total * 0.28)
+        const pos = vMap.get(`tr_${i}`)
         return (
           <g key={`tr${i}`} data-op-id={tr.id}>
             <AnimatedStroke d={d} color={color} strokeWidth={2.3} dashed={tr.dashed ?? true} dashArray="6 5" delay={dDelay} dur={dDur} maskBounds={mb} />
-            {tr.label && mid && (
+            {tr.label && pos && (
               <text
-                x={px(mid[0]) + 8}
-                y={py(mid[1]) - 8}
+                x={r2(pos.cx)}
+                y={r2(pos.cy)}
                 fill={color}
                 fontSize={11.5}
                 fontWeight={700}
+                textAnchor="middle"
+                dominantBaseline="middle"
                 stroke={BOARD_BG}
-                strokeWidth={4}
+                strokeWidth={5}
                 strokeLinejoin="round"
-                style={{ ...fadeStyle(dDelay + dDur * 0.7, 200), paintOrder: 'stroke' }}
+                style={{ ...fadeStyle(dDelay + dDur * 0.7, 220), paintOrder: 'stroke' }}
                 className="board-fade"
               >
                 {tr.label}
@@ -454,10 +575,11 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
       {op.bodies.map((b, i) => {
         const cx = px(b.x), cy = py(b.y)
         const color = BOARD_COLORS[b.color ?? 'sky']
-        const dDelay = total * 0.16 + i * 100
+        const dDelay = total * 0.16 + i * 130
+        const pos = vMap.get(`bd_${i}`)
         return (
           <g key={`bd${i}`} data-op-id={b.id}>
-            <g className="board-pop" style={{ ...fadeStyle(dDelay, 240), transformOrigin: `${cx}px ${cy}px` }}>
+            <g className="board-pop" style={{ ...fadeStyle(dDelay, 280), transformOrigin: `${cx}px ${cy}px` }}>
               {b.shape === 'box' ? (
                 <g transform={`translate(${cx},${cy}) rotate(${-deg})`}>
                   <rect x={-18} y={-13} width={36} height={26} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
@@ -468,18 +590,19 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
                 <circle cx={cx} cy={cy} r={12} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
               )}
             </g>
-            {b.label && (
+            {b.label && pos && (
               <text
-                x={cx}
-                y={b.shape === 'box' ? cy + 4 : cy - 17}
+                x={r2(pos.cx)}
+                y={r2(pos.cy)}
                 fill={color}
                 fontSize={11.5}
                 fontWeight={700}
                 textAnchor="middle"
+                dominantBaseline="middle"
                 stroke={BOARD_BG}
-                strokeWidth={4}
+                strokeWidth={5}
                 strokeLinejoin="round"
-                style={{ ...fadeStyle(dDelay + 60, 200), paintOrder: 'stroke' }}
+                style={{ ...fadeStyle(dDelay + 80, 220), paintOrder: 'stroke' }}
                 className="board-fade"
               >
                 {b.label}
@@ -497,25 +620,25 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
         const x1 = px(sx0), y1 = py(sy0)
         const x2 = px(sx0 + a.dx), y2 = py(sy0 + a.dy)
         const color = BOARD_COLORS[a.color ?? 'yellow']
-        const dDelay = total * 0.45 + i * Math.min(260, (total * 0.42) / Math.max(1, arrowList.length))
-        const dDur = Math.max(280, total * 0.24)
-        const lx = r2((x1 + x2) / 2 + (Math.abs(a.dy) > Math.abs(a.dx) ? 12 : 0))
-        const ly = r2((y1 + y2) / 2 + (Math.abs(a.dy) > Math.abs(a.dx) ? 4 : -10))
+        const dDelay = total * 0.45 + i * Math.min(320, (total * 0.4) / Math.max(1, arrowList.length))
+        const dDur = Math.max(460, total * 0.25)
+        const pos = vMap.get(`ar_${i}`)
         return (
           <g key={`ar${i}`} data-op-id={a.id}>
             <AnimatedArrow x1={x1} y1={y1} x2={x2} y2={y2} color={color} strokeWidth={2.6} dashed={a.dashed} delay={dDelay} dur={dDur} maskBounds={mb} />
-            {a.label && (
+            {a.label && pos && (
               <text
-                x={lx}
-                y={ly}
+                x={r2(pos.cx)}
+                y={r2(pos.cy)}
                 fill={color}
                 fontSize={12}
                 fontWeight={700}
-                textAnchor={Math.abs(a.dy) > Math.abs(a.dx) ? 'start' : 'middle'}
+                textAnchor="middle"
+                dominantBaseline="middle"
                 stroke={BOARD_BG}
-                strokeWidth={4.5}
+                strokeWidth={5}
                 strokeLinejoin="round"
-                style={{ ...fadeStyle(dDelay + dDur * 0.72, 200), paintOrder: 'stroke' }}
+                style={{ ...fadeStyle(dDelay + dDur * 0.72, 220), paintOrder: 'stroke' }}
                 className="board-fade"
               >
                 {a.label}
@@ -535,7 +658,7 @@ function AnimatedNumberLine({ v, ms }: { v: Extract<Visual, { type: 'numberline'
   const step = span <= 12 ? 1 : span <= 24 ? 2 : span <= 60 ? 5 : 10
   const ticks: number[] = []
   for (let t = Math.ceil(v.min / step) * step; t <= v.max; t += step) ticks.push(t)
-  const total = Math.max(700, ms)
+  const total = Math.max(2000, ms)
   const mb = { x: -20, y: -20, w: W + 40, h: H + 40 }
 
   return (
@@ -637,12 +760,14 @@ function AnimatedGeometry({ spec, ms }: { spec: FigureSpec; ms: number }) {
   const S = (p: { x: number; y: number }) => ({ x: sx(p.x), y: sy(p.y) })
   const cs = { x: sx(pts.reduce((s, p) => s + p.x, 0) / pts.length), y: sy(pts.reduce((s, p) => s + p.y, 0) / pts.length) }
 
-  type LB = { cx: number; cy: number; w: number; h: number; text: string; fs: number; weight?: number }
-  const charW = (ch: string, fs: number) => ((ch.codePointAt(0) ?? 0) > 0x2e80 ? fs * 1.0 : fs * 0.56)
-  const textW = (s: string, fs: number) => Array.from(s).reduce((w, c) => w + charW(c, fs), 0)
+  type LB = LabelNode & { text?: string; fs?: number; weight?: number }
   const labels: LB[] = []
+  for (const p of pts) {
+    const sp = S(p)
+    labels.push({ key: `ptobs_${p.name ?? sp.x}`, cx: sp.x, cy: sp.y, w: 12, h: 12, fixed: true })
+  }
   const pushLabel = (cx: number, cy: number, text: string, fs: number, weight?: number) => {
-    labels.push({ cx, cy, text, fs, weight, w: textW(text, fs) + 4, h: fs * 1.15 })
+    labels.push({ key: `lb_${labels.length}`, cx, cy, text, fs, weight, w: estimateTextW(text, fs) + 8, h: fs * 1.2 })
   }
 
   for (const ag of spec.angles ?? []) {
@@ -664,44 +789,33 @@ function AnimatedGeometry({ spec, ms }: { spec: FigureSpec; ms: number }) {
     const dx = Bp.x - A.x, dy = Bp.y - A.y, l = Math.hypot(dx, dy) || 1
     let nx = -dy / l, ny = dx / l
     if ((mx - cs.x) * nx + (my - cs.y) * ny < 0) { nx = -nx; ny = -ny }
-    pushLabel(mx + nx * 14, my + ny * 14, sl.text, 13)
+    pushLabel(mx + nx * 16, my + ny * 16, sl.text, 13)
   }
   for (const p of pts) {
     const sp = S(p)
     let dx = sp.x - cs.x, dy = sp.y - cs.y
-    const l = Math.hypot(dx, dy) || 1
-    dx /= l; dy /= l
+    const l = Math.hypot(dx, dy)
+    if (l < 4) {
+      dx = 0.6; dy = -0.8
+    } else {
+      dx /= l; dy /= l
+    }
     const tag = (p.label ?? p.name ?? '') + (p.showCoord ? `(${fmt(p.x)}, ${fmt(p.y)})` : '')
     if (!tag) continue
-    const gap = 12 + textW(tag, 14) / 2
+    const gap = 14 + estimateTextW(tag, 14) / 2
     pushLabel(sp.x + dx * gap, sp.y + dy * gap, tag, 14, 700)
   }
 
-  for (let iter = 0; iter < 50; iter++) {
-    let moved = false
-    for (let i = 0; i < labels.length; i++) {
-      for (let j = i + 1; j < labels.length; j++) {
-        const a = labels[i], b = labels[j]
-        const dx = b.cx - a.cx, dy = b.cy - a.cy
-        const ox = (a.w + b.w) / 2 + 2 - Math.abs(dx)
-        const oy = (a.h + b.h) / 2 + 2 - Math.abs(dy)
-        if (ox > 0 && oy > 0) {
-          if (ox < oy) { const s = ((dx === 0 ? 1 : Math.sign(dx)) * ox) / 2; a.cx -= s; b.cx += s }
-          else { const s = ((dy === 0 ? 1 : Math.sign(dy)) * oy) / 2; a.cy -= s; b.cy += s }
-          moved = true
-        }
-      }
-    }
-    if (!moved) break
-  }
+  resolveSvgLabels(labels, undefined, 8)
+  const textLabels = labels.filter((L): L is LB & { text: string; fs: number } => Boolean(L.text && L.fs))
 
   let bx0 = 0, by0 = 0, bx1 = W, by1 = H
-  for (const L of labels) {
+  for (const L of textLabels) {
     bx0 = Math.min(bx0, L.cx - L.w / 2 - 4); by0 = Math.min(by0, L.cy - L.h / 2 - 4)
     bx1 = Math.max(bx1, L.cx + L.w / 2 + 4); by1 = Math.max(by1, L.cy + L.h / 2 + 4)
   }
   const mb = { x: bx0 - 20, y: by0 - 20, w: bx1 - bx0 + 40, h: by1 - by0 + 40 }
-  const total = Math.max(700, ms)
+  const total = Math.max(2200, ms)
 
   return (
     <svg viewBox={`${bx0} ${by0} ${bx1 - bx0} ${by1 - by0}`} className="h-auto w-full max-w-[340px] select-none overflow-visible">
@@ -789,7 +903,7 @@ function AnimatedGeometry({ spec, ms }: { spec: FigureSpec; ms: number }) {
         const sp = S(p)
         return <circle key={`pt${i}`} cx={sp.x} cy={sp.y} r={3.6} fill={BOARD_COLORS.sky} stroke={BOARD_BG} strokeWidth={1.2} className="board-pop" style={{ ...fadeStyle(total * 0.1 + i * 50, 180), transformOrigin: `${sp.x}px ${sp.y}px` }} />
       })}
-      {labels.map((L, i) => (
+      {textLabels.map((L, i) => (
         <text
           key={`lb${i}`}
           x={L.cx}

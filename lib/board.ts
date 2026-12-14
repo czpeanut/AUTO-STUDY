@@ -234,12 +234,12 @@ export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
   const out: { item: ScheduledOp; order: number }[] = []
   beat.board.forEach((op, idx) => {
     const drawMs = isDiagramOp(op)
-      ? Math.min(2200, Math.max(900, slot * 1.15))
+      ? Math.min(4800, Math.max(2400, dur * 0.72))
       : op.op === 'mark'
-        ? Math.min(750, Math.max(380, slot * 0.7))
+        ? Math.min(950, Math.max(480, slot * 0.8))
         : op.op === 'point' || op.op === 'clear'
-          ? 250
-          : Math.min(1200, Math.max(380, slot * 0.85))
+          ? 280
+          : Math.min(1400, Math.max(520, slot * 0.95))
 
     const ownId = 'id' in op ? op.id : undefined
     let atMs: number

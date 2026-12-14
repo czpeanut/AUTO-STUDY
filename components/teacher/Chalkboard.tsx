@@ -40,7 +40,7 @@ export default function Chalkboard({
 }) {
   const innerRef = useRef<HTMLDivElement>(null)
   const [rects, setRects] = useState<Record<string, Box>>({})
-  const [stageW, setStageW] = useState(0)
+  const [stageSize, setStageSize] = useState({ w: 0, h: 0 })
 
   const tips = useMemo(() => ops.filter((o): o is Extract<Placed, { op: 'tip' }> => o.op === 'tip'), [ops])
   const marks = useMemo(() => ops.filter((o): o is Extract<Placed, { op: 'mark' }> => o.op === 'mark'), [ops])
@@ -59,7 +59,7 @@ export default function Chalkboard({
   const measure = useCallback(() => {
     const root = innerRef.current
     if (!root) return
-    setStageW(root.clientWidth)
+    setStageSize({ w: root.clientWidth, h: root.clientHeight })
     const rb = root.getBoundingClientRect()
     const next: Record<string, Box> = {}
     root.querySelectorAll<HTMLElement | SVGGElement>('[data-op-id]').forEach(el => {
@@ -118,10 +118,11 @@ export default function Chalkboard({
     const box = pick()
     if (!box) return null
     const rawX = box.x + box.w + 6
-    const x = stageW > 24 ? Math.min(stageW - 16, rawX) : rawX
-    const y = Math.max(4, box.y + box.h * 0.5 - 6)
+    const rawY = box.y + box.h * 0.5 - 6
+    const x = stageSize.w > 28 ? Math.max(6, Math.min(stageSize.w - 22, rawX)) : Math.max(6, rawX)
+    const y = stageSize.h > 28 ? Math.max(6, Math.min(stageSize.h - 22, rawY)) : Math.max(6, rawY)
     return { x: r2(x), y: r2(y) }
-  }, [activeTargetId, ops, rects, stageW])
+  }, [activeTargetId, ops, rects, stageSize])
 
   const renderOp = (o: Placed) => {
     const style = { ['--ms' as string]: `${o.ms}ms` } as React.CSSProperties
@@ -235,7 +236,7 @@ export default function Chalkboard({
         </div>
       )}
 
-      <div className="scrollbar-hud relative flex-1 overflow-y-auto pr-1">
+      <div className="scrollbar-hud relative flex-1 overflow-y-auto overflow-x-hidden pr-1">
         <div ref={innerRef} className="relative min-h-full">
           {titleOps.length > 0 && (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -256,8 +257,9 @@ export default function Chalkboard({
             </div>
           )}
 
-          {/* 頂層 SVG 標註層（螢光、底線、圈選、交叉劃除） */}
-          <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+          {/* 頂層 SVG 標註與光筆游標層（鎖在 overflow-hidden 內，絕不撐開或跳動邊界） */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+            <svg className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
             {marks.map(m => {
               const box = rects[m.target]
               if (!box || box.w < 1 || box.h < 1) return null
@@ -366,12 +368,13 @@ export default function Chalkboard({
               }}
               aria-hidden
             >
-              <span className="relative flex h-3 w-3 items-center justify-center">
-                {!paused && <span className="absolute h-5 w-5 animate-ping rounded-full bg-sky-400/35" />}
+              <span className="relative flex h-4 w-4 items-center justify-center">
+                {!paused && <span className="absolute inset-0 animate-pulse rounded-full bg-sky-400/35" />}
                 <span className="h-2.5 w-2.5 rounded-full border border-white bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)]" />
               </span>
             </div>
           )}
+          </div>
         </div>
       </div>
 
