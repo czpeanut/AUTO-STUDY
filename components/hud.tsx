@@ -3,6 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import Link from 'next/link'
 import { BRAND } from '@/lib/brand'
 import MeLink from '@/components/MeLink'
+import BoardLabLink from '@/components/BoardLabLink'
 
 export type Tone = 'sky' | 'emerald' | 'orange' | 'violet' | 'rose' | 'slate'
 
@@ -57,7 +58,7 @@ export function HudHeader({ status = 'ONLINE', right, children }: { status?: str
       <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-3 px-4 py-2">
         <Link href="/" aria-label="回首頁"><BrandMark /></Link>
         {children}
-        {right ?? <MeLink />}
+        {right ?? <div className="flex flex-wrap items-center gap-2"><BoardLabLink /><MeLink /></div>}
       </div>
     </header>
   )

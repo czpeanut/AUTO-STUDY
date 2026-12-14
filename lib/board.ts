@@ -1,8 +1,9 @@
 // 板書腳本（純函式）：沂彥的講解＝一段段「旁白＋表情＋板書動作」。
-// 板書規格沿用 Teacher-manage 的三色粉筆：白＝一般、黃＝重點、紅＝答案框；左上標題、算式一行一行寫、右下速解口訣。
-// AI 只產生資料，畫面（components/teacher/Chalkboard.tsx）自己畫；圖解沿用 lib/concept.ts 的 Visual。
+// 升級為俐落向量動態板書（v4）：支援語音時間錨點 [[@id]]、局部標註 mark/point、多幕清場 clear、
+// 數學程式精算函數圖 plot、物理受力向量圖 vector，並完全向下相容既有板書動作與單元測試。
 
 import { cleanVisual, type Visual } from './concept'
+import { sampleFunctionPath } from './board-plot'
 import { clipMath, wrapLatexRuns } from './mathify'
 
 export const EMOTIONS = ['smile', 'happy', 'surprised', 'explain', 'think', 'shy', 'sad'] as const
@@ -11,32 +12,138 @@ export const STRATEGIES = ['standard', 'rephrase', 'visual', 'prereq'] as const
 export type Strategy = (typeof STRATEGIES)[number]
 export const STRATEGY_LABEL: Record<Strategy, string> = { standard: '標準講法', rephrase: '換個說法', visual: '用圖解', prereq: '先補前置' }
 
+export type BoardColor = 'white' | 'yellow' | 'sky' | 'red' | 'emerald'
+export type MarkStyle = 'highlight' | 'underline' | 'circle' | 'cross-out'
+export type BoardZone = 'left' | 'main'
+
+export type PlotFunc = {
+  id?: string
+  expr?: string
+  points?: [number, number][]
+  label?: string
+  color?: BoardColor
+  dashed?: boolean
+}
+
+export type PlotMark = {
+  id?: string
+  x: number
+  y: number
+  label?: string
+  color?: BoardColor
+  projectAxes?: boolean
+}
+
+export type VectorBody = {
+  id?: string
+  x: number
+  y: number
+  shape?: 'box' | 'ball' | 'point'
+  label?: string
+  color?: BoardColor
+}
+
+export type VectorArrow = {
+  id?: string
+  body?: string
+  from?: [number, number]
+  dx: number
+  dy: number
+  label?: string
+  color?: BoardColor
+  dashed?: boolean
+}
+
+export type VectorTrajectory = {
+  id?: string
+  points: [number, number][]
+  label?: string
+  color?: BoardColor
+  dashed?: boolean
+}
+
 export type BoardOp =
-  | { op: 'title'; text: string }
-  | { op: 'line'; text: string; color: 'white' | 'yellow' }
-  | { op: 'note'; text: string }
-  | { op: 'answer'; text: string }
-  | { op: 'tip'; text: string }
-  | { op: 'visual'; visual: Visual }
+  | { op: 'title'; id?: string; zone?: BoardZone; text: string }
+  | { op: 'line'; id?: string; zone?: BoardZone; text: string; color: BoardColor }
+  | { op: 'note'; id?: string; zone?: BoardZone; text: string }
+  | { op: 'answer'; id?: string; zone?: BoardZone; text: string }
+  | { op: 'tip'; id?: string; zone?: BoardZone; text: string }
+  | { op: 'visual'; id?: string; zone?: BoardZone; visual: Visual }
   /** 十字交乘：左欄是首項的兩個因式、右欄是常數項的兩個因式，交叉相乘加起來＝一次項 */
-  | { op: 'cross'; left: [string, string]; right: [string, string]; check?: string; result?: string }
+  | { op: 'cross'; id?: string; zone?: BoardZone; left: [string, string]; right: [string, string]; check?: string; result?: string }
+  /** 對既有元素畫螢光、底線、圈選或交叉劃除 */
+  | { op: 'mark'; id?: string; target: string; style: MarkStyle; color?: BoardColor }
+  /** 移動白板光筆游標指向既有元素 */
+  | { op: 'point'; id?: string; target: string }
+  /** 局部清場：清除目前黑板上不在 keep 名單內的元素，釋放空間給下一幕 */
+  | { op: 'clear'; keep?: string[] }
+  /** 精算函數／關係曲線圖 */
+  | {
+      op: 'plot'
+      id?: string
+      zone?: BoardZone
+      xDomain: [number, number]
+      yDomain: [number, number]
+      xLabel?: string
+      yLabel?: string
+      showGrid?: boolean
+      funcs: PlotFunc[]
+      marks?: PlotMark[]
+    }
+  /** 物理受力與運動軌跡向量圖（0..100 場景座標） */
+  | {
+      op: 'vector'
+      id?: string
+      zone?: BoardZone
+      inclineAngle?: number
+      groundY?: number
+      bodies: VectorBody[]
+      arrows?: VectorArrow[]
+      trajectories?: VectorTrajectory[]
+    }
 
 export type Beat = { say: string; emo: Emotion; board: BoardOp[] }
 export type Script = { title: string; strategy: Strategy; beats: Beat[]; answer?: number }
 
+const COLORS: readonly BoardColor[] = ['white', 'yellow', 'sky', 'red', 'emerald']
+const MARK_STYLES: readonly MarkStyle[] = ['highlight', 'underline', 'circle', 'cross-out']
+const ID_RE = /^[a-zA-Z0-9_-]{1,24}$/
+const CUE_RE = /\[\[@([a-zA-Z0-9_-]{1,24})\]\]/g
+const PAUSE_CHAR_RE = /[，、：；。！？!?…,.]/
+
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 type O = Record<string, unknown>
 const tex = (v: unknown, max: number) => clipMath(wrapLatexRuns(str(v, max + 40)), max)
 
-/** 旁白要能直接唸：拿掉 LaTeX 與 Markdown 符號 */
+const cleanId = (v: unknown) => {
+  const s = str(v, 24)
+  return ID_RE.test(s) ? s : undefined
+}
+const cleanZone = (v: unknown): BoardZone | undefined => (v === 'left' || v === 'main' ? v : undefined)
+const cleanColor = (v: unknown): BoardColor | undefined => (COLORS.includes(v as BoardColor) ? (v as BoardColor) : undefined)
+
+function withMeta<T extends object>(obj: T, o: O): T & { id?: string; zone?: BoardZone } {
+  const id = cleanId(o.id)
+  const zone = cleanZone(o.zone)
+  return { ...obj, ...(id ? { id } : {}), ...(zone ? { zone } : {}) }
+}
+
+/** 移除旁白內的 [[@id]] 時間錨點標記，保留乾淨可讀文字 */
+export function stripCues(s: string): string {
+  return s.replace(CUE_RE, '').replace(/[^\S\n]{2,}/g, ' ').trim()
+}
+
+/** 旁白要能直接唸：拿掉時間錨點、LaTeX 與 Markdown 符號 */
 export function speakable(s: string): string {
-  return s
+  return stripCues(s)
     .replace(/\$([^$]*)\$/g, (_, m: string) => latexToSpeech(m))
     .replace(/[*_#`>|]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
 }
+
 /** 常見 LaTeX → 中文唸法（只求唸得出來，不求完整） */
 export function latexToSpeech(m: string): string {
   return m
@@ -49,20 +156,283 @@ export function latexToSpeech(m: string): string {
     .replace(/\\left|\\right|\\[a-zA-Z]+/g, '').replace(/[{}]/g, '')
 }
 
-function cleanOp(raw: unknown): BoardOp | null {
+function speechWeight(chunk: string): number {
+  const spoken = speakable(chunk)
+  let w = 0
+  for (const ch of spoken) {
+    if (PAUSE_CHAR_RE.test(ch)) w += 2.2
+    else if (/\s/.test(ch)) w += 0.2
+    else w += 1
+  }
+  return w
+}
+
+/** 解析旁白中的 [[@id]] 時間錨點，依發音音節與標點停頓權重計算比例時間 (0..0.95) */
+export function extractCues(say: string): {
+  displaySay: string
+  speechText: string
+  cues: { id: string; ratio: number }[]
+} {
+  const chunks: string[] = []
+  const ids: string[] = []
+  let last = 0
+  for (const m of say.matchAll(CUE_RE)) {
+    const idx = m.index ?? 0
+    chunks.push(say.slice(last, idx))
+    ids.push(m[1])
+    last = idx + m[0].length
+  }
+  chunks.push(say.slice(last))
+
+  const displaySay = stripCues(say)
+  const speechText = speakable(say)
+  if (!ids.length) return { displaySay, speechText, cues: [] }
+
+  const weights = chunks.map(speechWeight)
+  const total = weights.reduce((a, b) => a + b, 0)
+  const cues: { id: string; ratio: number }[] = []
+  let cum = 0
+  let prevRatio = -0.02
+  for (let i = 0; i < ids.length; i++) {
+    cum += weights[i]
+    let ratio = total > 0 ? Math.min(0.95, Math.max(0, cum / total)) : 0
+    if (ratio <= prevRatio + 0.005) ratio = Math.min(0.95, prevRatio + 0.015)
+    prevRatio = ratio
+    cues.push({ id: ids[i], ratio })
+  }
+  return { displaySay, speechText, cues }
+}
+
+export type ScheduledOp = { op: BoardOp; atMs: number; drawMs: number }
+
+const isDiagramOp = (op: BoardOp) => op.op === 'visual' || op.op === 'cross' || op.op === 'plot' || op.op === 'vector'
+
+/** 依旁白時長與 [[@id]] 錨點排程本段板書的精準動畫時間點 */
+export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
+  const dur = Math.max(400, durationMs)
+  const n = beat.board.length
+  if (!n) return []
+  const { cues } = extractCues(beat.say)
+  const cueMap = new Map<string, number>()
+  for (const c of cues) if (!cueMap.has(c.id)) cueMap.set(c.id, c.ratio)
+
+  const slot = dur / n
+  const defaultSpan = dur * 0.82
+  let fallbackCount = 0
+  const fallbackIndices = new Set<number>()
+  const producedIds = new Set<string>()
+  for (const op of beat.board) if ('id' in op && op.id) producedIds.add(op.id)
+
+  beat.board.forEach((op, idx) => {
+    const ownId = 'id' in op ? op.id : undefined
+    const hasOwn = ownId ? cueMap.has(ownId) : false
+    const hasTarget = (op.op === 'mark' || op.op === 'point') && cueMap.has(op.target)
+    if (!hasOwn && !hasTarget) fallbackIndices.add(idx)
+  })
+  const fbTotal = Math.max(1, fallbackIndices.size)
+
+  const out: { item: ScheduledOp; order: number }[] = []
+  beat.board.forEach((op, idx) => {
+    const drawMs = isDiagramOp(op)
+      ? Math.min(2200, Math.max(900, slot * 1.15))
+      : op.op === 'mark'
+        ? Math.min(750, Math.max(380, slot * 0.7))
+        : op.op === 'point' || op.op === 'clear'
+          ? 250
+          : Math.min(1200, Math.max(380, slot * 0.85))
+
+    const ownId = 'id' in op ? op.id : undefined
+    let atMs: number
+    if (ownId && cueMap.has(ownId)) {
+      atMs = cueMap.get(ownId)! * dur
+    } else if ((op.op === 'mark' || op.op === 'point') && cueMap.has(op.target)) {
+      const base = cueMap.get(op.target)! * dur
+      // 若同一段先寫出 target 再標註它，讓標註稍後於寫字啟動
+      atMs = producedIds.has(op.target) ? Math.min(dur * 0.96, base + Math.min(450, drawMs * 0.65)) : base
+    } else {
+      atMs = (fallbackCount++ * defaultSpan) / fbTotal
+    }
+
+    out.push({ item: { op, atMs: Math.max(0, Math.round(atMs)), drawMs: Math.round(drawMs) }, order: idx })
+  })
+
+  out.sort((a, b) => a.item.atMs - b.item.atMs || a.order - b.order)
+  return out.map(x => x.item)
+}
+
+function cleanPair(v: unknown): [number, number] | null {
+  if (!Array.isArray(v) || v.length !== 2) return null
+  const x = num(v[0]), y = num(v[1])
+  return x != null && y != null ? [x, y] : null
+}
+
+function cleanPairs(v: unknown, max: number): [number, number][] {
+  return arr(v).slice(0, max).map(cleanPair).filter((p): p is [number, number] => !!p)
+}
+
+function cleanPlot(o: O): BoardOp | null {
+  const xd = cleanPair(o.xDomain), yd = cleanPair(o.yDomain)
+  if (!xd || !yd || xd[1] <= xd[0] || yd[1] <= yd[0]) return null
+  const funcs: PlotFunc[] = []
+  for (const raw of arr(o.funcs).slice(0, 5)) {
+    const f = (raw ?? {}) as O
+    const expr = str(f.expr, 120)
+    const points = cleanPairs(f.points, 60)
+    let valid = points.length >= 2
+    if (!valid && expr) {
+      const test = sampleFunctionPath({ expr, xDomain: xd, yDomain: yd, width: 320, height: 220, pad: 24, samples: 40 })
+      valid = test.d.length > 0
+    }
+    if (!valid) continue
+    const id = cleanId(f.id)
+    const label = str(f.label, 32)
+    const color = cleanColor(f.color)
+    funcs.push({
+      ...(id ? { id } : {}),
+      ...(expr ? { expr } : {}),
+      ...(points.length >= 2 ? { points } : {}),
+      ...(label ? { label } : {}),
+      ...(color ? { color } : {}),
+      ...(f.dashed === true ? { dashed: true } : {}),
+    })
+  }
+  const marks: PlotMark[] = []
+  for (const raw of arr(o.marks).slice(0, 8)) {
+    const m = (raw ?? {}) as O
+    const x = num(m.x), y = num(m.y)
+    if (x == null || y == null) continue
+    const id = cleanId(m.id)
+    const label = str(m.label, 28)
+    const color = cleanColor(m.color)
+    marks.push({
+      ...(id ? { id } : {}),
+      x, y,
+      ...(label ? { label } : {}),
+      ...(color ? { color } : {}),
+      ...(m.projectAxes === true ? { projectAxes: true } : {}),
+    })
+  }
+  if (!funcs.length && !marks.length) return null
+  const xLabel = str(o.xLabel, 12), yLabel = str(o.yLabel, 12)
+  return withMeta({
+    op: 'plot' as const,
+    xDomain: xd,
+    yDomain: yd,
+    ...(xLabel ? { xLabel } : {}),
+    ...(yLabel ? { yLabel } : {}),
+    ...(o.showGrid === true ? { showGrid: true } : {}),
+    funcs,
+    ...(marks.length ? { marks } : {}),
+  }, o)
+}
+
+function cleanVector(o: O): BoardOp | null {
+  const bodies: VectorBody[] = []
+  for (const raw of arr(o.bodies).slice(0, 6)) {
+    const b = (raw ?? {}) as O
+    const x = num(b.x), y = num(b.y)
+    if (x == null || y == null || x < -20 || x > 120 || y < -20 || y > 120) continue
+    const id = cleanId(b.id)
+    const shape = b.shape === 'box' || b.shape === 'ball' || b.shape === 'point' ? b.shape : undefined
+    const label = str(b.label, 24)
+    const color = cleanColor(b.color)
+    bodies.push({
+      ...(id ? { id } : {}),
+      x, y,
+      ...(shape ? { shape } : {}),
+      ...(label ? { label } : {}),
+      ...(color ? { color } : {}),
+    })
+  }
+  const arrows: VectorArrow[] = []
+  for (const raw of arr(o.arrows).slice(0, 8)) {
+    const a = (raw ?? {}) as O
+    const dx = num(a.dx), dy = num(a.dy)
+    if (dx == null || dy == null || (dx === 0 && dy === 0)) continue
+    const body = cleanId(a.body)
+    const from = cleanPair(a.from)
+    if (!body && !from) continue
+    const id = cleanId(a.id)
+    const label = str(a.label, 28)
+    const color = cleanColor(a.color)
+    arrows.push({
+      ...(id ? { id } : {}),
+      ...(body ? { body } : {}),
+      ...(from ? { from } : {}),
+      dx, dy,
+      ...(label ? { label } : {}),
+      ...(color ? { color } : {}),
+      ...(a.dashed === true ? { dashed: true } : {}),
+    })
+  }
+  const trajectories: VectorTrajectory[] = []
+  for (const raw of arr(o.trajectories).slice(0, 6)) {
+    const t = (raw ?? {}) as O
+    const points = cleanPairs(t.points, 30)
+    if (points.length < 2) continue
+    const id = cleanId(t.id)
+    const label = str(t.label, 28)
+    const color = cleanColor(t.color)
+    trajectories.push({
+      ...(id ? { id } : {}),
+      points,
+      ...(label ? { label } : {}),
+      ...(color ? { color } : {}),
+      ...(t.dashed === true ? { dashed: true } : {}),
+    })
+  }
+  if (!bodies.length && !arrows.length && !trajectories.length) return null
+  const inclineAngle = num(o.inclineAngle)
+  const groundY = num(o.groundY)
+  return withMeta({
+    op: 'vector' as const,
+    ...(inclineAngle != null && inclineAngle >= 0 && inclineAngle <= 60 ? { inclineAngle } : {}),
+    ...(groundY != null && groundY >= 0 && groundY <= 95 ? { groundY } : {}),
+    bodies,
+    ...(arrows.length ? { arrows } : {}),
+    ...(trajectories.length ? { trajectories } : {}),
+  }, o)
+}
+
+export function cleanOp(raw: unknown): BoardOp | null {
   const o = (raw ?? {}) as O
   switch (o.op) {
-    case 'title': { const text = str(o.text, 24); return text ? { op: 'title', text } : null }
-    case 'line': { const text = tex(o.text, 120); return text ? { op: 'line', text, color: o.color === 'yellow' ? 'yellow' : 'white' } : null }
-    case 'note': { const text = tex(o.text, 60); return text ? { op: 'note', text } : null }
-    case 'answer': { const text = tex(o.text, 40); return text ? { op: 'answer', text } : null }
-    case 'tip': { const text = tex(o.text, 40); return text ? { op: 'tip', text } : null }
-    case 'visual': { const visual = cleanVisual(o.visual); return visual ? { op: 'visual', visual } : null }
+    case 'title': { const text = tex(o.text, 40); return text ? withMeta({ op: 'title' as const, text }, o) : null }
+    case 'line': {
+      const text = tex(o.text, 120)
+      if (!text) return null
+      const color = cleanColor(o.color) ?? 'white'
+      return withMeta({ op: 'line' as const, text, color }, o)
+    }
+    case 'note': { const text = tex(o.text, 60); return text ? withMeta({ op: 'note' as const, text }, o) : null }
+    case 'answer': { const text = tex(o.text, 40); return text ? withMeta({ op: 'answer' as const, text }, o) : null }
+    case 'tip': { const text = tex(o.text, 40); return text ? withMeta({ op: 'tip' as const, text }, o) : null }
+    case 'visual': { const visual = cleanVisual(o.visual); return visual ? withMeta({ op: 'visual' as const, visual }, o) : null }
     case 'cross': {
       const l = arr(o.left).map(x => str(x, 12)).filter(Boolean), r = arr(o.right).map(x => str(x, 12)).filter(Boolean)
       if (l.length !== 2 || r.length !== 2) return null
-      return { op: 'cross', left: [l[0], l[1]], right: [r[0], r[1]], check: tex(o.check, 40) || undefined, result: tex(o.result, 40) || undefined }
+      return withMeta({ op: 'cross' as const, left: [l[0], l[1]] as [string, string], right: [r[0], r[1]] as [string, string], check: tex(o.check, 40) || undefined, result: tex(o.result, 40) || undefined }, o)
     }
+    case 'mark': {
+      const target = cleanId(o.target)
+      const style = MARK_STYLES.includes(o.style as MarkStyle) ? (o.style as MarkStyle) : null
+      if (!target || !style) return null
+      const id = cleanId(o.id)
+      const color = cleanColor(o.color)
+      return { op: 'mark', ...(id ? { id } : {}), target, style, ...(color ? { color } : {}) }
+    }
+    case 'point': {
+      const target = cleanId(o.target)
+      if (!target) return null
+      const id = cleanId(o.id)
+      return { op: 'point', ...(id ? { id } : {}), target }
+    }
+    case 'clear': {
+      const keep = arr(o.keep).map(cleanId).filter((x): x is string => !!x).slice(0, 8)
+      return keep.length ? { op: 'clear', keep } : { op: 'clear' }
+    }
+    case 'plot': return cleanPlot(o)
+    case 'vector': return cleanVector(o)
   }
   return null
 }
@@ -72,8 +442,14 @@ export function oneOnOne(s: string): string {
   return s.replace(/各位同學|同學們|各位/g, '你').replace(/大家/g, '你').replace(/你們/g, '你').replace(/你你/g, '你')
 }
 
+const opCost = (op: BoardOp) => {
+  if (op.op === 'mark' || op.op === 'point' || op.op === 'clear') return 0
+  return isDiagramOp(op) ? 4 : 1
+}
+
 /**
- * 整理 AI 給的腳本：2–8 段，每段旁白 ≤120 字、板書 ≤4 個動作；整份板書最多 14 行（黑板放得下）。
+ * 整理 AI 給的腳本：2–8 段，每段旁白 ≤120 字（含時間錨點最多 180 字）、每段內容板書 ≤4 個（含標註最多 8 個）；
+ * 整份板書同時在場上限 14 行（遇 clear 局部清場後釋放空間）。
  * expectAnswer：講的是選擇題時，AI 講出的答案（answer 欄位，選項序號）必須等於題庫答案，否則整份不用。
  */
 export function cleanScript(raw: unknown, strategy: Strategy, expectAnswer?: { answer: number; n: number }): Script | null {
@@ -83,23 +459,58 @@ export function cleanScript(raw: unknown, strategy: Strategy, expectAnswer?: { a
     if (a !== expectAnswer.answer) return null
   }
   let budget = 14
+  const idCosts = new Map<string, number>()
+
   const beats: Beat[] = arr(o.beats).slice(0, 8).map(b => {
     const bo = (b ?? {}) as O
-    const board = arr(bo.board).slice(0, 4).map(cleanOp).filter((x): x is BoardOp => !!x).filter(op => (op.op === 'visual' || op.op === 'cross' ? (budget -= 4) : --budget) >= 0)
+    const board: BoardOp[] = []
+    let contentOps = 0
+    for (const rawOp of arr(bo.board).slice(0, 8)) {
+      const op = cleanOp(rawOp)
+      if (!op) continue
+      const cost = opCost(op)
+      if (op.op === 'clear') {
+        const keepSet = new Set(op.keep ?? [])
+        let kept = 0
+        for (const [k, c] of [...idCosts.entries()]) {
+          if (keepSet.has(k)) kept += c
+          else idCosts.delete(k)
+        }
+        budget = Math.max(0, 14 - Math.min(14, kept))
+        board.push(op)
+        continue
+      }
+      if (cost > 0) {
+        if (contentOps >= 4) continue
+        if (budget < cost) continue
+        budget -= cost
+        contentOps++
+        if ('id' in op && op.id) idCosts.set(op.id, cost)
+      }
+      board.push(op)
+    }
     const emo = EMOTIONS.includes(bo.emo as Emotion) ? (bo.emo as Emotion) : 'explain'
-    return { say: oneOnOne(str(bo.say, 120)), emo, board }
+    const rawSay = oneOnOne(str(bo.say, 180))
+    const say = stripCues(rawSay) ? rawSay : ''
+    return { say, emo, board }
   }).filter(b => b.say)
   if (beats.length < 2) return null
   return { title: str(o.title, 24) || '講解', strategy, beats, ...(expectAnswer ? { answer: expectAnswer.answer } : {}) }
 }
 
 /** 給 AI 的板書規格 */
-export const BOARD_SPEC = `board 動作（每段 0–4 個，整份 ≤14 行，黑板放得下）：
-- {"op":"title","text":"…"}　標題 ≤12 字（白粉筆）
-- {"op":"line","text":"…","color":"white|yellow"}　一行算式或關鍵字，數學用 $…$；yellow＝重點（黃粉筆），一般用 white
-- {"op":"note","text":"…"}　小字補充 ≤30 字
-- {"op":"answer","text":"…"}　紅粉筆框起來的答案或結論 ≤20 字
+export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標註最多 8 個；同畫面 ≤14 行，可用 clear 換幕）：
+- 每個元素都可加 "id":"s1"（英數底線減號，≤24字）與 "zone":"left|main"（有圖時圖放 left、算式放 main）；旁白 say 裡在唸到對應詞前插 [[@s1]] 即可音畫同步。
+- {"op":"title","id":"t1","text":"…"}　標題 ≤12 字（白粉筆）
+- {"op":"line","id":"s1","text":"…","color":"white|yellow|sky|emerald|red"}　一行算式或關鍵字，數學用 $…$；yellow＝重點
+- {"op":"note","id":"n1","text":"…"}　小字補充 ≤30 字
+- {"op":"answer","id":"ans","text":"…"}　紅粉筆框起來的答案或結論 ≤20 字
 - {"op":"tip","text":"…"}　右下角速解口訣 ≤20 字
-- {"op":"visual","visual":{…}}　圖解（格式同觀念卡 visual）
-- {"op":"cross","left":["3x","x"],"right":["+5","-2"],"check":"3x\\cdot(-2)+x\\cdot 5=-x","result":"(3x+5)(x-2)"}　十字交乘圖（因式分解、二次式一定要畫）：left＝首項拆成的兩個因式、right＝常數項拆成的兩個因式（上下對應成一組括號），check＝交叉相乘加起來（LaTeX，不加 $），result＝分解結果
-能畫圖就畫圖（每份 1–2 個）：因式分解用 cross、乘法公式與面積用 visual 的 area、正負數與不等式用 numberline、解方程式步驟用 flow、幾何與坐標用 figure、分類比較用 table`
+- {"op":"mark","target":"s1","style":"highlight|underline|circle|cross-out","color":"yellow|red|sky|emerald"}　對既有 id 元素掃螢光、畫底線、圈選或交叉劃除（約分/移項消去）
+- {"op":"point","target":"s1"}　移動光筆游標指向目標
+- {"op":"clear","keep":["t1"]}　局部清場，只留 keep 內 id，騰出白板空間給下一幕
+- {"op":"visual","zone":"left","visual":{…}}　圖解（格式同觀念卡 visual）
+- {"op":"plot","id":"p1","zone":"left","xDomain":[-2,4],"yDomain":[-1,10],"showGrid":true,"funcs":[{"id":"f1","expr":"x^2","label":"y=x²","color":"sky"},{"id":"f2","expr":"2x+3","label":"y=2x+3","color":"yellow"}],"marks":[{"id":"ptA","x":-1,"y":1,"label":"A(-1,1)","color":"red","projectAxes":true}]}　精算函數與交點圖
+- {"op":"vector","id":"v1","zone":"left","groundY":82,"bodies":[{"id":"b1","x":50,"y":40,"shape":"ball","label":"球"}],"arrows":[{"id":"fg","body":"b1","dx":0,"dy":26,"label":"重力","color":"sky"},{"id":"ff","body":"b1","dx":22,"dy":0,"label":"推力？","color":"red","dashed":true}],"trajectories":[{"points":[[20,25],[50,40],[82,82]],"dashed":true,"color":"yellow"}]}　物理受力與軌跡向量圖（0..100 場景座標）
+- {"op":"cross","left":["3x","x"],"right":["+5","-2"],"check":"3x\\cdot(-2)+x\\cdot 5=-x","result":"(3x+5)(x-2)"}　十字交乘圖（因式分解一定要畫）
+能畫圖就畫圖（每份 1–2 個）：函數交點與變化率用 plot、受力與拋體運動用 vector、因式分解用 cross、數線不等式用 numberline、幾何與坐標用 figure`

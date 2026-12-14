@@ -19,8 +19,8 @@ import { SUBJECTS } from '@/lib/scope'
 // 學生按「我不懂」或發問時換教法重講，並記錄哪種教法對這位學生有效（as_teaching_prefs）。
 
 type Q = WbQuestion & { qid: string }
-/** 標準講法的快取鍵；板書規格改了（v2：十字交乘、多用圖解）就換版本，舊快取自動重產 */
-const SCRIPT_KEY = 'standard_v3'   // v3：一對一口吻（舊的團班口吻快取不再使用）
+/** 標準講法的快取鍵；板書規格改了（v4：時間錨點、局部標註、精算圖解）就換版本，舊快取自動重產 */
+const SCRIPT_KEY = 'standard_v4'   // v4：俐落向量動態板書（[[@id]] 對齊 + mark/point/clear + plot/vector）
 export type LessonView = {
   sessionId: string
   title: string
@@ -42,7 +42,7 @@ async function aiScript(strategy: Strategy, ctx: { subject: string; skillName: s
   const how: Record<Strategy, string> = {
     standard: '標準講法：先點出這題考什麼觀念，再一步一步解，最後提醒常見錯誤。',
     rephrase: '換個說法：學生剛才沒聽懂。用更生活化的比喻、更小的步伐重講，不要重複剛才的句子。',
-    visual: '用圖解：學生剛才沒聽懂。這次一定要畫圖（visual 的數線、面積模型、步驟流程、幾何圖，或因式分解的 cross 十字交乘圖）帶著看，邊畫邊講。',
+    visual: '用圖解：學生剛才沒聽懂。這次一定要畫圖（plot 函數圖、vector 受力圖、visual 的數線／面積模型／步驟流程／幾何圖，或因式分解的 cross 十字交乘圖）帶著看，邊畫邊講。',
     prereq: `先補前置：學生卡住的原因是以前的觀念「${ctx.prereqLabel ?? '前置觀念'}」不穩。先用 2–3 段把那個舊觀念講清楚（舉最簡單的例子），再接回這題。`,
   }
   const prompt = `${PERSONA}
@@ -53,7 +53,7 @@ ${ctx.confusion ? `學生的問題：「${ctx.confusion.slice(0, 200)}」——�
 ${ctx.previous ? `剛才講過的內容（不要照抄）：${ctx.previous.slice(0, 600)}` : ''}
 
 規則：
-- 3–7 段（beats）。每段 say 1–3 句、≤80 字，口語，不用 Markdown、不用條列；數學式可以用 $…$（會自動轉成唸法）
+- 3–7 段（beats）。每段 say 1–3 句、≤80 字，口語，不用 Markdown、不用條列；數學式可以用 $…$（會自動轉成唸法），並在關鍵詞前插 [[@id]] 對齊板書動作
 - emo 從 smile／happy／surprised／explain／think／shy／sad 擇一（解說用 explain、思考用 think、答對鼓勵用 happy）
 - 板書跟著旁白走：講到哪寫到哪。${BOARD_SPEC}
 - visual 圖解格式：${VISUAL_SPEC.replace(/\n/g, ' ')}
@@ -64,7 +64,7 @@ ${ctx.previous ? `剛才講過的內容（不要照抄）：${ctx.previous.slice
 選項：${optText(ctx.q)}
 ${ctx.guide?.length ? `教材上的分段步驟：${ctx.guide.map((g, i) => `${i + 1}.${g}`).join('、')}（講解盡量對齊這些步驟）` : ''}
 
-只輸出 JSON：{"title":"…","answer":"B","beats":[{"say":"…","emo":"explain","board":[{"op":"title","text":"…"}]}]}`
+只輸出 JSON：{"title":"…","answer":"B","beats":[{"say":"…","emo":"explain","board":[{"op":"title","id":"t1","text":"…"}]}]}`
   for (let attempt = 0; attempt < 2; attempt++) {
     const raw = await generateWithRetry([prompt], {
       model: AI_MODEL, timeoutMs: 50000, totalBudgetMs: 55000, thinkingBudget: 2048,
@@ -74,6 +74,36 @@ ${ctx.guide?.length ? `教材上的分段步驟：${ctx.guide.map((g, i) => `${i
     if (s) return s
   }
   return null
+}
+
+/** 供 /board-lab 實測頁即時產生動態板書腳本（支援新題目或針對目前板書追問） */
+export async function generateLabScript(input: { subject: string; topic: string; previous?: string }): Promise<Script> {
+  if (!process.env.GEMINI_API_KEY) throw new PlacementError('伺服器未設定 GEMINI_API_KEY，目前僅支援離線預設腳本與手動編輯實測', 503)
+  const prev = input.previous?.trim().slice(0, 800)
+  const prompt = `${PERSONA}
+
+請針對以下主題設計一段動態板書示範腳本，充分發揮「邊講邊畫、左圖右式、局部標註 (mark/point) 與清場 (clear)」：
+科目：${input.subject.slice(0, 20)}
+${prev ? `剛才黑板上正在講的內容（學生接著對此追問或延伸）：\n${prev}\n` : ''}學生的輸入／題目／追問：${input.topic.slice(0, 400)}
+${prev ? '請直接回應學生的追問或接續剛才的觀念重新畫出更清楚的板書步驟，不要從頭照抄剛才的講稿。' : ''}
+
+規則：
+- 3–6 段（beats），每段 say 1–3 句、≤80 字，並在講到的關鍵詞前插入 [[@id]] 對齊板書元素
+- emo 從 smile／happy／surprised／explain／think／shy／sad 擇一
+- 板書規格：${BOARD_SPEC}
+- visual 圖解格式：${VISUAL_SPEC.replace(/\n/g, ' ')}
+- 優先善用 plot（函數曲線與交點）、vector（物理受力與軌跡）、figure（幾何輔助線）、cross（十字交乘），並搭配 mark（highlight/circle/cross-out）與 point。
+
+只輸出 JSON：{"title":"…","beats":[{"say":"…","emo":"explain","board":[{"op":"title","id":"t1","text":"…"}]}]}`
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const raw = await generateWithRetry([prompt], {
+      model: AI_MODEL, timeoutMs: 45000, totalBudgetMs: 50000, thinkingBudget: 2048,
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.45 },
+    })
+    const s = cleanScript(safeJsonParse(protectLatexInJson(raw)), 'standard')
+    if (s) return s
+  }
+  throw new PlacementError('AI 產生腳本失敗，請調整題目再試', 502)
 }
 
 function publicQ(q: Q) {

@@ -10,6 +10,8 @@ export type TeacherHandle = {
   /** 唸一句：audio＝TTS 音訊（base64）；沒有就依字數模擬嘴型。onStart(秒) 在開始播放時呼叫 */
   say: (text: string, audio: { audio: string; mime: string; rate: number } | null, onStart?: (sec: number) => void) => Promise<void>
   unlock: () => void
+  pauseAudio: () => void
+  resumeAudio: () => void
   stop: () => void
 }
 
@@ -17,7 +19,7 @@ type Engine = {
   setEmotion: (e: string) => void
   decode: (b64: string, mime: string, rate: number) => Promise<AudioBuffer>
   say: (text: string, buffer: AudioBuffer | null, onStart?: (d: number) => void) => Promise<void>
-  unlock: () => void
+  unlock: () => AudioContext | null | undefined
   stop: () => void
   destroy: () => void
   mouth?: () => { vis: string; level: number; speaking: boolean; bands: { total: number } | null }
@@ -26,6 +28,7 @@ type Engine = {
 const Teacher = forwardRef<TeacherHandle, { className?: string }>(function Teacher({ className }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const eng = useRef<Engine | null>(null)
+  const audioCtx = useRef<AudioContext | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
 
   useEffect(() => {
@@ -35,7 +38,7 @@ const Teacher = forwardRef<TeacherHandle, { className?: string }>(function Teach
       eng.current = e; setState('ready')
       ;(canvas.current as unknown as { __yiyan?: Engine }).__yiyan = e   // 測試用：讀嘴型
     }).catch(err => { console.error(err); if (alive) setState('error') })
-    return () => { alive = false; eng.current?.destroy(); eng.current = null }
+    return () => { alive = false; eng.current?.destroy(); eng.current = null; audioCtx.current = null }
   }, [])
 
   useImperativeHandle(ref, () => ({
@@ -48,7 +51,9 @@ const Teacher = forwardRef<TeacherHandle, { className?: string }>(function Teach
       if (audio) buf = await e.decode(audio.audio, audio.mime, audio.rate).catch(() => null)
       await e.say(text, buf, onStart)
     },
-    unlock: () => eng.current?.unlock(),
+    unlock: () => { audioCtx.current = eng.current?.unlock() ?? audioCtx.current },
+    pauseAudio: () => { if (audioCtx.current && audioCtx.current.state === 'running') void audioCtx.current.suspend().catch(() => {}) },
+    resumeAudio: () => { if (audioCtx.current && audioCtx.current.state === 'suspended') void audioCtx.current.resume().catch(() => {}) },
     stop: () => eng.current?.stop(),
   }), [state])
 

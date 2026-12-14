@@ -1,0 +1,386 @@
+'use client'
+
+// 共用時間軸板書播放器 Hook：以 requestAnimationFrame 驅動、支援音畫時間錨點對齊、
+// 半途暫停／原處續畫、倍速播放、點擊步驟跳段重算板書（含 clear 局部清場），並相容 Gemini TTS / 瀏覽器語音 / 靜音嘴型模擬。
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { scheduleBeatOps, speakable, type BoardOp, type ScheduledOp, type Script } from '@/lib/board'
+import type { Placed } from '@/components/teacher/Chalkboard'
+import type { TeacherHandle } from '@/components/teacher/Teacher'
+
+export type AudioData = { audio: string; mime: string; rate: number } | null
+export type VoiceMode = 'tts' | 'browser' | 'silent'
+export type PlaybackRate = 0.75 | 1 | 1.25 | 1.5
+
+type BeatCtrl = {
+  runId: number
+  script: Script
+  beatIdx: number
+  elapsedMs: number
+  durationMs: number
+  scheduled: ScheduledOp[]
+  fired: Set<number>
+  speechText: string
+  hasAudioBuffer: boolean
+  lastTs: number
+  rafId: number
+  paused: boolean
+  audioDone: boolean
+  waitingNextTimer: ReturnType<typeof setTimeout> | null
+}
+
+function applyBoardOp(prev: Placed[], op: BoardOp, key: string, ms: number, beatIdx: number): Placed[] {
+  if (op.op === 'clear') {
+    const keep = new Set(op.keep ?? [])
+    return prev.filter(o => {
+      if ('id' in o && o.id && keep.has(o.id)) return true
+      if ((o.op === 'mark' || o.op === 'point') && keep.has(o.target)) return true
+      return false
+    })
+  }
+  return [...prev, { ...op, key, ms, beat: beatIdx }]
+}
+
+function reconstructOpsBefore(script: Script, targetBeat: number, runId: number): Placed[] {
+  let acc: Placed[] = []
+  const limit = Math.min(targetBeat, script.beats.length)
+  for (let b = 0; b < limit; b++) {
+    script.beats[b].board.forEach((op, k) => {
+      acc = applyBoardOp(acc, op, `${runId}-${b}-${k}`, 60, b)
+    })
+  }
+  return acc
+}
+
+function speakBrowser(text: string, rate: number) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text) return
+  try {
+    window.speechSynthesis.cancel()
+    const u = new SpeechSynthesisUtterance(text)
+    u.lang = 'zh-TW'
+    u.rate = rate
+    window.speechSynthesis.speak(u)
+  } catch { /* ignore unsupported speechSynthesis environments */ }
+}
+
+function cancelBrowserSpeech() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+  try { window.speechSynthesis.cancel() } catch { /* ignore */ }
+}
+
+export function useBoardPlayer({
+  script,
+  teacherRef,
+  voiceMode = 'tts',
+  fetchTts,
+}: {
+  script: Script | null
+  teacherRef: React.RefObject<TeacherHandle | null>
+  voiceMode?: VoiceMode
+  fetchTts?: (text: string) => Promise<AudioData>
+}) {
+  const [beat, setBeat] = useState(-1)
+  const [ops, setOps] = useState<Placed[]>([])
+  const [playing, setPlaying] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [ended, setEnded] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [activeTargetId, setActiveTargetId] = useState<string | null>(null)
+  const [rate, setRateState] = useState<PlaybackRate>(1)
+
+  const runRef = useRef(0)
+  const ctrlRef = useRef<BeatCtrl | null>(null)
+  const rateRef = useRef<PlaybackRate>(1)
+  const voiceModeRef = useRef<VoiceMode>(voiceMode)
+  const fetchTtsRef = useRef(fetchTts)
+  const ttsCacheRef = useRef(new Map<string, Promise<AudioData>>())
+
+  rateRef.current = rate
+  voiceModeRef.current = voiceMode
+  fetchTtsRef.current = fetchTts
+
+  const setRate = useCallback((r: PlaybackRate) => {
+    setRateState(r)
+    rateRef.current = r
+  }, [])
+
+  const clearCtrlTimers = (ctrl: BeatCtrl | null) => {
+    if (!ctrl) return
+    if (ctrl.rafId) cancelAnimationFrame(ctrl.rafId)
+    if (ctrl.waitingNextTimer) clearTimeout(ctrl.waitingNextTimer)
+    ctrl.rafId = 0
+    ctrl.waitingNextTimer = null
+  }
+
+  const stop = useCallback(() => {
+    runRef.current++
+    clearCtrlTimers(ctrlRef.current)
+    ctrlRef.current = null
+    cancelBrowserSpeech()
+    teacherRef.current?.stop()
+    setPlaying(false)
+    setPaused(false)
+  }, [teacherRef])
+
+  const reset = useCallback(() => {
+    stop()
+    setBeat(-1)
+    setOps([])
+    setEnded(false)
+    setProgress(0)
+    setActiveTargetId(null)
+    teacherRef.current?.setEmotion('smile')
+  }, [stop, teacherRef])
+
+  useEffect(() => () => {
+    runRef.current++
+    clearCtrlTimers(ctrlRef.current)
+    ctrlRef.current = null
+    cancelBrowserSpeech()
+  }, [])
+
+  const loadAudio = useCallback((text: string): Promise<AudioData> => {
+    const fn = fetchTtsRef.current
+    if (!fn || !text || voiceModeRef.current !== 'tts') return Promise.resolve(null)
+    const t = text.slice(0, 200)
+    if (!ttsCacheRef.current.has(t)) {
+      ttsCacheRef.current.set(t, fn(t).catch(() => null))
+    }
+    return ttsCacheRef.current.get(t)!
+  }, [])
+
+  const runLoop = useCallback((ctrl: BeatCtrl, onBeatComplete: () => void) => {
+    const flushRemaining = () => {
+      const effRate = ctrl.hasAudioBuffer ? 1 : rateRef.current
+      ctrl.scheduled.forEach((item, k) => {
+        if (ctrl.fired.has(k)) return
+        ctrl.fired.add(k)
+        const key = `${ctrl.runId}-${ctrl.beatIdx}-${k}`
+        const drawMs = Math.max(120, Math.round(item.drawMs / effRate))
+        setOps(prev => applyBoardOp(prev, item.op, key, drawMs, ctrl.beatIdx))
+      })
+    }
+
+    const tick = (now: number) => {
+      if (runRef.current !== ctrl.runId || ctrl.paused) return
+      const dt = Math.min(80, Math.max(0, now - ctrl.lastTs))
+      ctrl.lastTs = now
+      const effRate = ctrl.hasAudioBuffer ? 1 : rateRef.current
+      ctrl.elapsedMs += dt * effRate
+      setProgress(Math.min(1, ctrl.elapsedMs / Math.max(1, ctrl.durationMs)))
+
+      ctrl.scheduled.forEach((item, k) => {
+        if (ctrl.fired.has(k) || ctrl.elapsedMs < item.atMs) return
+        ctrl.fired.add(k)
+        const key = `${ctrl.runId}-${ctrl.beatIdx}-${k}`
+        const drawMs = Math.max(120, Math.round(item.drawMs / effRate))
+        setOps(prev => applyBoardOp(prev, item.op, key, drawMs, ctrl.beatIdx))
+        if (item.op.op === 'point' || item.op.op === 'mark') {
+          setActiveTargetId(item.op.target)
+        } else if ('id' in item.op && item.op.id) {
+          setActiveTargetId(item.op.id)
+        } else if (item.op.op === 'clear') {
+          setActiveTargetId(null)
+        } else {
+          setActiveTargetId(key)
+        }
+      })
+
+      if (ctrl.elapsedMs >= ctrl.durationMs) {
+        flushRemaining()
+        setProgress(1)
+        if (!ctrl.hasAudioBuffer || ctrl.audioDone) {
+          ctrl.rafId = 0
+          onBeatComplete()
+          return
+        }
+      }
+      ctrl.rafId = requestAnimationFrame(tick)
+    }
+
+    ctrl.lastTs = performance.now()
+    ctrl.rafId = requestAnimationFrame(tick)
+  }, [])
+
+  const startBeat = useCallback(async (runId: number, s: Script, idx: number) => {
+    if (runRef.current !== runId) return
+    if (idx >= s.beats.length) {
+      ctrlRef.current = null
+      setPlaying(false)
+      setPaused(false)
+      setEnded(true)
+      setProgress(1)
+      setActiveTargetId(null)
+      teacherRef.current?.setEmotion('smile')
+      return
+    }
+
+    const b = s.beats[idx]
+    setBeat(idx)
+    setProgress(0)
+    teacherRef.current?.setEmotion(b.emo)
+
+    const speechText = speakable(b.say)
+    const audio = await loadAudio(speechText)
+    if (runRef.current !== runId) return
+    if (s.beats[idx + 1]) void loadAudio(speakable(s.beats[idx + 1].say))
+
+    const estMs = Math.max(1800, Array.from(speechText).length * 210)
+    const ctrl: BeatCtrl = {
+      runId,
+      script: s,
+      beatIdx: idx,
+      elapsedMs: 0,
+      durationMs: estMs,
+      scheduled: scheduleBeatOps(b, estMs),
+      fired: new Set(),
+      speechText,
+      hasAudioBuffer: Boolean(audio),
+      lastTs: performance.now(),
+      rafId: 0,
+      paused: false,
+      audioDone: !audio,
+      waitingNextTimer: null,
+    }
+    ctrlRef.current = ctrl
+
+    const advance = () => {
+      if (runRef.current !== runId || ctrl.paused) return
+      ctrl.waitingNextTimer = setTimeout(() => {
+        ctrl.waitingNextTimer = null
+        if (runRef.current === runId && !ctrl.paused) void startBeat(runId, s, idx + 1)
+      }, 220)
+    }
+
+    if (audio && teacherRef.current) {
+      const sayPromise = teacherRef.current.say(speechText, audio, sec => {
+        if (runRef.current !== runId) return
+        ctrl.durationMs = Math.max(800, sec * 1000)
+        ctrl.scheduled = scheduleBeatOps(b, ctrl.durationMs)
+        if (ctrl.paused) {
+          teacherRef.current?.pauseAudio()
+          return
+        }
+        runLoop(ctrl, advance)
+      })
+      void sayPromise.then(() => {
+        ctrl.audioDone = true
+        if (runRef.current === runId && !ctrl.paused && !ctrl.rafId && !ctrl.waitingNextTimer) {
+          ctrl.scheduled.forEach((item, k) => {
+            if (ctrl.fired.has(k)) return
+            ctrl.fired.add(k)
+            setOps(prev => applyBoardOp(prev, item.op, `${runId}-${idx}-${k}`, 220, idx))
+          })
+          advance()
+        }
+      })
+      return
+    }
+
+    // 瀏覽器語音或靜音嘴型模擬
+    if (voiceModeRef.current === 'browser') speakBrowser(speechText, rateRef.current)
+    void teacherRef.current?.say(speechText, null)
+    runLoop(ctrl, advance)
+  }, [loadAudio, runLoop, teacherRef])
+
+  const play = useCallback(async (fromBeat = 0, customScript?: Script) => {
+    const targetScript = customScript ?? script
+    if (!targetScript || !targetScript.beats.length) return
+    const id = ++runRef.current
+    clearCtrlTimers(ctrlRef.current)
+    ctrlRef.current = null
+    cancelBrowserSpeech()
+    teacherRef.current?.stop()
+    teacherRef.current?.unlock()
+
+    setPlaying(true)
+    setPaused(false)
+    setEnded(false)
+    setActiveTargetId(null)
+
+    const startIdx = Math.max(0, Math.min(fromBeat, targetScript.beats.length - 1))
+    setOps(startIdx === 0 ? [] : reconstructOpsBefore(targetScript, startIdx, id))
+    await startBeat(id, targetScript, startIdx)
+  }, [script, startBeat, teacherRef])
+
+  const pause = useCallback(() => {
+    const ctrl = ctrlRef.current
+    if (!ctrl || ctrl.paused) return
+    ctrl.paused = true
+    if (ctrl.waitingNextTimer) {
+      clearTimeout(ctrl.waitingNextTimer)
+      ctrl.waitingNextTimer = null
+      ctrl.elapsedMs = ctrl.durationMs
+    }
+    if (ctrl.rafId) {
+      cancelAnimationFrame(ctrl.rafId)
+      ctrl.rafId = 0
+    }
+    if (ctrl.hasAudioBuffer) {
+      teacherRef.current?.pauseAudio()
+    } else {
+      cancelBrowserSpeech()
+      teacherRef.current?.stop()
+    }
+    setPlaying(false)
+    setPaused(true)
+  }, [teacherRef])
+
+  const resume = useCallback(() => {
+    const ctrl = ctrlRef.current
+    if (!ctrl || !ctrl.paused || runRef.current !== ctrl.runId) {
+      if (script) void play(beat >= 0 ? beat : 0)
+      return
+    }
+    ctrl.paused = false
+    setPlaying(true)
+    setPaused(false)
+
+    const advance = () => {
+      if (runRef.current !== ctrl.runId || ctrl.paused) return
+      ctrl.waitingNextTimer = setTimeout(() => {
+        ctrl.waitingNextTimer = null
+        if (runRef.current === ctrl.runId && !ctrl.paused) void startBeat(ctrl.runId, ctrl.script, ctrl.beatIdx + 1)
+      }, 220)
+    }
+
+    if (ctrl.elapsedMs >= ctrl.durationMs && (!ctrl.hasAudioBuffer || ctrl.audioDone)) {
+      void startBeat(ctrl.runId, ctrl.script, ctrl.beatIdx + 1)
+      return
+    }
+
+    if (ctrl.hasAudioBuffer) {
+      teacherRef.current?.resumeAudio()
+    } else {
+      const chars = Array.from(ctrl.speechText)
+      const frac = Math.min(0.95, Math.max(0, ctrl.elapsedMs / Math.max(1, ctrl.durationMs)))
+      const rem = chars.slice(Math.floor(frac * chars.length)).join('')
+      if (rem) {
+        if (voiceModeRef.current === 'browser') speakBrowser(rem, rateRef.current)
+        void teacherRef.current?.say(rem, null)
+      }
+    }
+    runLoop(ctrl, advance)
+  }, [beat, play, runLoop, script, startBeat, teacherRef])
+
+  const jumpToBeat = useCallback((idx: number) => {
+    void play(idx)
+  }, [play])
+
+  return {
+    beat,
+    ops,
+    playing,
+    paused,
+    ended,
+    progress,
+    activeTargetId,
+    rate,
+    setRate,
+    play,
+    pause,
+    resume,
+    stop,
+    jumpToBeat,
+    reset,
+  }
+}

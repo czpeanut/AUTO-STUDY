@@ -1,0 +1,274 @@
+// /board-lab 動態板書實測專頁的跨科預設腳本（免 API Key 即時實測所有向量動畫與標註能力）
+import { cleanScript, type Script } from '@/lib/board'
+
+export type BoardPreset = {
+  id: string
+  subject: string
+  label: string
+  summary: string
+  raw: Record<string, unknown>
+}
+
+export const BOARD_PRESETS: BoardPreset[] = [
+  {
+    id: 'physics-projectile',
+    subject: '理化',
+    label: '平拋運動與受力拆解',
+    summary: '多幕清場 (clear) ＋ 拋物線虛線揭示 ＋ 向量箭頭打叉 (cross-out)',
+    raw: {
+      title: '平拋運動與受力',
+      beats: [
+        {
+          say: '[[@t1]] 我們來看看為什麼踢出去的球會走弧線。[[@v1]] 桌邊有兩顆球：A 直接自由落下，B 水平往右拋出去。',
+          emo: 'explain',
+          board: [
+            { op: 'title', id: 't1', text: '平拋運動：A 自由落體 vs B 水平拋出' },
+            {
+              op: 'vector',
+              id: 'v1',
+              zone: 'left',
+              groundY: 84,
+              bodies: [
+                { id: 'ballA', x: 24, y: 24, shape: 'ball', label: 'A', color: 'sky' },
+                { id: 'ballB', x: 42, y: 24, shape: 'ball', label: 'B', color: 'red' },
+              ],
+              arrows: [
+                { id: 'v0', body: 'ballB', dx: 18, dy: 0, label: '水平初速', color: 'yellow' },
+              ],
+              trajectories: [
+                { id: 'arcA', points: [[24, 24], [24, 84]], label: '垂直落下', color: 'sky', dashed: true },
+                { id: 'arcB', points: [[42, 24], [64, 42], [82, 84]], label: '拋物線', color: 'yellow', dashed: true },
+              ],
+            },
+            { op: 'line', id: 'l1', text: 'A：無初速，鉛直自由落下', color: 'sky' },
+            { op: 'line', id: 'l2', text: 'B：有水平初速，同時受重力下墜', color: 'yellow' },
+          ],
+        },
+        {
+          say: '[[@p_b]] 猜猜看誰先落地？其實 [[@l3]] 它們在同一高度出發，會同時著地喔！',
+          emo: 'surprised',
+          board: [
+            { op: 'point', target: 'arcB' },
+            { op: 'line', id: 'l3', text: '同高度出發 $\\rightarrow$ 同時落地！', color: 'emerald' },
+            { op: 'mark', id: 'p_b', target: 'l3', style: 'highlight', color: 'emerald' },
+          ],
+        },
+        {
+          say: '為什麼呢？[[@v2]] 把球飛到半空中的樣子放大看。[[@fg]] 離手之後只受向下的重力，[[@ff]] 水平方向已經沒有任何推力了！',
+          emo: 'think',
+          board: [
+            { op: 'clear', keep: ['t1'] },
+            {
+              op: 'vector',
+              id: 'v2',
+              zone: 'left',
+              groundY: 86,
+              bodies: [
+                { id: 'midB', x: 46, y: 40, shape: 'ball', label: 'B(空中)', color: 'red' },
+              ],
+              trajectories: [
+                { id: 'arcIn', points: [[16, 22], [32, 28], [46, 40]], color: 'yellow', dashed: true },
+              ],
+              arrows: [
+                { id: 'fg', body: 'midB', dx: 0, dy: 28, label: '重力 mg', color: 'sky' },
+                { id: 'ff', body: 'midB', dx: 24, dy: 0, label: '向前推力？', color: 'red', dashed: true },
+              ],
+            },
+            { op: 'mark', target: 'ff', style: 'cross-out', color: 'red' },
+            { op: 'line', id: 'l4', text: '鉛直方向：只受重力（加速度相同）', color: 'sky' },
+            { op: 'line', id: 'l5', text: '水平方向：不受力，維持等速前進', color: 'yellow' },
+          ],
+        },
+        {
+          say: '[[@ans]] 所以水平速度越快只會飛得越遠，[[@tip1]] 落地時間完全由高度決定！',
+          emo: 'happy',
+          board: [
+            { op: 'mark', target: 'l4', style: 'underline', color: 'sky' },
+            { op: 'answer', id: 'ans', text: '同高同時落地；水平越快飛越遠' },
+            { op: 'tip', id: 'tip1', text: '平拋＝水平等速 ＋ 鉛直自由落體' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'math-parabola',
+    subject: '數學',
+    label: '二次函數與直線交點',
+    summary: '精算函數曲線 (plot) ＋ 交點座標軸投影 ＋ 左圖右式分區聯立',
+    raw: {
+      title: '拋物線與直線交點',
+      beats: [
+        {
+          say: '[[@p1]] 我們來找拋物線 [[@f1]] $y = x^2$ 跟直線 [[@f2]] $y = 2x + 3$ 的交點。先看左邊畫出來的兩條線。',
+          emo: 'explain',
+          board: [
+            { op: 'title', id: 't1', text: '求 $y=x^2$ 與 $y=2x+3$ 交點' },
+            {
+              op: 'plot',
+              id: 'p1',
+              zone: 'left',
+              xDomain: [-3, 4.5],
+              yDomain: [-2, 11],
+              showGrid: true,
+              funcs: [
+                { id: 'f1', expr: 'x^2', label: 'y=x²', color: 'sky' },
+                { id: 'f2', expr: '2x+3', label: 'y=2x+3', color: 'yellow' },
+              ],
+              marks: [
+                { id: 'ptA', x: -1, y: 1, label: 'A(-1,1)', color: 'red', projectAxes: true },
+                { id: 'ptB', x: 3, y: 9, label: 'B(3,9)', color: 'emerald', projectAxes: true },
+              ],
+            },
+            { op: 'line', id: 's1', text: '令兩式 $y$ 相等，解聯立：', color: 'white' },
+          ],
+        },
+        {
+          say: '[[@s2]] 把兩條式子連起來寫成 $x^2 = 2x + 3$，[[@s3]] 全部移到左邊整理成等於零。',
+          emo: 'explain',
+          board: [
+            { op: 'line', id: 's2', text: '$x^2 = 2x + 3$', color: 'sky' },
+            { op: 'line', id: 's3', text: '$x^2 - 2x - 3 = 0$', color: 'yellow' },
+            { op: 'mark', target: 's3', style: 'underline', color: 'yellow' },
+          ],
+        },
+        {
+          say: '[[@cr1]] 接著用十字交乘分解，$x^2$ 拆成 $x$ 和 $x$，$-3$ 拆成 $-3$ 和 $+1$，交叉剛好湊出 $-2x$。',
+          emo: 'think',
+          board: [
+            { op: 'cross', id: 'cr1', left: ['x', 'x'], right: ['-3', '+1'], check: 'x - 3x = -2x', result: '(x-3)(x+1)=0' },
+          ],
+        },
+        {
+          say: '算出 $x = -1$ 或 $3$！你看左圖的 [[@ptA]] A 點和 [[@ptB]] B 點，[[@ans]] 交點座標就對上了！',
+          emo: 'happy',
+          board: [
+            { op: 'point', target: 'ptA' },
+            { op: 'point', target: 'ptB' },
+            { op: 'answer', id: 'ans', text: '交點為 $(-1, 1)$ 與 $(3, 9)$' },
+            { op: 'tip', text: '圖形交點就是兩式聯立的實數解' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'math-algebra',
+    subject: '數學',
+    label: '移項消去與十字交乘',
+    summary: '同類項消去 (cross-out) ＋ 變號圈選警示 (circle) ＋ 十字交乘',
+    raw: {
+      title: '一元二次方程式解法',
+      beats: [
+        {
+          say: '[[@e1]] 這題兩邊都有二次項和常數，不要急著展開或亂猜。[[@e2]] 先把右邊整組移到左邊，記得全部都要變號。',
+          emo: 'explain',
+          board: [
+            { op: 'title', id: 't1', text: '解 $2x^2+3x-5 = x^2+4x+1$' },
+            { op: 'line', id: 'e1', text: '$2x^2 + 3x - 5 = x^2 + 4x + 1$', color: 'white' },
+            { op: 'line', id: 'e2', text: '$2x^2 - x^2 + 3x - 4x - 5 - 1 = 0$', color: 'sky' },
+          ],
+        },
+        {
+          say: '[[@w1]] 小心很多人常把 $+1$ 直接抄過來忘了變號！[[@e3]] 正確合起來應該是 $x^2 - x - 6 = 0$。',
+          emo: 'surprised',
+          board: [
+            { op: 'note', id: 'w1', text: '常見錯誤：常數寫成 $-5 + 1 = -4$' },
+            { op: 'mark', target: 'w1', style: 'cross-out', color: 'red' },
+            { op: 'line', id: 'e3', text: '$x^2 - x - 6 = 0$', color: 'yellow' },
+            { op: 'mark', target: 'e3', style: 'circle', color: 'yellow' },
+          ],
+        },
+        {
+          say: '[[@cr1]] 現在標準式出來了，畫十字交乘：$-6$ 拆成 $-3$ 配 $+2$，交叉相乘正好等於 $-x$。',
+          emo: 'explain',
+          board: [
+            { op: 'cross', id: 'cr1', left: ['x', 'x'], right: ['-3', '+2'], check: '2x - 3x = -x', result: '(x-3)(x+2)=0' },
+          ],
+        },
+        {
+          say: '[[@ans]] 所以兩根是 $x = 3$ 或 $x = -2$，記得可以代回原式驗算一次。',
+          emo: 'happy',
+          board: [
+            { op: 'answer', id: 'ans', text: '$x = 3$ 或 $x = -2$' },
+            { op: 'tip', text: '移項必變號，歸零後再因式分解' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'math-geometry',
+    subject: '數學',
+    label: '直角三角形外心與輔助線',
+    summary: '幾何圖形逐筆描繪 (figure) ＋ 虛線輔助線揭示 ＋ 外接圓半徑推導',
+    raw: {
+      title: '直角三角形的外心位置',
+      beats: [
+        {
+          say: '[[@g1]] 我們看這個兩股長 $6$ 跟 $8$ 的直角三角形 $ABC$。[[@s1]] 先用畢氏定理算出斜邊 $AC$ 的長度。',
+          emo: 'explain',
+          board: [
+            { op: 'title', id: 't1', text: '直角 $\\triangle ABC$ 的外心與半徑' },
+            {
+              op: 'visual',
+              id: 'g1',
+              zone: 'left',
+              visual: {
+                type: 'figure',
+                figure: {
+                  points: [
+                    { name: 'A', x: 0, y: 6, showCoord: true },
+                    { name: 'B', x: 0, y: 0, showCoord: true },
+                    { name: 'C', x: 8, y: 0, showCoord: true },
+                    { name: 'O', x: 4, y: 3, label: 'O(4,3)' },
+                  ],
+                  polygons: [{ vertices: ['A', 'B', 'C'] }],
+                  circles: [{ center: 'O', through: 'A' }],
+                  segments: [
+                    { from: 'O', to: 'A', dashed: true },
+                    { from: 'O', to: 'B', dashed: true },
+                    { from: 'O', to: 'C', dashed: true },
+                  ],
+                  rightAngles: [{ at: 'B', from: 'A', to: 'C' }],
+                  segLabels: [
+                    { on: 'A-B', text: '6' },
+                    { on: 'B-C', text: '8' },
+                    { on: 'A-C', text: '10' },
+                  ],
+                  showAxes: true,
+                },
+              },
+            },
+            { op: 'line', id: 's1', text: '斜邊 $\\overline{AC} = \\sqrt{6^2 + 8^2} = 10$', color: 'sky' },
+          ],
+        },
+        {
+          say: '[[@s2]] 因為圓周角 $90^\\circ$ 所對的弦一定就是直徑，[[@m_s2]] 所以外接圓的圓心 $O$ 剛好落在斜邊 $AC$ 的正中央！',
+          emo: 'explain',
+          board: [
+            { op: 'line', id: 's2', text: '$\\angle B = 90^\\circ \\Rightarrow$ 斜邊 $\\overline{AC}$ 為外接圓直徑', color: 'yellow' },
+            { op: 'mark', id: 'm_s2', target: 's2', style: 'highlight', color: 'yellow' },
+          ],
+        },
+        {
+          say: '[[@s3]] 看看左邊三條虛線半徑 $OA、OB、OC$，通通等於斜邊的一半。[[@ans]] 外心在 $(4, 3)$，外接圓半徑是 $5$！',
+          emo: 'happy',
+          board: [
+            { op: 'line', id: 's3', text: '中點 $O = (\\frac{0+8}{2}, \\frac{6+0}{2}) = (4, 3)$', color: 'white' },
+            { op: 'line', id: 's4', text: '外接圓半徑 $R = \\overline{OA} = \\overline{OB} = \\overline{OC} = 5$', color: 'emerald' },
+            { op: 'answer', id: 'ans', text: '外心 $O(4, 3)$，半徑 $R = 5$' },
+            { op: 'tip', text: '直角三角形：外心＝斜邊中點，R＝斜邊/2' },
+          ],
+        },
+      ],
+    },
+  },
+]
+
+export function getPresetScripts(): (BoardPreset & { script: Script })[] {
+  return BOARD_PRESETS.map(p => ({
+    ...p,
+    script: cleanScript(p.raw, 'standard')!,
+  }))
+}

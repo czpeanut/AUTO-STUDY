@@ -1,45 +1,382 @@
 'use client'
 
-// 黑板：Teacher-manage 的三色粉筆（白＝一般、黃＝重點、紅框＝答案），寫上去時由左到右「描出來」
+// 俐落向量動態板書：零手繪抖動、高對比數位粉筆配色、左右智慧分區（左圖右式）、
+// 頂層 SVG 標註（螢光、底線、圈選、交叉劃除）與 HUD 光筆游標，支援暫停影格凍結與點擊步驟跳段。
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MathText from '@/components/Tex'
-import ConceptCard from '@/components/ConceptCard'
-import type { BoardOp } from '@/lib/board'
+import AnimatedVisual, { AnimatedPlot, AnimatedVector, BOARD_COLORS } from '@/components/teacher/AnimatedVisual'
+import type { BoardColor, BoardOp } from '@/lib/board'
 
-export type Placed = BoardOp & { key: string; ms: number }   // ms＝寫這一筆要多久
+export type Placed = BoardOp & { key: string; ms: number; beat?: number }
 
-export default function Chalkboard({ ops, title }: { ops: Placed[]; title?: string }) {
-  const tips = ops.filter(o => o.op === 'tip')
-  const main = ops.filter(o => o.op !== 'tip')
+type Box = { x: number; y: number; w: number; h: number }
+
+const LINE_TONE: Record<BoardColor, string> = {
+  white: 'text-[#f1f5f9]',
+  yellow: 'text-[#fcd34d]',
+  sky: 'text-[#38bdf8]',
+  emerald: 'text-[#34d399]',
+  red: 'text-[#fb7185]',
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100
+
+export default function Chalkboard({
+  ops,
+  title,
+  paused = false,
+  activeBeat,
+  activeTargetId,
+  onSelectBeat,
+  boardRef,
+}: {
+  ops: Placed[]
+  title?: string
+  paused?: boolean
+  activeBeat?: number
+  activeTargetId?: string | null
+  onSelectBeat?: (beat: number, opId?: string, text?: string) => void
+  boardRef?: React.RefObject<HTMLDivElement | null>
+}) {
+  const innerRef = useRef<HTMLDivElement>(null)
+  const [rects, setRects] = useState<Record<string, Box>>({})
+  const [stageW, setStageW] = useState(0)
+
+  const tips = useMemo(() => ops.filter((o): o is Extract<Placed, { op: 'tip' }> => o.op === 'tip'), [ops])
+  const marks = useMemo(() => ops.filter((o): o is Extract<Placed, { op: 'mark' }> => o.op === 'mark'), [ops])
+  const content = useMemo(
+    () => ops.filter(o => o.op !== 'tip' && o.op !== 'mark' && o.op !== 'point' && o.op !== 'clear'),
+    [ops],
+  )
+  const titleOps = useMemo(() => content.filter((o): o is Extract<Placed, { op: 'title' }> => o.op === 'title'), [content])
+  const bodyOps = useMemo(() => content.filter(o => o.op !== 'title'), [content])
+
+  const isLeft = (o: Placed) => (('zone' in o && o.zone) ? o.zone === 'left' : o.op === 'plot' || o.op === 'vector' || o.op === 'visual')
+  const leftOps = useMemo(() => bodyOps.filter(isLeft), [bodyOps])
+  const mainOps = useMemo(() => bodyOps.filter(o => !isLeft(o)), [bodyOps])
+  const split = leftOps.length > 0 && mainOps.length > 0
+
+  const measure = useCallback(() => {
+    const root = innerRef.current
+    if (!root) return
+    setStageW(root.clientWidth)
+    const rb = root.getBoundingClientRect()
+    const next: Record<string, Box> = {}
+    root.querySelectorAll<HTMLElement | SVGGElement>('[data-op-id]').forEach(el => {
+      const id = el.getAttribute('data-op-id')
+      if (!id) return
+      const b = el.getBoundingClientRect()
+      if (b.width <= 0 && b.height <= 0) return
+      next[id] = {
+        x: r2(b.left - rb.left),
+        y: r2(b.top - rb.top),
+        w: r2(b.width),
+        h: r2(b.height),
+      }
+    })
+    setRects(prev => {
+      const pKeys = Object.keys(prev), nKeys = Object.keys(next)
+      if (pKeys.length === nKeys.length && nKeys.every(k => {
+        const a = prev[k], b = next[k]
+        return a && Math.abs(a.x - b.x) < 0.8 && Math.abs(a.y - b.y) < 0.8 && Math.abs(a.w - b.w) < 0.8 && Math.abs(a.h - b.h) < 0.8
+      })) return prev
+      return next
+    })
+  }, [])
+
+  useEffect(() => {
+    let raf1 = 0, raf2 = 0, timer: ReturnType<typeof setTimeout> | null = null
+    raf1 = requestAnimationFrame(() => {
+      measure()
+      raf2 = requestAnimationFrame(measure)
+    })
+    timer = setTimeout(measure, 180)
+    const root = innerRef.current
+    const ro = root ? new ResizeObserver(() => measure()) : null
+    if (root && ro) ro.observe(root)
+    return () => {
+      cancelAnimationFrame(raf1)
+      cancelAnimationFrame(raf2)
+      if (timer) clearTimeout(timer)
+      ro?.disconnect()
+    }
+  }, [ops, split, measure])
+
+  const pointerPos = useMemo(() => {
+    const pick = () => {
+      if (activeTargetId && rects[activeTargetId]) return rects[activeTargetId]
+      const last = [...ops].reverse().find(o => {
+        if (o.op === 'point' || o.op === 'mark') return Boolean(rects[o.target])
+        if (o.op === 'clear' || o.op === 'tip') return false
+        const id = ('id' in o && o.id) || o.key
+        return Boolean(rects[id])
+      })
+      if (!last) return null
+      const id = last.op === 'point' || last.op === 'mark' ? last.target : (('id' in last && last.id) || last.key)
+      return rects[id] ?? null
+    }
+    const box = pick()
+    if (!box) return null
+    const rawX = box.x + box.w + 6
+    const x = stageW > 24 ? Math.min(stageW - 16, rawX) : rawX
+    const y = Math.max(4, box.y + box.h * 0.5 - 6)
+    return { x: r2(x), y: r2(y) }
+  }, [activeTargetId, ops, rects, stageW])
+
+  const renderOp = (o: Placed) => {
+    const style = { ['--ms' as string]: `${o.ms}ms` } as React.CSSProperties
+    const opId = ('id' in o && o.id) || o.key
+    const isCurrentBeat = activeBeat != null && o.beat === activeBeat
+    const interactive = onSelectBeat && o.beat != null
+    const clickProps = interactive
+      ? {
+          onClick: () => onSelectBeat(o.beat!, 'id' in o ? o.id : undefined, 'text' in o ? o.text : undefined),
+          title: '點擊跳至此段講解',
+        }
+      : {}
+    const hoverCls = interactive ? 'cursor-pointer transition hover:bg-white/[0.04]' : ''
+    const activeCls = isCurrentBeat ? 'ring-1 ring-sky-400/35 bg-sky-500/[0.06]' : ''
+
+    if (o.op === 'title') {
+      return (
+        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit border-b-2 border-[#38bdf8]/70 pb-1 text-xl font-bold text-[#f8fafc] ${hoverCls}`}>
+          # <MathText>{o.text}</MathText>
+        </div>
+      )
+    }
+    if (o.op === 'line') {
+      return (
+        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit px-1 py-0.5 text-lg leading-relaxed ${LINE_TONE[o.color] ?? LINE_TONE.white} ${hoverCls} ${activeCls}`}>
+          <MathText>{o.text}</MathText>
+        </div>
+      )
+    }
+    if (o.op === 'note') {
+      return (
+        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit px-1 text-sm text-[#cbd5e1] ${hoverCls} ${activeCls}`}>
+          <MathText>{o.text}</MathText>
+        </div>
+      )
+    }
+    if (o.op === 'answer') {
+      return (
+        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit border-2 border-[#fb7185] bg-[#fb7185]/10 px-3 py-1 text-lg font-bold text-[#fecdd3] ${hoverCls}`}>
+          <MathText>{o.text}</MathText>
+        </div>
+      )
+    }
+    if (o.op === 'cross') {
+      return (
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-fit p-1 ${hoverCls} ${activeCls}`}>
+          <Cross op={o} ms={o.ms} />
+        </div>
+      )
+    }
+    if (o.op === 'visual') {
+      return (
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full overflow-x-auto border border-sky-400/20 bg-[#0d1f1c]/70 p-3 ${hoverCls} ${activeCls}`}>
+          <AnimatedVisual visual={o.visual} ms={o.ms} />
+        </div>
+      )
+    }
+    if (o.op === 'plot') {
+      return (
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full overflow-x-auto border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5 ${hoverCls} ${activeCls}`}>
+          <AnimatedPlot op={o} ms={o.ms} />
+        </div>
+      )
+    }
+    if (o.op === 'vector') {
+      return (
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full overflow-x-auto border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5 ${hoverCls} ${activeCls}`}>
+          <AnimatedVector op={o} ms={o.ms} />
+        </div>
+      )
+    }
+    return null
+  }
+
   return (
-    <div className="chalkboard relative flex h-full min-h-[320px] flex-col overflow-hidden border-2 border-sky-600/40 p-5 text-[#f2f2ea]">
+    <div
+      ref={boardRef}
+      className={`chalkboard relative flex h-full min-h-[340px] flex-col overflow-hidden border-2 border-sky-600/40 p-5 text-[#f1f5f9] ${paused ? 'board-paused' : ''}`}
+    >
       <style>{`
-        .chalkboard { background: radial-gradient(120% 90% at 30% 20%, #23413a, #17302b 60%, #10231f); box-shadow: inset 0 0 40px rgba(0,0,0,.45) }
+        .chalkboard { background: radial-gradient(120% 90% at 30% 20%, #1d3933, #142a26 60%, #0e201d); box-shadow: inset 0 0 36px rgba(0,0,0,.45) }
         .chalkboard::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .07;
           background-image: linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px); background-size: 28px 28px }
-        .chalk { animation: chalk-in var(--ms) steps(24, end) both; text-shadow: 0 0 1px rgba(255,255,255,.35) }
-        @keyframes chalk-in { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
-        .chalk-fade { animation: chalk-fade var(--ms) ease-out both }
-        @keyframes chalk-fade { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+        .chalk { animation: chalk-in var(--ms, 500ms) cubic-bezier(0.22, 1, 0.36, 1) both }
+        @keyframes chalk-in { from { clip-path: inset(0 100% 0 0); opacity: .35 } to { clip-path: inset(0 0 0 0); opacity: 1 } }
+        .board-stroke { stroke-dasharray: 1; stroke-dashoffset: 1; animation: board-draw var(--dur, 450ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both }
+        @keyframes board-draw { to { stroke-dashoffset: 0 } }
+        .board-fade { animation: board-fade var(--dur, 240ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both }
+        @keyframes board-fade { from { opacity: 0; transform: translateY(3px) } to { opacity: 1; transform: none } }
+        .board-pop { transform-box: fill-box; animation: board-pop var(--dur, 220ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both }
+        @keyframes board-pop { from { opacity: 0; transform: scale(0.35) } to { opacity: 1; transform: scale(1) } }
+        .board-wipe { animation: board-wipe var(--dur, 380ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both }
+        @keyframes board-wipe { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
+        .board-bar { transform-box: fill-box; animation: board-bar var(--dur, 320ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both }
+        @keyframes board-bar { from { transform: scaleY(0) } to { transform: scaleY(1) } }
         .chalkboard .katex { color: inherit }
-        .chalk-line { stroke-dasharray: 140; stroke-dashoffset: 140; animation: chalk-line var(--ms) ease-out forwards }
-        @keyframes chalk-line { to { stroke-dashoffset: 0 } }
-        @media (prefers-reduced-motion: reduce) { .chalk, .chalk-fade, .chalk-line { animation: none; stroke-dashoffset: 0 } }
+        .board-paused .chalk, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar {
+          animation-play-state: paused !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .chalk, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar {
+            animation: none !important; stroke-dashoffset: 0 !important; clip-path: none !important; opacity: 1 !important; transform: none !important;
+          }
+        }
       `}</style>
-      {title && !main.some(o => o.op === 'title') && <div className="mb-2 font-hud text-xs font-bold tracking-widest text-sky-200/70">{title}</div>}
-      <div className="relative flex-1 space-y-2 overflow-y-auto pr-1">
-        {main.map(o => {
-          const style = { ['--ms' as string]: `${o.ms}ms` } as React.CSSProperties
-          if (o.op === 'title') return <div key={o.key} style={style} className="chalk w-fit border-b-2 border-[#f2f2ea]/70 pb-1 text-xl font-bold"># {o.text}</div>
-          if (o.op === 'line') return <div key={o.key} style={style} className={`chalk w-fit text-lg leading-relaxed ${o.color === 'yellow' ? 'text-[#f7d774]' : ''}`}><MathText>{o.text}</MathText></div>
-          if (o.op === 'note') return <div key={o.key} style={style} className="chalk w-fit text-sm text-[#cfd8d3]"><MathText>{o.text}</MathText></div>
-          if (o.op === 'answer') return <div key={o.key} style={style} className="chalk w-fit border-[3px] border-[#ff7b7b] px-3 py-1 text-lg font-bold text-[#ffb3b3]"><MathText>{o.text}</MathText></div>
-          if (o.op === 'cross') return <Cross key={o.key} op={o} ms={o.ms} />
-          if (o.op === 'visual') return <div key={o.key} style={style} className="chalk-fade max-w-full overflow-x-auto bg-[#fafafa] p-1 text-slate-900"><ConceptCard card={{ title: '圖解', points: [], visual: o.visual }} /></div>
-          return null
-        })}
+
+      {title && titleOps.length === 0 && (
+        <div className="mb-2.5 flex items-center justify-between border-b border-sky-400/20 pb-1.5">
+          <span className="font-hud text-xs font-bold tracking-widest text-sky-200/80">{title}</span>
+          {paused && <span className="bg-amber-500/20 px-2 py-0.5 font-hud text-[10px] font-bold tracking-widest text-amber-300">PAUSED</span>}
+        </div>
+      )}
+
+      <div className="scrollbar-hud relative flex-1 overflow-y-auto pr-1">
+        <div ref={innerRef} className="relative min-h-full">
+          {titleOps.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-1">{titleOps.map(renderOp)}</div>
+              {paused && <span className="bg-amber-500/20 px-2 py-0.5 font-hud text-[10px] font-bold tracking-widest text-amber-300">PAUSED</span>}
+            </div>
+          )}
+
+          {split ? (
+            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(250px,46%)_1fr]">
+              <div className="space-y-3">{leftOps.map(renderOp)}</div>
+              <div className="space-y-2.5">{mainOps.map(renderOp)}</div>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {leftOps.map(renderOp)}
+              {mainOps.map(renderOp)}
+            </div>
+          )}
+
+          {/* 頂層 SVG 標註層（螢光、底線、圈選、交叉劃除） */}
+          <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+            {marks.map(m => {
+              const box = rects[m.target]
+              if (!box || box.w < 1 || box.h < 1) return null
+              const defaultColor: BoardColor = m.style === 'cross-out' || m.style === 'circle' ? 'red' : 'yellow'
+              const color = BOARD_COLORS[m.color ?? defaultColor]
+              const dur = Math.max(280, m.ms)
+
+              if (m.style === 'highlight') {
+                return (
+                  <g key={m.key}>
+                    <rect
+                      x={box.x - 5}
+                      y={box.y - 2}
+                      width={box.w + 10}
+                      height={box.h + 4}
+                      fill={color}
+                      fillOpacity={0.18}
+                      className="board-wipe"
+                      style={{ ['--dur' as string]: `${dur}ms` }}
+                    />
+                    <line
+                      x1={box.x - 5}
+                      y1={box.y - 2}
+                      x2={box.x - 5}
+                      y2={box.y + box.h + 2}
+                      stroke={color}
+                      strokeWidth={2.5}
+                      className="board-fade"
+                      style={{ ['--dur' as string]: '180ms' }}
+                    />
+                  </g>
+                )
+              }
+
+              if (m.style === 'underline') {
+                return (
+                  <path
+                    key={m.key}
+                    d={`M${r2(box.x - 2)},${r2(box.y + box.h + 3)} L${r2(box.x + box.w + 2)},${r2(box.y + box.h + 3)}`}
+                    pathLength={1}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                    className="board-stroke"
+                    style={{ ['--dur' as string]: `${dur}ms` }}
+                  />
+                )
+              }
+
+              if (m.style === 'circle') {
+                const cx = box.x + box.w / 2, cy = box.y + box.h / 2
+                const rx = box.w / 2 + 8, ry = box.h / 2 + 5
+                const d = `M${r2(cx - rx)},${r2(cy)} A${r2(rx)},${r2(ry)} 0 1,0 ${r2(cx + rx)},${r2(cy)} A${r2(rx)},${r2(ry)} 0 1,0 ${r2(cx - rx)},${r2(cy)}`
+                return (
+                  <path
+                    key={m.key}
+                    d={d}
+                    pathLength={1}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    className="board-stroke"
+                    style={{ ['--dur' as string]: `${dur}ms` }}
+                  />
+                )
+              }
+
+              // cross-out
+              const half = Math.round(dur * 0.52)
+              return (
+                <g key={m.key}>
+                  <path
+                    d={`M${r2(box.x - 4)},${r2(box.y - 2)} L${r2(box.x + box.w + 4)},${r2(box.y + box.h + 2)}`}
+                    pathLength={1}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={2.6}
+                    strokeLinecap="round"
+                    className="board-stroke"
+                    style={{ ['--dur' as string]: `${half}ms`, ['--delay' as string]: '0ms' }}
+                  />
+                  <path
+                    d={`M${r2(box.x + box.w + 4)},${r2(box.y - 2)} L${r2(box.x - 4)},${r2(box.y + box.h + 2)}`}
+                    pathLength={1}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={2.6}
+                    strokeLinecap="round"
+                    className="board-stroke"
+                    style={{ ['--dur' as string]: `${half}ms`, ['--delay' as string]: `${Math.round(dur * 0.42)}ms` }}
+                  />
+                </g>
+              )
+            })}
+          </svg>
+
+          {/* HUD 光筆游標 */}
+          {pointerPos && (
+            <div
+              className="pointer-events-none absolute left-0 top-0 z-20"
+              style={{
+                transform: `translate3d(${pointerPos.x}px, ${pointerPos.y}px, 0)`,
+                transition: 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease',
+              }}
+              aria-hidden
+            >
+              <span className="relative flex h-3 w-3 items-center justify-center">
+                {!paused && <span className="absolute h-5 w-5 animate-ping rounded-full bg-sky-400/35" />}
+                <span className="h-2.5 w-2.5 rounded-full border border-white bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)]" />
+              </span>
+            </div>
+          )}
+        </div>
       </div>
+
       {tips.map(o => (
-        <div key={o.key} style={{ ['--ms' as string]: `${o.ms}ms` } as React.CSSProperties} className="chalk mt-2 w-fit self-end border-t border-dashed border-[#f2f2ea]/50 pt-1 text-sm text-[#f7d774]">
+        <div key={o.key} style={{ ['--ms' as string]: `${o.ms}ms` } as React.CSSProperties} className="chalk mt-2 w-fit self-end border-t border-dashed border-[#f1f5f9]/45 pt-1 text-sm text-[#fcd34d]">
           ＊速解：<MathText>{o.text}</MathText>
         </div>
       ))}
@@ -47,25 +384,51 @@ export default function Chalkboard({ ops, title }: { ops: Placed[]; title?: stri
   )
 }
 
-/** 十字交乘圖：左欄首項的兩個因式、右欄常數項的兩個因式，兩條交叉線描出來，下面寫交叉相乘的和與結果 */
+/** 十字交乘圖：左欄首項兩個因式、右欄常數項兩個因式，俐落向量交叉線依序描繪 */
 function Cross({ op, ms }: { op: Extract<BoardOp, { op: 'cross' }>; ms: number }) {
   const m = (t: string) => <MathText>{t.includes('$') ? t : `$${t}$`}</MathText>
-  const dur = Math.max(600, ms)
-  const line = { ['--ms' as string]: `${dur}ms` } as React.CSSProperties
+  const dur = Math.max(700, ms)
+  const fStyle = (d: number) => ({ ['--dur' as string]: '220ms', ['--delay' as string]: `${Math.round(d)}ms` }) as React.CSSProperties
   return (
-    <div className="chalk-fade w-fit" style={{ ['--ms' as string]: '300ms' } as React.CSSProperties}>
+    <div className="w-fit">
       <div className="grid grid-cols-[auto_96px_auto] grid-rows-2 items-center gap-x-2 text-xl">
-        <div className="text-right">{m(op.left[0])}</div>
+        <div className="board-fade text-right" style={fStyle(0)}>{m(op.left[0])}</div>
         <svg className="row-span-2 h-[88px] w-[96px]" viewBox="0 0 96 88" aria-hidden>
-          <line x1="6" y1="16" x2="90" y2="72" stroke="#f2f2ea" strokeWidth="2.5" strokeLinecap="round" className="chalk-line" style={line} />
-          <line x1="6" y1="72" x2="90" y2="16" stroke="#f2f2ea" strokeWidth="2.5" strokeLinecap="round" className="chalk-line" style={{ ...line, animationDelay: `${dur * 0.5}ms` }} />
+          <path
+            d="M6,16 L90,72"
+            pathLength={1}
+            fill="none"
+            stroke="#38bdf8"
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            className="board-stroke"
+            style={{ ['--dur' as string]: `${Math.round(dur * 0.42)}ms`, ['--delay' as string]: `${Math.round(dur * 0.22)}ms` }}
+          />
+          <path
+            d="M6,72 L90,16"
+            pathLength={1}
+            fill="none"
+            stroke="#fcd34d"
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            className="board-stroke"
+            style={{ ['--dur' as string]: `${Math.round(dur * 0.42)}ms`, ['--delay' as string]: `${Math.round(dur * 0.5)}ms` }}
+          />
         </svg>
-        <div>{m(op.right[0])}</div>
-        <div className="text-right">{m(op.left[1])}</div>
-        <div>{m(op.right[1])}</div>
+        <div className="board-fade" style={fStyle(dur * 0.08)}>{m(op.right[0])}</div>
+        <div className="board-fade text-right" style={fStyle(dur * 0.14)}>{m(op.left[1])}</div>
+        <div className="board-fade" style={fStyle(dur * 0.18)}>{m(op.right[1])}</div>
       </div>
-      {op.check && <div className="mt-1 text-lg text-[#f7d774]">{m(op.check)}</div>}
-      {op.result && <div className="mt-1 w-fit border-[3px] border-[#ff7b7b] px-3 py-0.5 text-lg font-bold text-[#ffb3b3]">{m(op.result)}</div>}
+      {op.check && (
+        <div className="board-fade mt-1 text-lg text-[#fcd34d]" style={fStyle(dur * 0.78)}>
+          {m(op.check)}
+        </div>
+      )}
+      {op.result && (
+        <div className="board-fade mt-1 w-fit border-2 border-[#fb7185] bg-[#fb7185]/10 px-3 py-0.5 text-lg font-bold text-[#fecdd3]" style={fStyle(dur * 0.9)}>
+          {m(op.result)}
+        </div>
+      )}
     </div>
   )
 }
