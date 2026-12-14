@@ -77,13 +77,17 @@ ${ctx.guide?.length ? `教材上的分段步驟：${ctx.guide.map((g, i) => `${i
 }
 
 /** 供 /board-lab 實測頁即時產生動態板書腳本（支援新題目或針對目前板書追問） */
-export async function generateLabScript(input: { subject: string; topic: string; previous?: string }): Promise<Script> {
+export async function generateLabScript(input: { subject?: string; topic: string; previous?: string }): Promise<Script> {
   if (!process.env.GEMINI_API_KEY) throw new PlacementError('伺服器未設定 GEMINI_API_KEY，目前僅支援離線預設腳本與手動編輯實測', 503)
   const prev = input.previous?.trim().slice(0, 800)
+  const chosenSubject = input.subject?.trim()
+  const subjectLine = !chosenSubject || chosenSubject === '自動判斷'
+    ? '科目：自動判斷（依學生提問內容自行判斷最適合的國文／英文／數學／理化／生物／地科／歷史／地理／公民科目與對應動態模組）'
+    : `科目：${chosenSubject.slice(0, 20)}`
   const prompt = `${PERSONA}
 
 請針對以下主題設計一段動態板書示範腳本，充分發揮「邊講邊畫、左圖右式、局部標註 (mark/point) 與清場 (clear)」：
-科目：${input.subject.slice(0, 20)}
+${subjectLine}
 ${prev ? `剛才黑板上正在講的內容（學生接著對此追問或延伸）：\n${prev}\n` : ''}學生的輸入／題目／追問：${input.topic.slice(0, 400)}
 ${prev ? '請直接回應學生的追問或接續剛才的觀念重新畫出更清楚的板書步驟，不要從頭照抄剛才的講稿。' : ''}
 
@@ -92,7 +96,7 @@ ${prev ? '請直接回應學生的追問或接續剛才的觀念重新畫出更�
 - emo 從 smile／happy／surprised／explain／think／shy／sad 擇一
 - 板書規格：${BOARD_SPEC}
 - visual 圖解格式：${VISUAL_SPEC.replace(/\n/g, ' ')}
-- 優先善用 plot（函數曲線與交點）、vector（物理受力與軌跡）、figure（幾何輔助線）、cross（十字交乘），並搭配 mark（highlight/circle/cross-out）與 point。
+- 優先依題型選用最適合的動態模組（eq 移項、plot 函數、vector 受力碰撞、flow 因果流程、wave 波動、circuit 電路、reaction 粒子重組、optics 光學、balance 槓桿天平、energy 能量、thermo 相變、grammar 國英句構倒裝、timeline 時態脈絡、compare 古今/字詞對照、cross 十字交乘），並搭配 mark 與 point。
 
 只輸出 JSON：{"title":"…","beats":[{"say":"…","emo":"explain","board":[{"op":"title","id":"t1","text":"…"}]}]}`
   for (let attempt = 0; attempt < 2; attempt++) {

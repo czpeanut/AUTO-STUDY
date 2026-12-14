@@ -15,7 +15,7 @@ import { cleanScript, stripCues, type Script } from '@/lib/board'
 import { getPresetScripts } from '@/lib/board-presets'
 
 const RATES: PlaybackRate[] = [0.75, 1, 1.25, 1.5]
-const LAB_SUBJECTS = ['數學', '理化', '生物', '地科', '歷史', '地理', '公民']
+const LAB_SUBJECTS = ['自動判斷', '數學', '理化', '國文', '英文', '生物', '地科', '歷史', '地理', '公民']
 
 export default function BoardLab() {
   const presets = useMemo(() => getPresetScripts(), [])
@@ -29,7 +29,7 @@ export default function BoardLab() {
   const [showJsonEditor, setShowJsonEditor] = useState(false)
   const [jsonText, setJsonText] = useState(() => JSON.stringify(presets[0].raw, null, 2))
   const [jsonErr, setJsonErr] = useState('')
-  const [aiSubject, setAiSubject] = useState('數學')
+  const [aiSubject, setAiSubject] = useState('自動判斷')
   const [aiTopic, setAiTopic] = useState('')
   const [followUp, setFollowUp] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
@@ -72,7 +72,6 @@ export default function BoardLab() {
     player.reset()
     setPresetId(found.id)
     setScript(found.script)
-    setAiSubject(found.subject)
     setJsonText(JSON.stringify(found.raw, null, 2))
     setJsonErr('')
     setAiErr('')

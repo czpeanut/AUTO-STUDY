@@ -9,7 +9,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 
 const Body = z.object({
-  subject: z.string().trim().min(1).max(20),
+  subject: z.string().trim().max(20).optional(),
   topic: z.string().trim().min(2).max(400),
   previous: z.string().max(1000).optional(),
 })
