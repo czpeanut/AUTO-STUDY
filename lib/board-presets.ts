@@ -298,14 +298,14 @@ export const BOARD_PRESETS: BoardPreset[] = [
               id: 'v1',
               zone: 'left',
               bodies: [
-                { id: 'mol1', x: 20, y: 48, shape: 'ball', label: '氣體分子', color: 'sky', toX: 70, toY: 48, bounce: true },
-                { id: 'wall1', x: 78, y: 50, shape: 'wall', label: '器壁', color: 'white' },
+                { id: 'mol1', x: 18, y: 50, shape: 'ball', label: '氣體分子', color: 'sky', toX: 64, toY: 50, bounce: true },
+                { id: 'wall1', x: 70, y: 50, shape: 'wall', label: '器壁', color: 'white' },
               ],
               trajectories: [
-                { id: 'path1', points: [[20, 48], [70, 48]], dashed: true, color: 'yellow', label: '碰撞軌跡' },
+                { id: 'path1', points: [[18, 50], [64, 50]], dashed: true, color: 'yellow', label: '碰撞軌跡' },
               ],
               arrows: [
-                { id: 'f_wall', body: 'wall1', dx: 16, dy: 0, label: '正向推力 F', color: 'red' },
+                { id: 'f_wall', body: 'wall1', dx: 20, dy: 0, label: '正向推力 F', color: 'red' },
               ],
             },
             { op: 'line', id: 'l1', text: '氣體分子具有質量與速度 $v$', color: 'white' },

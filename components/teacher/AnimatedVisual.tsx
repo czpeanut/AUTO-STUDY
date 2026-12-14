@@ -480,32 +480,50 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
     }
   })
   trajList.forEach((tr, i) => {
-    if (!tr.label || !tr.points.length) return
+    if (!tr.points.length) return
     const mid = tr.points[Math.floor(tr.points.length / 2)]
-    const w = estimateTextW(tr.label, 11.5) + 8
-    vLabels.push({
-      key: `tr_${i}`,
-      cx: px(mid[0]) + 10 + w / 2,
-      cy: py(mid[1]) - 10,
-      w,
-      h: 16,
-    })
+    const mx = px(mid[0]), my = py(mid[1])
+    vLabels.push({ key: `tr_obs_${i}`, cx: mx, cy: my, w: 36, h: 12, fixed: true })
+    if (tr.label) {
+      const w = estimateTextW(tr.label, 11.5) + 8
+      vLabels.push({
+        key: `tr_${i}`,
+        cx: mx,
+        cy: my - 16,
+        w,
+        h: 16,
+      })
+    }
   })
   arrowList.forEach((a, i) => {
-    if (!a.label) return
     const origin = a.body ? bodyMap.get(a.body) : undefined
     const sx0 = origin ? origin.x : (a.from?.[0] ?? 50)
     const sy0 = origin ? origin.y : (a.from?.[1] ?? 50)
     const x1 = px(sx0), y1 = py(sy0)
     const x2 = px(sx0 + a.dx), y2 = py(sy0 + a.dy)
+    const minX = Math.min(x1, x2), maxX = Math.max(x1, x2)
+    const minY = Math.min(y1, y2), maxY = Math.max(y1, y2)
+    vLabels.push({
+      key: `ar_obs_${i}`,
+      cx: (minX + maxX) / 2,
+      cy: (minY + maxY) / 2,
+      w: Math.max(18, maxX - minX + 12),
+      h: Math.max(16, maxY - minY + 12),
+      fixed: true,
+    })
+    if (!a.label) return
     const w = estimateTextW(a.label, 12) + 8
     const vertical = Math.abs(a.dy) > Math.abs(a.dx)
-    const cx = vertical ? (x1 + x2) / 2 + 12 + w / 2 : (x1 + x2) / 2
-    const cy = vertical ? (y1 + y2) / 2 : (y1 + y2) / 2 - 14
+    const cx = vertical ? (x1 + x2) / 2 + 14 + w / 2 : (x1 + x2) / 2
+    const cy = vertical ? (y1 + y2) / 2 : (y1 + y2) / 2 - 18
     vLabels.push({ key: `ar_${i}`, cx, cy, w, h: 16 })
   })
   resolveSvgLabels(vLabels, { x0: 8, y0: 10, x1: W - 8, y1: H - 8 }, 8)
   const vMap = new Map(vLabels.map(n => [n.key, n]))
+  const hasCollisionLoop = op.bodies.some(b => b.bounce === true && (b.toX != null || b.toY != null))
+  const loopDelay = total * 0.16
+  const loopCycleMs = 2200
+  const wallBodyIds = new Set(op.bodies.filter(b => b.shape === 'wall' && b.id).map(b => b.id!))
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
@@ -572,19 +590,19 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
         )
       })}
 
-      {/* 物體（支援 wall 長條器壁與 toX/toY/bounce 碰撞反彈動畫） */}
+      {/* 物體（支援 wall 長條器壁與 toX/toY/bounce 淡入→碰撞→淡出循環動畫） */}
       {op.bodies.map((b, i) => {
         const cx = px(b.x), cy = py(b.y)
         const tx = b.toX != null ? px(b.toX) : cx
-        const ty = b.toY != null ? py(b.y === b.toY ? b.y : b.toY) : cy
+        const ty = b.toY != null ? py(b.toY) : cy
         const dxPx = r2(tx - cx)
         const dyPx = r2(ty - cy)
         const hasMotion = Math.abs(dxPx) > 0.5 || Math.abs(dyPx) > 0.5
+        const isBounceLoop = hasMotion && b.bounce === true
         const color = BOARD_COLORS[b.color ?? 'sky']
         const dDelay = total * 0.14 + i * 120
-        const moveDelay = dDelay + 260
-        const moveDur = Math.max(900, total * 0.48)
-        const impactDelay = b.bounce ? moveDelay + moveDur * 0.48 : moveDelay + moveDur * 0.94
+        const moveDelay = isBounceLoop ? loopDelay + i * 240 : dDelay + 260
+        const moveDur = isBounceLoop ? loopCycleMs : Math.max(900, total * 0.48)
         const pos = vMap.get(`bd_${i}`)
         const motionStyle = hasMotion
           ? ({
@@ -595,31 +613,40 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
             } as React.CSSProperties)
           : undefined
 
+        const shapeNode =
+          b.shape === 'wall' ? (
+            <g transform={`translate(${cx},${cy})`}>
+              <rect x={-6} y={-62} width={12} height={124} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
+              {Array.from({ length: 11 }, (_, k) => {
+                const hy = -54 + k * 11
+                return <line key={k} x1={6} y1={hy} x2={13} y2={hy - 6} stroke="#64748b" strokeWidth={1.3} />
+              })}
+            </g>
+          ) : b.shape === 'box' ? (
+            <g transform={`translate(${cx},${cy}) rotate(${-deg})`}>
+              <rect x={-18} y={-13} width={36} height={26} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
+            </g>
+          ) : b.shape === 'point' ? (
+            <circle cx={cx} cy={cy} r={4.5} fill={color} stroke={BOARD_BG} strokeWidth={1.5} />
+          ) : (
+            <circle cx={cx} cy={cy} r={12} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
+          )
+
         return (
           <g key={`bd${i}`} data-op-id={b.id}>
-            <g className={hasMotion ? (b.bounce ? 'board-bounce' : 'board-move') : undefined} style={motionStyle}>
-              <g className="board-pop" style={{ ...fadeStyle(dDelay, 280), transformOrigin: `${cx}px ${cy}px` }}>
-                {b.shape === 'wall' ? (
-                  <g transform={`translate(${cx},${cy})`}>
-                    <rect x={-6} y={-62} width={12} height={124} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
-                    {Array.from({ length: 11 }, (_, k) => {
-                      const hy = -54 + k * 11
-                      return <line key={k} x1={6} y1={hy} x2={13} y2={hy - 6} stroke="#64748b" strokeWidth={1.3} />
-                    })}
-                  </g>
-                ) : b.shape === 'box' ? (
-                  <g transform={`translate(${cx},${cy}) rotate(${-deg})`}>
-                    <rect x={-18} y={-13} width={36} height={26} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
-                  </g>
-                ) : b.shape === 'point' ? (
-                  <circle cx={cx} cy={cy} r={4.5} fill={color} stroke={BOARD_BG} strokeWidth={1.5} />
-                ) : (
-                  <circle cx={cx} cy={cy} r={12} fill="#1e3a34" stroke={color} strokeWidth={2.2} />
-                )}
+            {isBounceLoop ? (
+              <g className="board-bounce-loop" style={{ ...motionStyle, transformOrigin: `${cx}px ${cy}px` }}>
+                {shapeNode}
               </g>
-            </g>
-            {hasMotion && b.bounce && (
-              <g className="board-impact" style={{ ...fadeStyle(impactDelay, 520), transformOrigin: `${tx}px ${ty}px` }}>
+            ) : (
+              <g className={hasMotion ? 'board-move' : undefined} style={motionStyle}>
+                <g className="board-pop" style={{ ...fadeStyle(dDelay, 280), transformOrigin: `${cx}px ${cy}px` }}>
+                  {shapeNode}
+                </g>
+              </g>
+            )}
+            {isBounceLoop && (
+              <g className="board-impact-loop" style={{ ...fadeStyle(moveDelay, loopCycleMs), transformOrigin: `${tx}px ${ty}px` }}>
                 <circle cx={tx} cy={ty} r={14} fill="none" stroke="#fb7185" strokeWidth={2} />
                 <circle cx={tx} cy={ty} r={7} fill="#fcd34d" fillOpacity={0.3} />
               </g>
@@ -646,37 +673,89 @@ export function AnimatedVector({ op, ms }: { op: VectorOp; ms: number }) {
         )
       })}
 
-      {/* 向量箭頭（每個箭頭各自包在 <g data-op-id> 方便 mark/point 直接標註或打叉） */}
+      {/* 向量箭頭（每個箭頭各自包在 <g data-op-id> 方便 mark/point 直接標註或打叉；碰撞場景隨碰撞週期反覆出現） */}
       {arrowList.map((a, i) => {
         const origin = a.body ? bodyMap.get(a.body) : undefined
         const sx0 = origin ? origin.x : (a.from?.[0] ?? 50)
         const sy0 = origin ? origin.y : (a.from?.[1] ?? 50)
-        const x1 = px(sx0), y1 = py(sy0)
+        const isWallOrigin = Boolean(a.body && wallBodyIds.has(a.body))
+        const rawX1 = px(sx0), y1 = py(sy0)
+        const x1 = isWallOrigin && Math.abs(a.dx) > 0 ? rawX1 + Math.sign(a.dx) * 7 : rawX1
         const x2 = px(sx0 + a.dx), y2 = py(sy0 + a.dy)
         const color = BOARD_COLORS[a.color ?? 'yellow']
         const dDelay = total * 0.45 + i * Math.min(320, (total * 0.4) / Math.max(1, arrowList.length))
         const dDur = Math.max(460, total * 0.25)
         const pos = vMap.get(`ar_${i}`)
+        const head = chevronPath(x1, y1, x2, y2, 9, 4.6)
+
         return (
           <g key={`ar${i}`} data-op-id={a.id}>
-            <AnimatedArrow x1={x1} y1={y1} x2={x2} y2={y2} color={color} strokeWidth={2.6} dashed={a.dashed} delay={dDelay} dur={dDur} maskBounds={mb} />
-            {a.label && pos && (
-              <text
-                x={r2(pos.cx)}
-                y={r2(pos.cy)}
-                fill={color}
-                fontSize={12}
-                fontWeight={700}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                stroke={BOARD_BG}
-                strokeWidth={5}
-                strokeLinejoin="round"
-                style={{ ...fadeStyle(dDelay + dDur * 0.72, 220), paintOrder: 'stroke' }}
-                className="board-fade"
-              >
-                {a.label}
-              </text>
+            {hasCollisionLoop ? (
+              <>
+                <g
+                  className="board-arrow-loop"
+                  style={{ ...fadeStyle(loopDelay, loopCycleMs), transformOrigin: `${r2(x1)}px ${r2(y1)}px` }}
+                >
+                  <path
+                    d={`M${r2(x1)},${r2(y1)} L${r2(x2)},${r2(y2)}`}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={2.6}
+                    strokeDasharray={a.dashed ? '6 5' : undefined}
+                    strokeLinecap="round"
+                  />
+                  {head && (
+                    <path
+                      d={head}
+                      fill="none"
+                      stroke={color}
+                      strokeWidth={2.6}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
+                </g>
+                {a.label && pos && (
+                  <text
+                    x={r2(pos.cx)}
+                    y={r2(pos.cy)}
+                    fill={color}
+                    fontSize={12}
+                    fontWeight={700}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    stroke={BOARD_BG}
+                    strokeWidth={5}
+                    strokeLinejoin="round"
+                    style={{ ...fadeStyle(loopDelay, loopCycleMs), paintOrder: 'stroke' }}
+                    className="board-arrow-label-loop"
+                  >
+                    {a.label}
+                  </text>
+                )}
+              </>
+            ) : (
+              <>
+                <AnimatedArrow x1={x1} y1={y1} x2={x2} y2={y2} color={color} strokeWidth={2.6} dashed={a.dashed} delay={dDelay} dur={dDur} maskBounds={mb} />
+                {a.label && pos && (
+                  <text
+                    x={r2(pos.cx)}
+                    y={r2(pos.cy)}
+                    fill={color}
+                    fontSize={12}
+                    fontWeight={700}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    stroke={BOARD_BG}
+                    strokeWidth={5}
+                    strokeLinejoin="round"
+                    style={{ ...fadeStyle(dDelay + dDur * 0.72, 220), paintOrder: 'stroke' }}
+                    className="board-fade"
+                  >
+                    {a.label}
+                  </text>
+                )}
+              </>
             )}
           </g>
         )

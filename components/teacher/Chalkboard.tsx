@@ -232,12 +232,41 @@ export default function Chalkboard({
         @keyframes board-bounce { 0% { transform: translate(0, 0) } 48% { transform: translate(var(--dx, 0px), var(--dy, 0px)) } 54% { transform: translate(var(--dx, 0px), var(--dy, 0px)) } 100% { transform: translate(0, 0) } }
         .board-impact { transform-box: fill-box; transform-origin: center; animation: board-impact var(--dur, 520ms) cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) both }
         @keyframes board-impact { 0% { opacity: 0; transform: scale(0.25) } 28% { opacity: 0.95; transform: scale(1) } 100% { opacity: 0; transform: scale(1.75) } }
+        .board-bounce-loop { animation: board-bounce-loop var(--dur, 2200ms) linear var(--delay, 0ms) infinite both }
+        @keyframes board-bounce-loop {
+          0% { opacity: 0; transform: translate(0, 0) scale(0.85); animation-timing-function: ease-out }
+          10% { opacity: 1; transform: translate(0, 0) scale(1); animation-timing-function: cubic-bezier(0.32, 0, 0.72, 0.55) }
+          46% { opacity: 1; transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1); animation-timing-function: cubic-bezier(0.22, 0.75, 0.45, 1) }
+          82% { opacity: 0; transform: translate(0, 0) scale(0.9) }
+          100% { opacity: 0; transform: translate(0, 0) scale(0.9) }
+        }
+        .board-impact-loop { transform-box: fill-box; transform-origin: center; animation: board-impact-loop var(--dur, 2200ms) linear var(--delay, 0ms) infinite both }
+        @keyframes board-impact-loop {
+          0%, 44% { opacity: 0; transform: scale(0.25) }
+          46% { opacity: 0.95; transform: scale(0.65); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1) }
+          68% { opacity: 0; transform: scale(1.85) }
+          100% { opacity: 0; transform: scale(1.85) }
+        }
+        .board-arrow-loop { animation: board-arrow-loop var(--dur, 2200ms) linear var(--delay, 0ms) infinite both }
+        @keyframes board-arrow-loop {
+          0%, 44% { opacity: 0; transform: scale(0.3) }
+          52% { opacity: 1; transform: scale(1) }
+          78% { opacity: 1; transform: scale(1) }
+          90%, 100% { opacity: 0; transform: scale(1) }
+        }
+        .board-arrow-label-loop { animation: board-arrow-label-loop var(--dur, 2200ms) linear var(--delay, 0ms) infinite both }
+        @keyframes board-arrow-label-loop {
+          0%, 46% { opacity: 0 }
+          54% { opacity: 1 }
+          78% { opacity: 1 }
+          90%, 100% { opacity: 0 }
+        }
         .chalkboard .katex { color: inherit }
-        .board-paused .chalk, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar, .board-paused .board-move, .board-paused .board-bounce, .board-paused .board-impact {
+        .board-paused .chalk, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar, .board-paused .board-move, .board-paused .board-bounce, .board-paused .board-impact, .board-paused .board-bounce-loop, .board-paused .board-impact-loop, .board-paused .board-arrow-loop, .board-paused .board-arrow-label-loop {
           animation-play-state: paused !important;
         }
         @media (prefers-reduced-motion: reduce) {
-          .chalk, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar, .board-move, .board-bounce, .board-impact {
+          .chalk, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar, .board-move, .board-bounce, .board-impact, .board-bounce-loop, .board-impact-loop, .board-arrow-loop, .board-arrow-label-loop {
             animation: none !important; stroke-dashoffset: 0 !important; clip-path: none !important; opacity: 1 !important; transform: none !important;
           }
         }
