@@ -12,17 +12,19 @@ import { exportBoardPng } from '@/components/teacher/exportBoardPng'
 import MathText from '@/components/Tex'
 import { HudButton, HudCard, HudLabel, HudPanel, Meter } from '@/components/hud'
 import { cleanScript, stripCues, type Script } from '@/lib/board'
-import { getPresetScripts } from '@/lib/board-presets'
+import { getAllLabScripts } from '@/lib/board-presets'
 
 const RATES: PlaybackRate[] = [0.75, 1, 1.25, 1.5]
 const LAB_SUBJECTS = ['自動判斷', '數學', '理化', '國文', '英文', '生物', '地科', '歷史', '地理', '公民']
+const FILTER_TABS = ['精選', '數學', '理化', '生物', '地科', '英文', '國文', '全部'] as const
 
 export default function BoardLab() {
-  const presets = useMemo(() => getPresetScripts(), [])
+  const presets = useMemo(() => getAllLabScripts(), [])
   const teacher = useRef<TeacherHandle>(null)
   const boardRef = useRef<HTMLDivElement>(null)
   const userPickedVoice = useRef(false)
 
+  const [filterTab, setFilterTab] = useState<(typeof FILTER_TABS)[number]>('精選')
   const [presetId, setPresetId] = useState(presets[0].id)
   const [script, setScript] = useState<Script>(presets[0].script)
   const [voiceMode, setVoiceMode] = useState<VoiceMode>('browser')
@@ -176,9 +178,30 @@ export default function BoardLab() {
           </>
         }
       >
-        {/* 範例切換列 */}
-        <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {presets.map(p => {
+        {/* 範例與預產動畫庫切換列 */}
+        <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 font-hud text-[11px] font-bold text-slate-500">LIBRARY //</span>
+          {FILTER_TABS.map(tab => {
+            const on = filterTab === tab
+            const count = tab === '全部' ? presets.length : tab === '精選' ? presets.filter(p => !p.isPool).length : presets.filter(p => p.subject === tab).length
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setFilterTab(tab)}
+                className={`px-2.5 py-1 text-xs font-bold transition ${
+                  on ? 'bg-slate-900 text-sky-300' : 'border border-slate-300 bg-white text-slate-700 hover:border-sky-500'
+                }`}
+              >
+                {tab} <span className="font-mono-num opacity-75">({count})</span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="mb-4 grid max-h-[240px] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-4">
+          {presets
+            .filter(p => (filterTab === '全部' ? true : filterTab === '精選' ? !p.isPool : p.subject === filterTab))
+            .map(p => {
             const on = presetId === p.id
             return (
               <button
@@ -193,7 +216,11 @@ export default function BoardLab() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="bg-slate-900 px-1.5 py-0.5 font-hud text-[10px] font-bold text-sky-300">{p.subject}</span>
-                  {on && <span className="font-hud text-[10px] font-bold text-sky-700">ACTIVE</span>}
+                  {on ? (
+                    <span className="font-hud text-[10px] font-bold text-sky-700">ACTIVE</span>
+                  ) : p.isPool ? (
+                    <span className="font-hud text-[10px] font-bold text-emerald-700">POOL</span>
+                  ) : null}
                 </div>
                 <div className="mt-1 text-sm font-bold text-slate-900">{p.label}</div>
                 <div className="mt-0.5 text-xs text-slate-500">{p.summary}</div>

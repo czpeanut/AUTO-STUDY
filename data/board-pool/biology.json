@@ -1,0 +1,278 @@
+[
+  {
+    "id": "bio-autonomic-nervous",
+    "subject": "生物",
+    "label": "交感神經的戰逃反應",
+    "summary": "神經生理因果流程鏈 (flow) ＋ 交感與副交感拮抗",
+    "raw": {
+      "title": "交感神經與戰逃反應",
+      "beats": [
+        {
+          "say": "[[@t1]] 你突然遇到野狗狂吠時，心跳瞬間加速，這背後誰在指揮？[[@fl1]] 看左邊流程，緊急刺激會啟動交感神經！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "交感神經戰逃反應"
+            },
+            {
+              "op": "flow",
+              "id": "fl1",
+              "zone": "left",
+              "layout": "vertical",
+              "nodes": [
+                {
+                  "label": "緊急刺激",
+                  "badge": "受器偵測",
+                  "color": "yellow"
+                },
+                {
+                  "label": "腦幹與脊髓",
+                  "badge": "中樞整合",
+                  "color": "white"
+                },
+                {
+                  "label": "交感神經興奮",
+                  "badge": "自律神經",
+                  "color": "sky"
+                }
+              ],
+              "effects": [
+                {
+                  "label": "心跳加快、瞳孔放大",
+                  "color": "red"
+                },
+                {
+                  "label": "腸胃蠕動減緩",
+                  "color": "emerald"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "目標：把血液與氧氣集中給肌肉",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 所以心跳、呼吸和血壓會立刻飆升，[[@l3]] 同時暫停消化功能，把能量全留給「戰鬥或逃跑」。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 促進：心跳、呼吸、血壓、血糖",
+              "color": "red"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 抑制：唾液分泌、腸胃蠕動",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 等危機解除後，再由副交感神經接手讓你放鬆消化。記住：交感衝鋒、副交感休息，兩者互為拮抗！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "交感（戰逃）與副交感（休息）互為拮抗"
+            },
+            {
+              "op": "tip",
+              "text": "緊張交感飆心跳，放鬆副交感助消化"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "bio-cell-osmosis",
+    "subject": "生物",
+    "label": "細胞膜擴散與滲透作用",
+    "summary": "半透膜微觀擴散動畫 (reaction) ＋ 高低張溶液效應",
+    "raw": {
+      "title": "擴散作用與滲透作用",
+      "beats": [
+        {
+          "say": "[[@t1]] 為什麼青菜灑鹽後會出水變軟？[[@rx1]] 你看左邊半透膜，分子天生喜歡從高濃度往低濃度移動，這叫擴散。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "擴散與滲透作用"
+            },
+            {
+              "op": "reaction",
+              "id": "rx1",
+              "zone": "left",
+              "mode": "diffusion",
+              "left": [
+                {
+                  "label": "高濃度水分子",
+                  "count": 5,
+                  "color": "sky"
+                }
+              ],
+              "right": [
+                {
+                  "label": "低濃度水分子",
+                  "count": 1,
+                  "color": "emerald"
+                }
+              ],
+              "note": "不耗能（被動運輸）"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "滲透 ＝ 水分子通過細胞膜的擴散",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 把細胞泡進濃鹽水，外面水濃度低，細胞內的水就會大量往外滲出，[[@l3]] 動物細胞會萎縮，植物則質離。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 濃食鹽水（高張）$\\rightarrow$ 脫水萎縮",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 清水（低張）$\\rightarrow$ 吸水膨脹",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "underline",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 記住口訣「水往鹽多處跑」！而且擴散與滲透都是順著濃度梯度走，完全不需要消耗細胞能量。",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "水由高水勢往低水勢滲透（不耗能）"
+            },
+            {
+              "op": "tip",
+              "text": "水往濃處跑，植物有壁撐不破"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "bio-photo-respiration",
+    "subject": "生物",
+    "label": "光合作用與呼吸作用比較",
+    "summary": "雙向代謝對照表 (compare) ＋ 場所與能量流向",
+    "raw": {
+      "title": "光合作用 vs 呼吸作用",
+      "beats": [
+        {
+          "say": "[[@t1]] 植物白天行光合作用，晚上才行呼吸作用嗎？錯喔！[[@cp1]] 你看左表對照，活細胞其實二十四小時都在呼吸。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "光合 vs 呼吸作用"
+            },
+            {
+              "op": "compare",
+              "id": "cp1",
+              "zone": "left",
+              "leftTitle": "光合作用",
+              "rightTitle": "呼吸作用",
+              "pairs": [
+                {
+                  "left": "葉綠體",
+                  "right": "粒線體為主",
+                  "note": "反應場所",
+                  "color": "emerald"
+                },
+                {
+                  "left": "吸收光能存成養分",
+                  "right": "分解養分釋放能量",
+                  "note": "能量流向",
+                  "color": "yellow"
+                },
+                {
+                  "left": "需有光（白天）",
+                  "right": "全天候進行",
+                  "note": "進行時間",
+                  "color": "sky"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "光合：$\\text{CO}_2 + \\text{H}_2\\text{O} \\rightarrow \\text{葡萄糖} + \\text{O}_2$",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 兩者的反應物和產物幾乎剛好相反：光合作用像把陽光存進電池，呼吸作用則是把電池拿出來發電。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "呼吸：$\\text{葡萄糖} + \\text{O}_2 \\rightarrow \\text{CO}_2 + \\text{H}_2\\text{O} + \\text{能量}$",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 下次大考問「植物何時行呼吸作用」，你一定要果斷選「白天黑夜都有」，千萬別掉進陷阱！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "光合僅有光時進行；呼吸全天候不間斷"
+            },
+            {
+              "op": "tip",
+              "text": "葉綠體存能造糖，粒線體拆糖供能"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

@@ -358,4 +358,14 @@ describe('v4 板書指令驗證與預設腳本', () => {
     expect(s!.beats[0].board.map(o => o.op)).toEqual(['grammar', 'timeline'])
     expect(s!.beats[1].board.map(o => o.op)).toEqual(['clear', 'compare'])
   })
+
+  it('24 套 data/board-pool 預產腳本皆通過 cleanScript 嚴格驗證', async () => {
+    const { getPoolScripts } = await import('@/lib/board-presets')
+    const pool = getPoolScripts()
+    expect(pool.length).toBe(24)
+    for (const p of pool) {
+      expect(p.script, `預產腳本 ${p.id} 驗證失敗`).toBeTruthy()
+      expect(p.script.beats.length).toBeGreaterThanOrEqual(3)
+    }
+  })
 })

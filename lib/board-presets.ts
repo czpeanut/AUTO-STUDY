@@ -1,5 +1,11 @@
 // /board-lab 動態板書實測專頁的跨科預設腳本（免 API Key 即時實測所有向量動畫與標註能力）
 import { cleanScript, type Script } from '@/lib/board'
+import poolBiology from '@/data/board-pool/biology.json'
+import poolChinese from '@/data/board-pool/chinese.json'
+import poolEarth from '@/data/board-pool/earth-science.json'
+import poolEnglish from '@/data/board-pool/english.json'
+import poolMath from '@/data/board-pool/math.json'
+import poolScience from '@/data/board-pool/science.json'
 
 export type BoardPreset = {
   id: string
@@ -571,4 +577,26 @@ export function getPresetScripts(): (BoardPreset & { script: Script })[] {
     ...p,
     script: cleanScript(p.raw, 'standard')!,
   }))
+}
+
+const RAW_POOL = [
+  ...poolMath,
+  ...poolScience,
+  ...poolBiology,
+  ...poolEarth,
+  ...poolEnglish,
+  ...poolChinese,
+] as BoardPreset[]
+
+export function getPoolScripts(): (BoardPreset & { script: Script })[] {
+  return RAW_POOL.map(p => {
+    const script = cleanScript(p.raw, 'standard')
+    return script ? { ...p, script } : null
+  }).filter((x): x is BoardPreset & { script: Script } => !!x)
+}
+
+export function getAllLabScripts(): (BoardPreset & { script: Script; isPool?: boolean })[] {
+  const core = getPresetScripts()
+  const pool = getPoolScripts().map(p => ({ ...p, isPool: true }))
+  return [...core, ...pool]
 }

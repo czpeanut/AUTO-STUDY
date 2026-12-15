@@ -1,0 +1,433 @@
+[
+  {
+    "id": "math-balance-linear",
+    "subject": "數學",
+    "label": "等量公理與移項變號",
+    "summary": "天平平衡 (balance) 導入等量公理 ＋ 分色移項變號 (eq)",
+    "raw": {
+      "title": "等量公理與移項變號",
+      "beats": [
+        {
+          "say": "[[@t1]] 為什麼移項要變號？[[@bal1]] 你把方程式想像成天平，左右兩邊重量一樣才會平衡。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "等量公理與移項"
+            },
+            {
+              "op": "balance",
+              "id": "bal1",
+              "zone": "left",
+              "leftLabel": "$2x + 3$",
+              "rightLabel": "$x + 9$",
+              "leftArm": 1,
+              "rightArm": 1,
+              "tilt": 0
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "左盤 $2x+3$ ＝ 右盤 $x+9$",
+              "color": "white"
+            },
+            {
+              "op": "note",
+              "id": "n1",
+              "text": "兩邊同減 $3$，天平依然平衡"
+            }
+          ]
+        },
+        {
+          "say": "[[@eq1]] 接著把右邊的 $x$ 移到左邊變 $-x$，左邊的 $+3$ 移到右邊變 $-3$，同類項就集中了。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "clear",
+              "keep": [
+                "t1"
+              ]
+            },
+            {
+              "op": "eq",
+              "id": "eq1",
+              "lhs": [
+                {
+                  "tex": "2x"
+                },
+                {
+                  "tex": "+3",
+                  "color": "yellow",
+                  "moveTo": "right",
+                  "flippedTex": "-3"
+                }
+              ],
+              "rhs": [
+                {
+                  "tex": "x",
+                  "color": "sky",
+                  "moveTo": "left",
+                  "flippedTex": "-x"
+                },
+                {
+                  "tex": "+9"
+                }
+              ],
+              "note": "跨過等號必變號",
+              "result": "$x = 6$"
+            },
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "$2x - x = 9 - 3$",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 化簡後直接得到 $x = 6$！你代回原式驗算：左邊 $15$、右邊也是 $15$，完全正確！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "sky"
+            },
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$x = 6$"
+            },
+            {
+              "op": "tip",
+              "text": "移項就是等量公理的捷徑，過等號必變號"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-cross-factoring",
+    "subject": "數學",
+    "label": "十字交乘法因式分解",
+    "summary": "十字交乘拆解 (cross) ＋ 檢查中間項係數",
+    "raw": {
+      "title": "十字交乘法因式分解",
+      "beats": [
+        {
+          "say": "[[@t1]] 看到 $3x^2 - x - 10 = 0$ 別急著代公式，[[@l1]] 我們先試十字交乘法拆開首項和常數項。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "十字交乘因式分解"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "題目：$3x^2 - x - 10 = 0$",
+              "color": "white"
+            },
+            {
+              "op": "note",
+              "id": "n1",
+              "text": "拆首項 $3x,x$ 與常數 $+5,-2$"
+            }
+          ]
+        },
+        {
+          "say": "[[@c1]] 看左邊交叉相乘：$3x$ 乘以 $-2$ 得 $-6x$，$x$ 乘以 $+5$ 得 $+5x$，相加剛好是 $-x$！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "cross",
+              "id": "c1",
+              "zone": "left",
+              "left": [
+                "3x",
+                "x"
+              ],
+              "right": [
+                "+5",
+                "-2"
+              ],
+              "check": "3x·(-2)+x·5=-x",
+              "result": "(3x+5)(x-2)"
+            },
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "驗算：$-6x + 5x = -x$（吻合）",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "underline",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@l3]] 橫著抄成 $(3x+5)(x-2)=0$，[[@ans]] 令兩個括號分別為零，你就算出兩根了！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "$(3x + 5)(x - 2) = 0$",
+              "color": "yellow"
+            },
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$x = -\\frac{5}{3}$ 或 $x = 2$"
+            },
+            {
+              "op": "tip",
+              "text": "直拆首尾、斜乘驗中、橫寫括號"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-quadratic-plot",
+    "subject": "數學",
+    "label": "二次函數拋物線與頂點",
+    "summary": "函數座標繪圖 (plot) ＋ 頂點與對稱軸判讀",
+    "raw": {
+      "title": "二次函數頂點與圖形",
+      "beats": [
+        {
+          "say": "[[@t1]] 我們來畫 $y = (x-1)^2 - 2$。[[@p1]] 你看左邊拋物線，開口向上，最低點就是頂點 $(1,-2)$。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "二次函數與頂點"
+            },
+            {
+              "op": "plot",
+              "id": "p1",
+              "zone": "left",
+              "xDomain": [
+                -2,
+                4
+              ],
+              "yDomain": [
+                -3,
+                7
+              ],
+              "showGrid": true,
+              "funcs": [
+                {
+                  "id": "f1",
+                  "expr": "(x-1)^2-2",
+                  "label": "y=(x-1)²-2",
+                  "color": "sky"
+                }
+              ],
+              "marks": [
+                {
+                  "id": "m1",
+                  "x": 1,
+                  "y": -2,
+                  "label": "頂點(1,-2)",
+                  "color": "red",
+                  "projectAxes": true
+                },
+                {
+                  "id": "m2",
+                  "x": 0,
+                  "y": -1,
+                  "label": "(0,-1)",
+                  "color": "yellow",
+                  "projectAxes": false
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "標準式：$y = a(x-h)^2 + k$",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 這裡 $a = 1 > 0$ 所以開口向上；[[@l3]] 括號內 $x-1=0$ 決定對稱軸是直線 $x=1$。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. $a = 1 > 0 \\Rightarrow$ 開口向上有最小值",
+              "color": "white"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 對稱軸：$x = 1$",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 所以當 $x=1$ 時，函數有最小值 $-2$。你只要先配成頂點式，圖形特徵一目了然！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "頂點 $(1, -2)$，最小值 $-2$"
+            },
+            {
+              "op": "tip",
+              "text": "開口看 a，頂點直接讀 (h,k)"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-system-intersection",
+    "subject": "數學",
+    "label": "聯立方程式與兩直線交點",
+    "summary": "雙直線函數繪圖 (plot) ＋ 代入消去法移項 (eq)",
+    "raw": {
+      "title": "聯立方程式的幾何意義",
+      "beats": [
+        {
+          "say": "[[@t1]] 解聯立方程式在座標平面上代表什麼？[[@p1]] 你看左圖，兩條直線相交的唯一點就是共同解！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "兩直線交點與聯立解"
+            },
+            {
+              "op": "plot",
+              "id": "p1",
+              "zone": "left",
+              "xDomain": [
+                -1,
+                5
+              ],
+              "yDomain": [
+                -1,
+                7
+              ],
+              "showGrid": true,
+              "funcs": [
+                {
+                  "id": "f1",
+                  "expr": "2*x-1",
+                  "label": "y=2x-1",
+                  "color": "sky"
+                },
+                {
+                  "id": "f2",
+                  "expr": "-x+5",
+                  "label": "y=-x+5",
+                  "color": "yellow"
+                }
+              ],
+              "marks": [
+                {
+                  "id": "m1",
+                  "x": 2,
+                  "y": 3,
+                  "label": "交點(2,3)",
+                  "color": "red",
+                  "projectAxes": true
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "$\\begin{cases} y = 2x - 1 \\\\ y = -x + 5 \\end{cases}$",
+              "color": "white"
+            }
+          ]
+        },
+        {
+          "say": "[[@eq1]] 代數上把兩式 $y$ 相等，移項把 $-x$ 變 $+x$、$-1$ 變 $+1$，得到 $3x = 6$。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "eq",
+              "id": "eq1",
+              "lhs": [
+                {
+                  "tex": "2x"
+                },
+                {
+                  "tex": "-1",
+                  "color": "yellow",
+                  "moveTo": "right",
+                  "flippedTex": "+1"
+                }
+              ],
+              "rhs": [
+                {
+                  "tex": "-x",
+                  "color": "sky",
+                  "moveTo": "left",
+                  "flippedTex": "+x"
+                },
+                {
+                  "tex": "+5"
+                }
+              ],
+              "note": "代入消去後移項",
+              "result": "$3x = 6 \\Rightarrow x = 2$"
+            },
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "代回 $y = 2(2) - 1 = 3$",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 算出的 $(2, 3)$ 跟左圖紅點投影完全吻合！以後求交點，直接解聯立就對了。",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "underline",
+              "color": "emerald"
+            },
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "交點座標 $(2, 3)$"
+            },
+            {
+              "op": "tip",
+              "text": "圖形求交點 ＝ 代數解聯立"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

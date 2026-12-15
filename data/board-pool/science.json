@@ -1,0 +1,721 @@
+[
+  {
+    "id": "sci-gas-pressure",
+    "subject": "理化",
+    "label": "氣體分子碰撞與壓力",
+    "summary": "微觀撞壁反彈與巨觀多粒子碰撞 (vector) ＋ 壓力定義",
+    "raw": {
+      "title": "氣體壓力的微觀本質",
+      "beats": [
+        {
+          "say": "[[@t1]] 氣球為什麼能撐得鼓鼓的？[[@v1]] 你看左邊單一氣體分子撞擊器壁反彈，每次碰撞都會給器壁一個推力 $F$。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "氣體壓力與分子碰撞"
+            },
+            {
+              "op": "vector",
+              "id": "v1",
+              "zone": "left",
+              "bodies": [
+                {
+                  "id": "mol",
+                  "x": 18,
+                  "y": 50,
+                  "shape": "ball",
+                  "toX": 64,
+                  "toY": 50,
+                  "bounce": true,
+                  "label": "分子"
+                },
+                {
+                  "id": "w",
+                  "x": 72,
+                  "y": 50,
+                  "shape": "wall",
+                  "label": "器壁"
+                }
+              ],
+              "arrows": [
+                {
+                  "body": "w",
+                  "dx": 18,
+                  "dy": 0,
+                  "label": "推力 F",
+                  "color": "red"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "微觀：分子撞壁反彈施予正向力",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@v2]] 把鏡頭拉遠看巨觀世界，數以億計的分子每秒瘋狂撞擊單位面積，[[@l2]] 平均起來就是穩定的氣體壓力 $P$。",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "clear",
+              "keep": [
+                "t1"
+              ]
+            },
+            {
+              "op": "vector",
+              "id": "v2",
+              "zone": "left",
+              "zoomOut": true,
+              "bodies": [
+                {
+                  "id": "w2",
+                  "x": 76,
+                  "y": 50,
+                  "shape": "wall",
+                  "label": "容器壁"
+                }
+              ],
+              "arrows": [
+                {
+                  "body": "w2",
+                  "dx": 16,
+                  "dy": 0,
+                  "label": "壓力 P",
+                  "color": "yellow"
+                }
+              ],
+              "swarm": {
+                "count": 14,
+                "color": "sky"
+              }
+            },
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "$P = \\frac{F_{\\text{總}}}{A}$（單位面積正向力）",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "溫度升高或分子變密 $\\rightarrow$ 碰撞更頻密",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 所以氣體壓力本質上就是大量分子撞擊器壁的統計效果，你只要想「撞得越快、越多次」，壓力就越大！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "yellow"
+            },
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "壓力來源：分子頻繁撞擊器壁"
+            },
+            {
+              "op": "tip",
+              "text": "溫高密大撞得兇，氣體壓力就上升"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sci-wave-properties",
+    "subject": "理化",
+    "label": "橫波特徵與波速公式",
+    "summary": "橫波質點振動動畫 (wave) ＋ 波速公式 v=fλ",
+    "raw": {
+      "title": "橫波與波速公式",
+      "beats": [
+        {
+          "say": "[[@t1]] 你甩動繩子時，波往前跑，但繩子真的飛出去了嗎？[[@w1]] 看左圖，質點只在原地上下振動，傳遞的是能量！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "橫波與波速公式"
+            },
+            {
+              "op": "wave",
+              "id": "w1",
+              "zone": "left",
+              "mode": "transverse",
+              "wavelength": "λ",
+              "amplitude": "A",
+              "speedLabel": "波速 v",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "橫波：振動方向 $\\perp$ 波前進方向",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 相鄰兩波峰的距離叫波長 $\\lambda$，[[@l3]] 平衡點到波峰的高度叫振幅 $A$，決定能量大小。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 波長 $\\lambda$：相鄰波峰到波峰",
+              "color": "white"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 振幅 $A$：決定波動能量",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "underline",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@l4]] 每秒震動 $f$ 次、每次前進 $\\lambda$，[[@ans]] 所以波速 $v = f\\lambda$！記住同介質波速固定，頻率變大波長就變短。",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "line",
+              "id": "l4",
+              "text": "3. 波速公式：$v = f \\cdot \\lambda = \\frac{\\lambda}{T}$",
+              "color": "emerald"
+            },
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$v = f\\lambda$（同介質 $v$ 為定值）"
+            },
+            {
+              "op": "tip",
+              "text": "介質定波速，波源定頻率"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sci-ohm-series-circuit",
+    "subject": "理化",
+    "label": "串聯電路與歐姆定律",
+    "summary": "串聯動態電流流動 (circuit) ＋ 總電阻與分壓計算",
+    "raw": {
+      "title": "串聯電路與歐姆定律",
+      "beats": [
+        {
+          "say": "[[@t1]] 兩個電阻接成一條單行道就是串聯。[[@c1]] 你看左圖電流，經過 $R_1$ 和 $R_2$ 的電流大小處處相等！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "串聯電路與歐姆定律"
+            },
+            {
+              "op": "circuit",
+              "id": "c1",
+              "zone": "left",
+              "kind": "series",
+              "voltage": "12V",
+              "current": "2A",
+              "parts": [
+                {
+                  "label": "R₁",
+                  "value": "2Ω",
+                  "color": "sky"
+                },
+                {
+                  "label": "R₂",
+                  "value": "4Ω",
+                  "color": "yellow"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "串聯特性：$I_{\\text{總}} = I_1 = I_2$",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 串聯總電阻直接相加得 $6\\,\\Omega$，[[@l3]] 再用歐姆定律 $I = V/R$，馬上算出總電流是 $2\\,\\text{A}$。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. $R_{\\text{總}} = 2 + 4 = 6\\,\\Omega$",
+              "color": "white"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. $I = \\frac{12\\text{V}}{6\\Omega} = 2\\,\\text{A}$",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@l4]] 各自電壓則是 $V_1=4\\text{V}$、$V_2=8\\text{V}$，[[@ans]] 串聯電阻越大分到的電壓越大，加起來剛好是 $12\\text{V}$！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "line",
+              "id": "l4",
+              "text": "3. $V_1 = 2\\times2 = 4\\text{V}$，$V_2 = 2\\times4 = 8\\text{V}$",
+              "color": "emerald"
+            },
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$I = 2\\,\\text{A}$，$V_1:V_2 = R_1:R_2 = 1:2$"
+            },
+            {
+              "op": "tip",
+              "text": "串聯電流處處同，電壓照電阻比例分"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sci-convex-lens-real",
+    "subject": "理化",
+    "label": "凸透鏡一至兩倍焦距成像",
+    "summary": "三條主光線動態成像 (optics) ＋ 投影機放大實像",
+    "raw": {
+      "title": "凸透鏡放大實像成像",
+      "beats": [
+        {
+          "say": "[[@t1]] 如果你把物體移進 $F$ 到 $2F$ 之間，成像會變怎樣？[[@op1]] 看左邊凸透鏡，平行光過焦點、過鏡心直走。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "凸透鏡（$F < u < 2F$）"
+            },
+            {
+              "op": "optics",
+              "id": "op1",
+              "zone": "left",
+              "kind": "convex",
+              "objDist": 68,
+              "focal": 45,
+              "objLabel": "物體",
+              "imgLabel": "倒立放大實像"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "1. 平行主軸 $\\rightarrow$ 過右側焦點 $F$",
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 兩條折射光線跑到右側 $2F$ 以外才相交，[[@l3]] 因為是真實光線會聚，所以可以用紙屏承接成實像。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "2. 通過鏡心 $O$ $\\rightarrow$ 直線前進",
+              "color": "emerald"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "3. 交點落在 $2F$ 外，像高大於物高",
+              "color": "sky"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 結果得到倒立放大的實像！教室投影機和複式顯微鏡的物鏡，就是利用這個區間來放大影像。",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "倒立放大實像（投影機原理）"
+            },
+            {
+              "op": "tip",
+              "text": "物近像遠像變大，一倍焦距分虛實"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sci-lever-torque",
+    "subject": "理化",
+    "label": "槓桿原理與力矩平衡",
+    "summary": "天平槓桿力臂平衡 (balance) ＋ 順逆時針力矩計算",
+    "raw": {
+      "title": "槓桿原理與力矩平衡",
+      "beats": [
+        {
+          "say": "[[@t1]] 玩翹翹板時，瘦的人為什麼要坐遠一點才能平衡？[[@bal1]] 看左邊槓桿，轉動效果不只看力，還要乘上力臂！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "槓桿與力矩平衡"
+            },
+            {
+              "op": "balance",
+              "id": "bal1",
+              "zone": "left",
+              "leftLabel": "$60\\text{gw}$",
+              "rightLabel": "$30\\text{gw}$",
+              "leftArm": 1,
+              "rightArm": 2,
+              "tilt": 0
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "力矩公式：$\\tau = F \\times d$",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 左邊逆時針力矩是 $60 \\times 1 = 60$，[[@l3]] 右邊順時針力矩是 $30 \\times 2 = 60$，兩者相等就不轉動！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 逆時針力矩：$60 \\times 1 = 60$",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 順時針力矩：$30 \\times 2 = 60$",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "underline",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 只要順時針總力矩等於逆時針總力矩，槓桿就平衡。你記住「施力臂越長越省力」，生活工具都用得到！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "平衡條件：$F_1 d_1 = F_2 d_2$"
+            },
+            {
+              "op": "tip",
+              "text": "力臂長就省力，但必費時"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sci-energy-conservation",
+    "subject": "理化",
+    "label": "自由落體力學能守恆",
+    "summary": "位能與動能消長柱狀圖 (energy) ＋ 總能守恆計算",
+    "raw": {
+      "title": "力學能守恆定律",
+      "beats": [
+        {
+          "say": "[[@t1]] 忽略空氣阻力，把球從高處放手落下。[[@en1]] 你看左邊能量柱：高度下降時位能 $U$ 減少，動能 $K$ 同步增加！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "力學能守恆"
+            },
+            {
+              "op": "energy",
+              "id": "en1",
+              "zone": "left",
+              "items": [
+                {
+                  "label": "重力位能 U",
+                  "from": 95,
+                  "to": 15,
+                  "color": "sky"
+                },
+                {
+                  "label": "動能 K",
+                  "from": 5,
+                  "to": 85,
+                  "color": "yellow"
+                }
+              ],
+              "totalLabel": "總力學能 E = U + K 守恆"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "僅受重力時：$U + K = \\text{定值}$",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 減少的重力位能 $mgh$，會一滴不漏地轉換成動能 $\\frac{1}{2}mv^2$，[[@l3]] 兩邊把質量 $m$ 約掉，速度居然跟質量無關！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. $mgh = \\frac{1}{2}mv^2$",
+              "color": "white"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 落地速率 $v = \\sqrt{2gh}$",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 所以無論鐵球或木球，只要從同高度落下且無阻力，著地速率都一樣！這就是力學能守恆的威力。",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$\\Delta U_{\\text{減}} = \\Delta K_{\\text{增}}$，$v = \\sqrt{2gh}$"
+            },
+            {
+              "op": "tip",
+              "text": "無摩擦阻力，位能減多少、動能就增多少"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sci-water-heating-curve",
+    "subject": "理化",
+    "label": "水的三態加熱曲線與潛熱",
+    "summary": "溫度-時間相變曲線 (thermo) ＋ 潛熱平台判讀",
+    "raw": {
+      "title": "水的加熱曲線與潛熱",
+      "beats": [
+        {
+          "say": "[[@t1]] 持續加熱冰塊，溫度會一直直線上升嗎？[[@th1]] 你看左圖曲線，在 $0^\\circ\\text{C}$ 和 $100^\\circ\\text{C}$ 竟然出現了水平平台！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "三態相變與潛熱"
+            },
+            {
+              "op": "thermo",
+              "id": "th1",
+              "zone": "left",
+              "substance": "水",
+              "meltLabel": "熔點 0°C（固液共存）",
+              "boilLabel": "沸點 100°C（液氣共存）"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "斜坡段：吸熱升溫（$H = mS\\Delta T$）",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 水平段明明還在加熱，熱量跑哪去了？[[@l3]] 全部拿去打斷分子間束縛來改變狀態，這就是「潛熱」。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "水平段：溫度不變，發生相變化",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "熔化熱與汽化熱皆屬於潛熱",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 記住：斜坡看溫度變化，平台看狀態共存！你以後看到加熱曲線有水平段，就知道它是純物質。",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "水平平台 ＝ 純物質相變（溫度固定）"
+            },
+            {
+              "op": "tip",
+              "text": "斜坡升溫算比熱，平台共存算潛熱"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sci-chemical-recombine",
+    "subject": "理化",
+    "label": "質量守恆與原子重組",
+    "summary": "微觀粒子重組動畫 (reaction) ＋ 化學反應方程式平衡",
+    "raw": {
+      "title": "化學反應與原子重組",
+      "beats": [
+        {
+          "say": "[[@t1]] 氫氣燃燒變成水，物質變了，總質量會變嗎？[[@rx1]] 你看左邊微觀動畫，其實只是原子拆開再重新牽手！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "原子重組與質量守恆"
+            },
+            {
+              "op": "reaction",
+              "id": "rx1",
+              "zone": "left",
+              "mode": "recombine",
+              "left": [
+                {
+                  "label": "H₂",
+                  "count": 2,
+                  "color": "sky"
+                },
+                {
+                  "label": "O₂",
+                  "count": 1,
+                  "color": "red"
+                }
+              ],
+              "right": [
+                {
+                  "label": "H₂O",
+                  "count": 2,
+                  "color": "emerald"
+                }
+              ],
+              "note": "原子種類與數目不變"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "$2\\text{H}_2 + \\text{O}_2 \\rightarrow 2\\text{H}_2\\text{O}$",
+              "color": "white"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 你數數看：反應前有 4 顆氫、2 顆氧，反應後還是 4 顆氫、2 顆氧，[[@l3]] 一顆原子都沒憑空消失或誕生！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 反應前：4 個 H ＋ 2 個 O",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 反應後：4 個 H ＋ 2 個 O",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "underline",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 因為原子種類和數目完全守恆，所以密閉系統內總質量必定守恆。這也是平衡化學方程式的最高原則！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "原子重組不滅 $\\Rightarrow$ 反應前後總質量守恆"
+            },
+            {
+              "op": "tip",
+              "text": "分子會變，但原子種類與數目永不變"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

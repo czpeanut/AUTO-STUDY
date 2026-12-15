@@ -1,0 +1,279 @@
+[
+  {
+    "id": "eng-present-perfect",
+    "subject": "英文",
+    "label": "現在完成式時間軸概念",
+    "summary": "時態時間軸動畫 (timeline) ＋ since/for 用法辨析",
+    "raw": {
+      "title": "現在完成式核心概念",
+      "beats": [
+        {
+          "say": "[[@t1]] 很多人在過去式和現在完成式之間卡關。[[@tl1]] 你看左邊時間軸，現在完成式不是一個點，而是「過去一路連到現在」的線段！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "現在完成式 have + p.p."
+            },
+            {
+              "op": "timeline",
+              "id": "tl1",
+              "zone": "left",
+              "nowPos": 76,
+              "span": {
+                "from": 24,
+                "to": 76,
+                "label": "have lived 持續至今",
+                "color": "emerald"
+              },
+              "events": [
+                {
+                  "label": "Past",
+                  "sub": "2020",
+                  "pos": 24,
+                  "color": "sky"
+                },
+                {
+                  "label": "Now",
+                  "sub": "still here",
+                  "pos": 76,
+                  "color": "yellow"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "I have lived in Tainan since 2020.",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 如果你只說過去式 lived，代表現在已經搬走了；[[@l3]] 用 have lived 搭配 since 或 for，則強調現在還住在這！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. since ＋ 過去時間點（since 2020）",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. for ＋ 一段時間（for 6 years）",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "underline",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 只要句子想表達「到現在為止的持續或經驗」，就用 have/has + p.p.，記得絕不能和 yesterday 這種純過去時間連用！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "have/has + p.p. ＝ 連結過去到現在的橋樑"
+            },
+            {
+              "op": "tip",
+              "text": "since 接起點，for 接一段時間"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "eng-relative-clause",
+    "subject": "英文",
+    "label": "關係子句修飾先行詞",
+    "summary": "句型結構修飾箭頭 (grammar modTarget) ＋ who/which 選用",
+    "raw": {
+      "title": "關係子句修飾結構",
+      "beats": [
+        {
+          "say": "[[@t1]] 英文句子一長就看不懂？關鍵常在關係子句。[[@gr1]] 你看左邊箭頭，which I bought 整塊其實就是形容詞，回頭修飾 the book！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "關係子句修飾先行詞"
+            },
+            {
+              "op": "grammar",
+              "id": "gr1",
+              "zone": "left",
+              "tokens": [
+                {
+                  "text": "I",
+                  "role": "S",
+                  "color": "sky"
+                },
+                {
+                  "text": "love",
+                  "role": "V",
+                  "color": "red"
+                },
+                {
+                  "text": "the book",
+                  "role": "先行詞(O)",
+                  "color": "yellow"
+                },
+                {
+                  "text": "which I bought",
+                  "role": "關代子句",
+                  "color": "emerald",
+                  "modTarget": 2
+                }
+              ],
+              "note": "整塊子句當形容詞回指修飾",
+              "result": "我喜歡「我買的那本書」"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "先找主幹：I love the book.",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 關係代名詞怎麼選？先看前面的先行詞：人用 who，事物用 which，[[@l3]] 這裡 the book 是物，所以用 which（受格也可省略）。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 先行詞是人 $\\rightarrow$ who / that",
+              "color": "white"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 先行詞是物 $\\rightarrow$ which / that",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 讀長難句時，你先用括號把關代子句框起來，主詞動詞立刻現形，閱讀速度會快非常多！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "先抓主幹 S+V+O，再將關代子句翻成「……的」"
+            },
+            {
+              "op": "tip",
+              "text": "先行詞是人用 who，物用 which"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "eng-used-to-compare",
+    "subject": "英文",
+    "label": "used to 與 be used to 辨析",
+    "summary": "易混淆片語對照 (compare) ＋ 動詞型態檢核",
+    "raw": {
+      "title": "used to 與 be used to",
+      "beats": [
+        {
+          "say": "[[@t1]] 考題最愛考 used to 到底要接原形還是 V-ing！[[@cp1]] 你看左邊對照表，差別只在前面有沒有 be 動詞。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "used to 易混淆辨析"
+            },
+            {
+              "op": "compare",
+              "id": "cp1",
+              "zone": "left",
+              "leftTitle": "used to + V",
+              "rightTitle": "be used to + V-ing/N",
+              "pairs": [
+                {
+                  "left": "過去常常（現在已無）",
+                  "right": "習慣於某事物",
+                  "note": "語意",
+                  "color": "sky"
+                },
+                {
+                  "left": "to 為不定詞 $\\rightarrow$ 接原形 V",
+                  "right": "to 為介系詞 $\\rightarrow$ 接 V-ing",
+                  "note": "文法",
+                  "color": "yellow"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "He used to drink coffee.（以前常喝）",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 加上 be 或 get 變成 be used to，這裡的 to 是介系詞，所以後面一定要接名詞或動名詞 V-ing！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "He is used to drinking coffee.（習慣喝）",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "yellow"
+            },
+            {
+              "op": "note",
+              "id": "n1",
+              "text": "另注意：be used to + V 也可指「被用來……」"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 下次看到空格前有 used to，你先瞄一眼主詞後面有沒有 be/get，三秒就能選出正確動詞型態！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "無 be 接原形（過去習慣）；有 be 接 V-ing（習慣於）"
+            },
+            {
+              "op": "tip",
+              "text": "有 be 接 V-ing，無 be 接原形"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,286 @@
+[
+  {
+    "id": "chi-classical-inversion",
+    "subject": "國文",
+    "label": "文言文賓語提前倒裝句",
+    "summary": "倒裝移位還原動畫 (grammar moveTo) ＋ 「之」字提賓標記",
+    "raw": {
+      "title": "文言文賓語提前倒裝",
+      "beats": [
+        {
+          "say": "[[@t1]] 劉禹錫《陋室銘》最後寫「何陋之有」，為什麼語序怪怪的？[[@gr1]] 你看左邊動畫，其實是把賓語「何陋」拉到前面強調！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "賓語提前倒裝句"
+            },
+            {
+              "op": "grammar",
+              "id": "gr1",
+              "zone": "left",
+              "tokens": [
+                {
+                  "text": "何陋",
+                  "role": "賓語(提前)",
+                  "color": "yellow",
+                  "moveTo": 2
+                },
+                {
+                  "text": "之",
+                  "role": "助詞(無義)",
+                  "color": "white"
+                },
+                {
+                  "text": "有",
+                  "role": "謂語(動詞)",
+                  "color": "sky"
+                }
+              ],
+              "note": "「之」是賓語提前標記",
+              "result": "有何陋？（有什麼簡陋的呢？）"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "原句：何陋「之」有",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 中間的「之」不是「的」，也不是代詞，它只負責當路標提醒你：前面那塊才是動詞的賓語！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 還原語序：有 ＋ 何陋",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 同類例句：唯利是圖 $\\rightarrow$ 唯圖利",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 以後看到「……之＋動詞」或「唯……是＋動詞」，你就把「之／是」拿掉再把前後對調，句意立刻通順！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "去「之／是」再還原：何陋之有 ＝ 有何陋"
+            },
+            {
+              "op": "tip",
+              "text": "見「之／是」卡動前，必是賓語被提前"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "chi-ancient-modern-words",
+    "subject": "國文",
+    "label": "文言文古今異義詞辨析",
+    "summary": "古今義對照表 (compare) ＋ 經典詩文例證",
+    "raw": {
+      "title": "文言文古今異義詞",
+      "beats": [
+        {
+          "say": "[[@t1]] 讀文言文最怕「望文生義」，拿現代白話直接套進去！[[@cp1]] 你看左表這三個超高頻字，古今意思完全不同。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "高頻古今異義詞"
+            },
+            {
+              "op": "compare",
+              "id": "cp1",
+              "zone": "left",
+              "leftTitle": "古義（文言）",
+              "rightTitle": "今義（白話）",
+              "pairs": [
+                {
+                  "left": "走：快跑、奔逃",
+                  "right": "步行",
+                  "note": "兒童急走追黃蝶",
+                  "color": "sky"
+                },
+                {
+                  "left": "湯：熱水、滾水",
+                  "right": "菜湯",
+                  "note": "赴湯蹈火",
+                  "color": "yellow"
+                },
+                {
+                  "left": "去：離開",
+                  "right": "前往",
+                  "note": "大江東去",
+                  "color": "emerald"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "「走」在古文中多指奔跑（如走馬看花）",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 像「赴湯蹈火」的湯是滾燙熱水，可不是喝湯；[[@l3]] 「相去甚遠」的去是距離、離開，不是前往喔！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 赴「湯」蹈火 $\\rightarrow$ 跳進滾水",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 委而「去」之 $\\rightarrow$ 棄城離開",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "underline",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 遇到熟悉的單字卻翻起來怪怪的，你一定要警覺是不是古今異義，搭配成語記憶最不容易忘！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "走＝跑、湯＝熱水、去＝離開"
+            },
+            {
+              "op": "tip",
+              "text": "成語藏古義，別用白話硬套文言"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "chi-essay-structure",
+    "subject": "國文",
+    "label": "記敘文起承轉合脈絡",
+    "summary": "四階段寫作脈絡軸 (timeline) ＋ 轉折提昇技巧",
+    "raw": {
+      "title": "文章起承轉合脈絡",
+      "beats": [
+        {
+          "say": "[[@t1]] 寫作文常常寫成流水帳，怎麼救？[[@tl1]] 你看左邊的「起承轉合」脈絡軸，好文章一定有高低起伏的節奏！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "記敘文起承轉合"
+            },
+            {
+              "op": "timeline",
+              "id": "tl1",
+              "zone": "left",
+              "events": [
+                {
+                  "label": "起",
+                  "sub": "破題入景",
+                  "pos": 14,
+                  "color": "sky"
+                },
+                {
+                  "label": "承",
+                  "sub": "細節鋪敘",
+                  "pos": 38,
+                  "color": "white"
+                },
+                {
+                  "label": "轉",
+                  "sub": "衝突轉折",
+                  "pos": 66,
+                  "color": "yellow"
+                },
+                {
+                  "label": "合",
+                  "sub": "首尾呼應",
+                  "pos": 88,
+                  "color": "emerald"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "起、承：交代背景與事件經過",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 拿高分的靈魂在「轉」！一定要安排意外、挫折或心境轉變，[[@l3]] 最後在「合」呼應開頭並提煉體悟。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "關鍵「轉」：情緒反差或頓悟瞬間",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "收束「合」：呼應破題、昇華主旨",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 下次寫作前，你先花兩分鐘在草稿紙列出起承轉合四句大綱，文章結構馬上變得立體又流暢！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "起破題、承鋪陳、轉生波瀾、合扣主旨"
+            },
+            {
+              "op": "tip",
+              "text": "平鋪直敘難高分，有「轉」文章才有魂"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

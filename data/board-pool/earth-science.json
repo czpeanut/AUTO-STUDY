@@ -1,0 +1,286 @@
+[
+  {
+    "id": "earth-water-cycle",
+    "subject": "地科",
+    "label": "全球水循環與相變流程",
+    "summary": "循環流程圖 (flow cycle) ＋ 太陽能驅動機制",
+    "raw": {
+      "title": "全球水循環機制",
+      "beats": [
+        {
+          "say": "[[@t1]] 地球上的水用了幾十億年，為什麼都不會用完？[[@fl1]] 你看左邊水循環，全靠太陽能和重力不斷接力搬運！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "全球水循環"
+            },
+            {
+              "op": "flow",
+              "id": "fl1",
+              "zone": "left",
+              "layout": "cycle",
+              "nodes": [
+                {
+                  "label": "蒸發與蒸散",
+                  "badge": "吸熱",
+                  "color": "sky"
+                },
+                {
+                  "label": "凝結成雲",
+                  "badge": "放熱",
+                  "color": "yellow"
+                },
+                {
+                  "label": "降水落回地表",
+                  "badge": "重力",
+                  "color": "emerald"
+                },
+                {
+                  "label": "地表逕流與入滲",
+                  "badge": "回海洋",
+                  "color": "white"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "動力來源：太陽輻射 ＋ 地球重力",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 海水吸熱蒸發成水氣上升，在高空遇冷凝結放熱成雲，[[@l3]] 最後受重力降下雨水，經河川與地下水流回海洋。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 上升段：太陽驅動（蒸發吸熱）",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 下降段：重力驅動（降水與逕流）",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "underline",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 水循環不只維持總水量平衡，更把太陽能從低緯度搬運到高空與陸地，幫地球調節氣候！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "水循環 ＝ 太陽能與重力驅動的物質能量循環"
+            },
+            {
+              "op": "tip",
+              "text": "蒸發吸熱往天上，凝結放熱降人間"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "earth-seismic-waves",
+    "subject": "地科",
+    "label": "地震 P 波與 S 波差異",
+    "summary": "縱波與橫波雙幕動畫 (wave) ＋ 預警時間差原理",
+    "raw": {
+      "title": "地震 P 波與 S 波",
+      "beats": [
+        {
+          "say": "[[@t1]] 地震來時，為什麼常常先上下微震，幾秒後才左右劇烈搖晃？[[@w1]] 先看最先抵達的 P 波，它是壓縮疏密的縱波。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "地震 P 波與 S 波"
+            },
+            {
+              "op": "wave",
+              "id": "w1",
+              "zone": "left",
+              "mode": "longitudinal",
+              "wavelength": "λ",
+              "amplitude": "小",
+              "speedLabel": "P波（縱波較快）",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "P 波：縱波、波速最快、固液氣皆可傳",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@w2]] 緊接著抵達的是 S 波，它是上下左右剪動的橫波，[[@l2]] 雖然跑得較慢，但振幅大、破壞力強，且無法通過液體外核！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "clear",
+              "keep": [
+                "t1"
+              ]
+            },
+            {
+              "op": "wave",
+              "id": "w2",
+              "zone": "left",
+              "mode": "transverse",
+              "wavelength": "λ",
+              "amplitude": "大",
+              "speedLabel": "S波（橫波破壞強）",
+              "color": "red"
+            },
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "S 波：橫波、速度較慢、僅能通過固體",
+              "color": "red"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "離震央越遠，P 與 S 到達時間差越大",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 國家級地震警報正是抓準「P 波先到、S 波後到」的時間差，搶在劇烈搖晃前先通知你避難！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "sky"
+            },
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "P 波快先預警；S 波慢但破壞力大"
+            },
+            {
+              "op": "tip",
+              "text": "P 縱快穿三態，S 橫慢只走固體"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "earth-adiabatic-cooling",
+    "subject": "地科",
+    "label": "氣團上升冷卻與成雲致雨",
+    "summary": "成雲因果流程 (flow) ＋ 相變露點概念",
+    "raw": {
+      "title": "氣團上升與成雲機制",
+      "beats": [
+        {
+          "say": "[[@t1]] 為什麼高山迎風面特別容易起霧下雨？[[@fl1]] 你順著左圖看：空氣塊被迫上升時，外面氣壓變小，氣團就會膨脹。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "氣團上升與成雲"
+            },
+            {
+              "op": "flow",
+              "id": "fl1",
+              "zone": "left",
+              "layout": "vertical",
+              "nodes": [
+                {
+                  "label": "氣團受地形抬升",
+                  "badge": "氣壓降低",
+                  "color": "sky"
+                },
+                {
+                  "label": "絕熱膨脹降溫",
+                  "badge": "對外作功",
+                  "color": "white"
+                },
+                {
+                  "label": "溫度降至露點",
+                  "badge": "水氣飽和",
+                  "color": "yellow"
+                }
+              ],
+              "effects": [
+                {
+                  "label": "水氣凝結成小水滴（成雲）",
+                  "color": "emerald"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "關鍵：上升 $\\rightarrow$ 膨脹 $\\rightarrow$ 降溫",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 膨脹需要消耗自身內能，溫度一路下降直到「露點」，[[@l3]] 相對濕度衝到 $100\\%$，多餘水氣就凝結成雲滴了！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 氣溫降 $\\rightarrow$ 飽和水氣壓下降",
+              "color": "white"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 達露點（RH = 100%）$\\rightarrow$ 凝結成雲",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 反過來說，下沉氣流會壓縮增溫，雲滴蒸發就變晴天。你抓住「上升成雲、下沉晴朗」就穩拿分！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "上升膨脹降溫成雲；下沉壓縮增溫晴朗"
+            },
+            {
+              "op": "tip",
+              "text": "低壓上升易降雨，高壓下沉好天氣"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
