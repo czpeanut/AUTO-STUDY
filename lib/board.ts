@@ -362,9 +362,11 @@ export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
     }
 
     // 內容型板書（含 1. 2. 3. 條列與算式）嚴格維持 board[] 陣列順序，避免因語音錨點順序或漏標而錯亂倒置
-    if (isContent) {
+    if (op.op === 'clear') {
+      lastContentAtMs = Math.max(lastContentAtMs, Math.min(dur * 0.4, 380))
+    } else if (isContent) {
       atMs = Math.max(atMs, lastContentAtMs)
-      lastContentAtMs = Math.min(dur * 0.96, atMs + 40)
+      lastContentAtMs = Math.min(dur * 0.96, atMs + 60)
     }
 
     out.push({ item: { op, atMs: Math.max(0, Math.round(atMs)), drawMs: Math.round(drawMs) }, order: idx })

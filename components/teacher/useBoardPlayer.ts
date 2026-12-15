@@ -89,6 +89,7 @@ export function useBoardPlayer({
 
   const runRef = useRef(0)
   const ctrlRef = useRef<BeatCtrl | null>(null)
+  const exitTimersRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const rateRef = useRef<PlaybackRate>(1)
   const voiceModeRef = useRef<VoiceMode>(voiceMode)
   const fetchTtsRef = useRef(fetchTts)
@@ -97,6 +98,11 @@ export function useBoardPlayer({
   rateRef.current = rate
   voiceModeRef.current = voiceMode
   fetchTtsRef.current = fetchTts
+
+  const clearExitTimers = useCallback(() => {
+    exitTimersRef.current.forEach(t => clearTimeout(t))
+    exitTimersRef.current = []
+  }, [])
 
   const setRate = useCallback((r: PlaybackRate) => {
     setRateState(r)
@@ -114,12 +120,13 @@ export function useBoardPlayer({
   const stop = useCallback(() => {
     runRef.current++
     clearCtrlTimers(ctrlRef.current)
+    clearExitTimers()
     ctrlRef.current = null
     cancelBrowserSpeech()
     teacherRef.current?.stop()
     setPlaying(false)
     setPaused(false)
-  }, [teacherRef])
+  }, [clearExitTimers, teacherRef])
 
   const reset = useCallback(() => {
     stop()
@@ -134,9 +141,10 @@ export function useBoardPlayer({
   useEffect(() => () => {
     runRef.current++
     clearCtrlTimers(ctrlRef.current)
+    clearExitTimers()
     ctrlRef.current = null
     cancelBrowserSpeech()
-  }, [])
+  }, [clearExitTimers])
 
   const loadAudio = useCallback((text: string): Promise<AudioData> => {
     const fn = fetchTtsRef.current
@@ -148,6 +156,29 @@ export function useBoardPlayer({
     return ttsCacheRef.current.get(t)!
   }, [])
 
+  const triggerBoardOp = useCallback((runId: number, op: BoardOp, key: string, drawMs: number, beatIdx: number) => {
+    if (op.op === 'clear') {
+      const keep = new Set(op.keep ?? [])
+      const shouldKeep = (o: Placed) => {
+        if ('id' in o && o.id && keep.has(o.id)) return true
+        if ((o.op === 'mark' || o.op === 'point') && keep.has(o.target)) return true
+        return false
+      }
+      setOps(prev => {
+        const hasDoomed = prev.some(o => !shouldKeep(o) && !o.exiting)
+        if (!hasDoomed) return prev
+        return prev.map(o => (shouldKeep(o) ? o : { ...o, exiting: true }))
+      })
+      const t = setTimeout(() => {
+        if (runRef.current !== runId) return
+        setOps(prev => prev.filter(o => !o.exiting || shouldKeep(o)))
+      }, 360)
+      exitTimersRef.current.push(t)
+      return
+    }
+    setOps(prev => [...prev, { ...op, key, ms: drawMs, beat: beatIdx }])
+  }, [])
+
   const runLoop = useCallback((ctrl: BeatCtrl, onBeatComplete: () => void) => {
     const flushRemaining = () => {
       const effRate = ctrl.hasAudioBuffer ? 1 : rateRef.current
@@ -156,7 +187,7 @@ export function useBoardPlayer({
         ctrl.fired.add(k)
         const key = `${ctrl.runId}-${ctrl.beatIdx}-${k}`
         const drawMs = Math.max(120, Math.round(item.drawMs / effRate))
-        setOps(prev => applyBoardOp(prev, item.op, key, drawMs, ctrl.beatIdx))
+        triggerBoardOp(ctrl.runId, item.op, key, drawMs, ctrl.beatIdx)
       })
     }
 
@@ -173,7 +204,7 @@ export function useBoardPlayer({
         ctrl.fired.add(k)
         const key = `${ctrl.runId}-${ctrl.beatIdx}-${k}`
         const drawMs = Math.max(120, Math.round(item.drawMs / effRate))
-        setOps(prev => applyBoardOp(prev, item.op, key, drawMs, ctrl.beatIdx))
+        triggerBoardOp(ctrl.runId, item.op, key, drawMs, ctrl.beatIdx)
         if (item.op.op === 'point' || item.op.op === 'mark') {
           setActiveTargetId(item.op.target)
         } else if ('id' in item.op && item.op.id) {
@@ -199,7 +230,7 @@ export function useBoardPlayer({
 
     ctrl.lastTs = performance.now()
     ctrl.rafId = requestAnimationFrame(tick)
-  }, [])
+  }, [triggerBoardOp])
 
   const startBeat = useCallback(async (runId: number, s: Script, idx: number) => {
     if (runRef.current !== runId) return
@@ -224,7 +255,7 @@ export function useBoardPlayer({
     if (runRef.current !== runId) return
     if (s.beats[idx + 1]) void loadAudio(speakable(s.beats[idx + 1].say))
 
-    const estMs = Math.max(1800, Array.from(speechText).length * 210)
+    const estMs = Math.max(2100, Array.from(speechText).length * 220)
     const ctrl: BeatCtrl = {
       runId,
       script: s,
@@ -245,10 +276,14 @@ export function useBoardPlayer({
 
     const advance = () => {
       if (runRef.current !== runId || ctrl.paused) return
+      const effRate = ctrl.hasAudioBuffer ? 1 : rateRef.current
+      const hasClearNext = Boolean(s.beats[idx + 1]?.board.some(o => o.op === 'clear'))
+      // 換幕前留更充裕的停頓讓學生消化畫面，一般段落之間也增加停頓節奏
+      const pauseMs = Math.round((hasClearNext ? 1150 : 750) / effRate)
       ctrl.waitingNextTimer = setTimeout(() => {
         ctrl.waitingNextTimer = null
         if (runRef.current === runId && !ctrl.paused) void startBeat(runId, s, idx + 1)
-      }, 220)
+      }, pauseMs)
     }
 
     if (audio && teacherRef.current) {
@@ -268,7 +303,7 @@ export function useBoardPlayer({
           ctrl.scheduled.forEach((item, k) => {
             if (ctrl.fired.has(k)) return
             ctrl.fired.add(k)
-            setOps(prev => applyBoardOp(prev, item.op, `${runId}-${idx}-${k}`, 220, idx))
+            triggerBoardOp(runId, item.op, `${runId}-${idx}-${k}`, 220, idx)
           })
           advance()
         }
@@ -280,13 +315,14 @@ export function useBoardPlayer({
     if (voiceModeRef.current === 'browser') speakBrowser(speechText, rateRef.current)
     void teacherRef.current?.say(speechText, null)
     runLoop(ctrl, advance)
-  }, [loadAudio, runLoop, teacherRef])
+  }, [loadAudio, runLoop, teacherRef, triggerBoardOp])
 
   const play = useCallback(async (fromBeat = 0, customScript?: Script) => {
     const targetScript = customScript ?? script
     if (!targetScript || !targetScript.beats.length) return
     const id = ++runRef.current
     clearCtrlTimers(ctrlRef.current)
+    clearExitTimers()
     ctrlRef.current = null
     cancelBrowserSpeech()
     teacherRef.current?.stop()
@@ -300,7 +336,7 @@ export function useBoardPlayer({
     const startIdx = Math.max(0, Math.min(fromBeat, targetScript.beats.length - 1))
     setOps(startIdx === 0 ? [] : reconstructOpsBefore(targetScript, startIdx, id))
     await startBeat(id, targetScript, startIdx)
-  }, [script, startBeat, teacherRef])
+  }, [clearExitTimers, script, startBeat, teacherRef])
 
   const pause = useCallback(() => {
     const ctrl = ctrlRef.current

@@ -19,7 +19,7 @@ import {
 import AnimatedVisual, { AnimatedPlot, AnimatedVector, BOARD_COLORS } from '@/components/teacher/AnimatedVisual'
 import type { BoardColor, BoardOp } from '@/lib/board'
 
-export type Placed = BoardOp & { key: string; ms: number; beat?: number }
+export type Placed = BoardOp & { key: string; ms: number; beat?: number; exiting?: boolean }
 
 type Box = { x: number; y: number; w: number; h: number }
 
@@ -149,143 +149,145 @@ export default function Chalkboard({
       : {}
     const hoverCls = interactive ? 'cursor-pointer transition hover:bg-white/[0.04]' : ''
     const activeCls = isCurrentBeat ? 'ring-1 ring-sky-400/35 bg-sky-500/[0.06]' : ''
+    const exitCls = o.exiting ? 'board-exit pointer-events-none' : ''
+    const panelCls = o.exiting ? 'board-exit pointer-events-none' : 'board-panel-in'
 
     if (o.op === 'title') {
       return (
-        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit border-b-2 border-[#38bdf8]/70 pb-1 text-xl font-bold text-[#f8fafc] ${hoverCls}`}>
+        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit border-b-2 border-[#38bdf8]/70 pb-1 text-xl font-bold text-[#f8fafc] ${hoverCls} ${exitCls}`}>
           # <MathText>{o.text}</MathText>
         </div>
       )
     }
     if (o.op === 'line') {
       return (
-        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit px-1 py-0.5 text-lg leading-relaxed ${LINE_TONE[o.color] ?? LINE_TONE.white} ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit px-1 py-0.5 text-lg leading-relaxed ${LINE_TONE[o.color] ?? LINE_TONE.white} ${hoverCls} ${activeCls} ${exitCls}`}>
           <MathText>{o.text}</MathText>
         </div>
       )
     }
     if (o.op === 'note') {
       return (
-        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit px-1 text-sm text-[#cbd5e1] ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit px-1 text-sm text-[#cbd5e1] ${hoverCls} ${activeCls} ${exitCls}`}>
           <MathText>{o.text}</MathText>
         </div>
       )
     }
     if (o.op === 'answer') {
       return (
-        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit border-2 border-[#fb7185] bg-[#fb7185]/10 px-3 py-1 text-lg font-bold text-[#fecdd3] ${hoverCls}`}>
+        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit border-2 border-[#fb7185] bg-[#fb7185]/10 px-3 py-1 text-lg font-bold text-[#fecdd3] ${hoverCls} ${exitCls}`}>
           <MathText>{o.text}</MathText>
         </div>
       )
     }
     if (o.op === 'cross') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-fit p-1 ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-fit p-1 ${hoverCls} ${activeCls} ${panelCls}`}>
           <Cross op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'visual') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full overflow-x-auto border border-sky-400/20 bg-[#0d1f1c]/70 p-3 ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full overflow-x-auto border border-sky-400/20 bg-[#0d1f1c]/70 p-3 ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedVisual visual={o.visual} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'plot') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full overflow-x-auto border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5 ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full overflow-x-auto border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5 ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedPlot op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'vector') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full overflow-x-auto border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5 ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full overflow-x-auto border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5 ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedVector op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'eq') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedEquation op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'flow') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedFlow op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'wave') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedWave op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'circuit') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedCircuit op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'reaction') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedReaction op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'optics') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedOptics op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'balance') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedBalance op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'energy') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedEnergy op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'thermo') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedThermo op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'grammar') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedGrammar op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'timeline') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedTimeline op={o} ms={o.ms} />
         </div>
       )
     }
     if (o.op === 'compare') {
       return (
-        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls}`}>
+        <div key={o.key} data-op-id={opId} {...clickProps} className={`w-full ${hoverCls} ${activeCls} ${panelCls}`}>
           <AnimatedCompare op={o} ms={o.ms} />
         </div>
       )
@@ -302,8 +304,12 @@ export default function Chalkboard({
         .chalkboard { background: radial-gradient(120% 90% at 30% 20%, #1d3933, #142a26 60%, #0e201d); box-shadow: inset 0 0 36px rgba(0,0,0,.45) }
         .chalkboard::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .07;
           background-image: linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px); background-size: 28px 28px }
-        .chalk { animation: chalk-in var(--ms, 500ms) cubic-bezier(0.22, 1, 0.36, 1) both }
-        @keyframes chalk-in { from { clip-path: inset(0 100% 0 0); opacity: .35 } to { clip-path: inset(0 0 0 0); opacity: 1 } }
+        .chalk { animation: chalk-in var(--ms, 560ms) cubic-bezier(0.22, 1, 0.36, 1) both }
+        @keyframes chalk-in { from { clip-path: inset(0 100% 0 0); opacity: 0 } to { clip-path: inset(0 0 0 0); opacity: 1 } }
+        .board-panel-in { animation: board-panel-in 440ms cubic-bezier(0.22, 1, 0.36, 1) both }
+        @keyframes board-panel-in { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+        .board-exit { animation: board-exit 360ms cubic-bezier(0.4, 0, 1, 1) forwards !important }
+        @keyframes board-exit { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(-4px) } }
         .board-stroke { stroke-dasharray: 1; stroke-dashoffset: 1; animation: board-draw var(--dur, 450ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both }
         @keyframes board-draw { to { stroke-dashoffset: 0 } }
         .board-fade { animation: board-fade var(--dur, 240ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both }
@@ -405,11 +411,11 @@ export default function Chalkboard({
         .board-energy-bar { animation: board-energy-bar var(--dur, 1400ms) cubic-bezier(0.22, 1, 0.36, 1) both }
         @keyframes board-energy-bar { from { width: var(--from, 0%) } to { width: var(--to, 100%) } }
         .chalkboard .katex { color: inherit }
-        .board-paused .chalk, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar, .board-paused .board-move, .board-paused .board-bounce, .board-paused .board-impact, .board-paused .board-bounce-loop, .board-paused .board-impact-loop, .board-paused .board-arrow-loop, .board-paused .board-arrow-label-loop, .board-paused .board-zoom-out, .board-paused .board-swarm-ball, .board-paused .board-swarm-arrow, .board-paused .board-sum-pulse, .board-paused .board-flow-dash, .board-paused .board-current-dash, .board-paused .board-wave-shift, .board-paused .board-wave-stand, .board-paused .board-wave-bob, .board-paused .board-wave-long, .board-paused .board-react-drift, .board-paused .board-balance-beam, .board-paused .board-energy-bar {
+        .board-paused .chalk, .board-paused .board-panel-in, .board-paused .board-exit, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar, .board-paused .board-move, .board-paused .board-bounce, .board-paused .board-impact, .board-paused .board-bounce-loop, .board-paused .board-impact-loop, .board-paused .board-arrow-loop, .board-paused .board-arrow-label-loop, .board-paused .board-zoom-out, .board-paused .board-swarm-ball, .board-paused .board-swarm-arrow, .board-paused .board-sum-pulse, .board-paused .board-flow-dash, .board-paused .board-current-dash, .board-paused .board-wave-shift, .board-paused .board-wave-stand, .board-paused .board-wave-bob, .board-paused .board-wave-long, .board-paused .board-react-drift, .board-paused .board-balance-beam, .board-paused .board-energy-bar {
           animation-play-state: paused !important;
         }
         @media (prefers-reduced-motion: reduce) {
-          .chalk, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar, .board-move, .board-bounce, .board-impact, .board-bounce-loop, .board-impact-loop, .board-arrow-loop, .board-arrow-label-loop, .board-zoom-out, .board-swarm-ball, .board-swarm-arrow, .board-sum-pulse, .board-flow-dash, .board-current-dash, .board-wave-shift, .board-wave-stand, .board-wave-bob, .board-wave-long, .board-react-drift, .board-balance-beam, .board-energy-bar {
+          .chalk, .board-panel-in, .board-exit, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar, .board-move, .board-bounce, .board-impact, .board-bounce-loop, .board-impact-loop, .board-arrow-loop, .board-arrow-label-loop, .board-zoom-out, .board-swarm-ball, .board-swarm-arrow, .board-sum-pulse, .board-flow-dash, .board-current-dash, .board-wave-shift, .board-wave-stand, .board-wave-bob, .board-wave-long, .board-react-drift, .board-balance-beam, .board-energy-bar {
             animation: none !important; stroke-dashoffset: 0 !important; clip-path: none !important; opacity: 1 !important; transform: none !important;
           }
         }
