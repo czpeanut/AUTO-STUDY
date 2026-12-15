@@ -1,0 +1,67 @@
+{
+  "version": "1.0",
+  "commonRules": [
+    "共 3–5 段 beats（硬性 2–8 段），每段 say ≤ 80 字，使用一對一「你」稱呼學生。",
+    "在旁白唸到對應詞彙前插入 [[@id]] 時間錨點，達成音畫同步。",
+    "同畫面預算上限 14（line/title/note/answer=1, eq=2, 圖表模組=4, mark/point/clear/tip=0），換幕必用 clear。",
+    "所有圖表模組務必設定 \"zone\": \"left\"，文字算式放右側（不設 zone 或設 \"main\"）。",
+    "最後一段務必用 answer（紅框結論）或 tip（速解口訣）收尾。"
+  ],
+  "subjects": {
+    "數學": {
+      "recommendedOps": ["eq", "plot", "cross", "balance"],
+      "promptGuidance": "解方程式與多項式移項必用 eq（不同移項用 sky/yellow/red 區分並設定 moveTo 與 flippedTex）；函數交點與圖形必用 plot（加 showGrid 與 marks.projectAxes）；因式分解必用 cross；等式概念入門可用 balance。",
+      "specSubset": [
+        "{\"op\":\"eq\",\"id\":\"eq1\",\"lhs\":[{\"tex\":\"2x^2\"},{\"tex\":\"+3x\"},{\"tex\":\"-5\"}],\"rhs\":[{\"tex\":\"x^2\",\"color\":\"sky\",\"moveTo\":\"left\",\"flippedTex\":\"-x^2\"}],\"note\":\"移項變號\"}",
+        "{\"op\":\"plot\",\"id\":\"p1\",\"zone\":\"left\",\"xDomain\":[-3,4],\"yDomain\":[-2,10],\"showGrid\":true,\"funcs\":[{\"id\":\"f1\",\"expr\":\"x^2\",\"label\":\"y=x²\",\"color\":\"sky\"}],\"marks\":[{\"id\":\"m1\",\"x\":1,\"y\":1,\"label\":\"(1,1)\",\"color\":\"red\",\"projectAxes\":true}]}",
+        "{\"op\":\"cross\",\"id\":\"c1\",\"zone\":\"left\",\"left\":[\"3x\",\"x\"],\"right\":[\"+5\",\"-2\"],\"check\":\"3x·(-2)+x·5=-x\",\"result\":\"(3x+5)(x-2)\"}"
+      ]
+    },
+    "理化": {
+      "recommendedOps": ["vector", "wave", "circuit", "optics", "balance", "energy", "thermo", "reaction"],
+      "promptGuidance": "力學/運動/氣體碰撞用 vector（器壁用 shape:'wall'，飛越反彈用 toX/toY/bounce:true，巨觀多粒子用 zoomOut:true + swarm）；波動用 wave；電學用 circuit；透鏡成像用 optics；槓桿用 balance；能量守恆用 energy；三態相變用 thermo；化學粒子重組用 reaction。",
+      "specSubset": [
+        "{\"op\":\"vector\",\"id\":\"v1\",\"zone\":\"left\",\"zoomOut\":true,\"bodies\":[{\"id\":\"mol\",\"x\":18,\"y\":50,\"shape\":\"ball\",\"toX\":64,\"toY\":50,\"bounce\":true},{\"id\":\"w\",\"x\":70,\"y\":50,\"shape\":\"wall\",\"label\":\"器壁\"}],\"arrows\":[{\"body\":\"w\",\"dx\":20,\"dy\":0,\"label\":\"推力 F\",\"color\":\"red\"}]}",
+        "{\"op\":\"wave\",\"id\":\"w1\",\"zone\":\"left\",\"mode\":\"transverse|longitudinal|standing\",\"wavelength\":\"λ\",\"amplitude\":\"A\",\"speedLabel\":\"波速 v\",\"color\":\"sky\"}",
+        "{\"op\":\"optics\",\"id\":\"op1\",\"zone\":\"left\",\"kind\":\"convex|concave\",\"objDist\":90,\"focal\":45,\"objLabel\":\"物體\",\"imgLabel\":\"倒立實像\"}",
+        "{\"op\":\"circuit\",\"id\":\"c1\",\"zone\":\"left\",\"kind\":\"series|parallel\",\"voltage\":\"6V\",\"current\":\"2A\",\"parts\":[{\"label\":\"R₁\",\"value\":\"3Ω\",\"color\":\"sky\"}]}",
+        "{\"op\":\"energy\",\"id\":\"en1\",\"zone\":\"left\",\"items\":[{\"label\":\"位能 U\",\"from\":90,\"to\":20,\"color\":\"sky\"},{\"label\":\"動能 K\",\"from\":10,\"to\":80,\"color\":\"yellow\"}],\"totalLabel\":\"總力學能守恆 E\"}",
+        "{\"op\":\"thermo\",\"id\":\"th1\",\"zone\":\"left\",\"substance\":\"水\",\"meltLabel\":\"熔點 0°C\",\"boilLabel\":\"沸點 100°C\"}"
+      ]
+    },
+    "生物": {
+      "recommendedOps": ["flow", "reaction", "compare"],
+      "promptGuidance": "生理機制、神經內分泌、代謝與生態循環必用 flow（vertical/horizontal/cycle）；細胞擴散滲透必用 reaction（mode:'diffusion'）；構造功能或呼吸/光合比較可用 compare。",
+      "specSubset": [
+        "{\"op\":\"flow\",\"id\":\"fl1\",\"zone\":\"left\",\"layout\":\"vertical|cycle\",\"nodes\":[{\"label\":\"刺激\",\"color\":\"yellow\"},{\"label\":\"交感神經\",\"badge\":\"自主神經\",\"color\":\"sky\"}],\"effects\":[{\"label\":\"心跳加快\",\"color\":\"red\"}]}",
+        "{\"op\":\"reaction\",\"id\":\"rx1\",\"zone\":\"left\",\"mode\":\"diffusion\",\"left\":[{\"label\":\"高濃度溶質\",\"count\":4,\"color\":\"sky\"}],\"right\":[{\"label\":\"低濃度\",\"count\":1,\"color\":\"emerald\"}]}"
+      ]
+    },
+    "地科": {
+      "recommendedOps": ["flow", "wave", "thermo"],
+      "promptGuidance": "水循環、碳循環、板塊對流與天氣系統因果必用 flow（cycle/vertical）；地震 P/S 波用 wave（longitudinal/transverse）；氣團升溫冷卻相變可用 thermo。",
+      "specSubset": [
+        "{\"op\":\"flow\",\"id\":\"fl1\",\"zone\":\"left\",\"layout\":\"cycle\",\"nodes\":[{\"label\":\"蒸發\",\"color\":\"sky\"},{\"label\":\"凝結成雲\",\"color\":\"yellow\"},{\"label\":\"降水\",\"color\":\"emerald\"}]}",
+        "{\"op\":\"wave\",\"id\":\"w1\",\"zone\":\"left\",\"mode\":\"longitudinal\",\"speedLabel\":\"P波（縱波較快）\",\"color\":\"yellow\"}"
+      ]
+    },
+    "英文": {
+      "recommendedOps": ["timeline", "grammar", "compare"],
+      "promptGuidance": "時態題（完成式/進行式/過去式）必用 timeline；五大句型、關係子句修飾、被動語態與疑問句倒裝必用 grammar（modTarget 指向被修飾詞、moveTo 指向移位位置）；易混淆字詞與字根字首拆解必用 compare。",
+      "specSubset": [
+        "{\"op\":\"timeline\",\"id\":\"tl1\",\"zone\":\"left\",\"nowPos\":72,\"span\":{\"from\":26,\"to\":72,\"label\":\"have + p.p. 持續至今\",\"color\":\"emerald\"},\"events\":[{\"label\":\"Past\",\"sub\":\"3 years ago\",\"pos\":26,\"color\":\"sky\"},{\"label\":\"Now\",\"pos\":72,\"color\":\"yellow\"}]}",
+        "{\"op\":\"grammar\",\"id\":\"gr1\",\"zone\":\"left\",\"tokens\":[{\"text\":\"I\",\"role\":\"S\",\"color\":\"sky\"},{\"text\":\"read\",\"role\":\"V\",\"color\":\"red\"},{\"text\":\"the book\",\"role\":\"O\",\"color\":\"yellow\"},{\"text\":\"which I bought\",\"role\":\"關代子句\",\"color\":\"emerald\",\"modTarget\":2}],\"note\":\"回指修飾先行詞\"}",
+        "{\"op\":\"compare\",\"id\":\"cp1\",\"zone\":\"left\",\"leftTitle\":\"used to + V\",\"rightTitle\":\"be used to + V-ing\",\"pairs\":[{\"left\":\"過去習慣（現在已無）\",\"right\":\"習慣於某事物\",\"color\":\"sky\"}]}"
+      ]
+    },
+    "國文": {
+      "recommendedOps": ["grammar", "compare", "timeline"],
+      "promptGuidance": "文言文倒裝句（賓語提前、主謂倒裝）必用 grammar（moveTo 指向還原位置）；古今異義、一詞多義、修辭對偶映襯必用 compare；朝代文學流變或文章起承轉合必用 timeline。",
+      "specSubset": [
+        "{\"op\":\"grammar\",\"id\":\"gr1\",\"zone\":\"left\",\"tokens\":[{\"text\":\"何陋\",\"role\":\"賓語(提前)\",\"color\":\"yellow\",\"moveTo\":2},{\"text\":\"之\",\"role\":\"助詞\",\"color\":\"white\"},{\"text\":\"有\",\"role\":\"謂語\",\"color\":\"sky\"}],\"note\":\"賓語提前倒裝\",\"result\":\"有何陋？\"}",
+        "{\"op\":\"compare\",\"id\":\"cp1\",\"zone\":\"left\",\"leftTitle\":\"古義（文言）\",\"rightTitle\":\"今義（白話）\",\"pairs\":[{\"left\":\"走（快跑）\",\"right\":\"步行\",\"note\":\"兒童急走追黃蝶\",\"color\":\"sky\"}]}",
+        "{\"op\":\"timeline\",\"id\":\"tl1\",\"zone\":\"left\",\"events\":[{\"label\":\"起\",\"sub\":\"破題\",\"pos\":15,\"color\":\"sky\"},{\"label\":\"承\",\"sub\":\"鋪敘\",\"pos\":38,\"color\":\"white\"},{\"label\":\"轉\",\"sub\":\"轉折\",\"pos\":65,\"color\":\"yellow\"},{\"label\":\"合\",\"sub\":\"收束\",\"pos\":88,\"color\":\"emerald\"}]}"
+      ]
+    }
+  }
+}

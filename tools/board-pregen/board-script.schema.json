@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://auto-study.vercel.app/schemas/board-script.schema.json",
+  "title": "AUTO-STUDY Dynamic Chalkboard Script",
+  "description": "Schema for pre-generated dynamic chalkboard scripts consumed by cleanScript() in lib/board.ts",
+  "type": "object",
+  "required": ["title", "beats"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 24 },
+    "beats": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["say", "board"],
+        "properties": {
+          "say": { "type": "string", "minLength": 1, "maxLength": 180 },
+          "emo": {
+            "type": "string",
+            "enum": ["smile", "happy", "surprised", "explain", "think", "shy", "sad"]
+          },
+          "board": {
+            "type": "array",
+            "maxItems": 8,
+            "items": { "$ref": "#/$defs/BoardOp" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "BoardColor": { "type": "string", "enum": ["white", "yellow", "sky", "red", "emerald"] },
+    "BoardZone": { "type": "string", "enum": ["left", "main"] },
+    "BoardId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,24}$" },
+    "BoardOp": {
+      "type": "object",
+      "required": ["op"],
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "title", "line", "note", "answer", "tip",
+            "mark", "point", "clear",
+            "eq", "plot", "cross", "vector", "visual",
+            "flow", "wave", "circuit", "reaction",
+            "optics", "balance", "energy", "thermo",
+            "grammar", "timeline", "compare"
+          ]
+        },
+        "id": { "$ref": "#/$defs/BoardId" },
+        "zone": { "$ref": "#/$defs/BoardZone" },
+        "color": { "$ref": "#/$defs/BoardColor" },
+        "text": { "type": "string" },
+        "target": { "$ref": "#/$defs/BoardId" },
+        "style": { "type": "string", "enum": ["highlight", "underline", "circle", "cross-out"] },
+        "keep": { "type": "array", "items": { "$ref": "#/$defs/BoardId" }, "maxItems": 8 }
+      }
+    }
+  }
+}

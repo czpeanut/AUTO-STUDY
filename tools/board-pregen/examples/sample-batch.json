@@ -1,0 +1,83 @@
+[
+  {
+    "id": "math-linear-balance",
+    "subject": "數學",
+    "label": "一元一次方程式移項",
+    "summary": "分色移項變號 (eq) ＋ 答案驗算",
+    "raw": {
+      "title": "一元一次方程式移項",
+      "beats": [
+        {
+          "say": "[[@t1]] 我們來解 $3x + 5 = x + 13$。[[@eq1]] 把右邊的 $x$ 移到左邊變 $-x$，左邊的 $+5$ 移到右邊變 $-5$。",
+          "emo": "explain",
+          "board": [
+            { "op": "title", "id": "t1", "text": "解 $3x + 5 = x + 13$" },
+            {
+              "op": "eq",
+              "id": "eq1",
+              "lhs": [
+                { "tex": "3x" },
+                { "tex": "+5", "color": "yellow", "moveTo": "right", "flippedTex": "-5" }
+              ],
+              "rhs": [
+                { "tex": "x", "color": "sky", "moveTo": "left", "flippedTex": "-x" },
+                { "tex": "+13" }
+              ],
+              "note": "同類項集中",
+              "result": "$2x = 8$"
+            }
+          ]
+        },
+        {
+          "say": "[[@l1]] 化簡成 $2x = 8$ 後，[[@ans]] 兩邊同除以 $2$，馬上得到 $x = 4$！",
+          "emo": "happy",
+          "board": [
+            { "op": "line", "id": "l1", "text": "$3x - x = 13 - 5 \\Rightarrow 2x = 8$", "color": "sky" },
+            { "op": "answer", "id": "ans", "text": "$x = 4$" },
+            { "op": "tip", "text": "移項過等號，正負一定要變號" }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "physics-convex-lens",
+    "subject": "理化",
+    "label": "凸透鏡兩倍焦距外成像",
+    "summary": "三條主光線動態成像 (optics) ＋ 實像特徵",
+    "raw": {
+      "title": "凸透鏡成像規律",
+      "beats": [
+        {
+          "say": "[[@op1]] 把物體放在兩倍焦距外，看左邊兩條主光線：平行主軸的會過焦點，過鏡心的直線前進。",
+          "emo": "explain",
+          "board": [
+            { "op": "title", "id": "t1", "text": "凸透鏡成像（$u > 2F$）" },
+            {
+              "op": "optics",
+              "id": "op1",
+              "zone": "left",
+              "kind": "convex",
+              "objDist": 120,
+              "focal": 45,
+              "objLabel": "物體",
+              "imgLabel": "倒立縮小實像"
+            },
+            { "op": "line", "id": "l1", "text": "1. 平行主軸 $\\rightarrow$ 折射過焦點 $F$", "color": "red" },
+            { "op": "line", "id": "l2", "text": "2. 通過鏡心 $O$ $\\rightarrow$ 方向不變", "color": "emerald" }
+          ]
+        },
+        {
+          "say": "[[@l3]] 兩條光線在右側 $F$ 與 $2F$ 之間會聚，[[@ans]] 形成倒立縮小的實像，照相機就是這個原理！",
+          "emo": "happy",
+          "board": [
+            { "op": "line", "id": "l3", "text": "3. 像距落在 $F \\sim 2F$ 之間", "color": "sky" },
+            { "op": "mark", "target": "l3", "style": "highlight", "color": "sky" },
+            { "op": "answer", "id": "ans", "text": "倒立縮小實像（照相機）" },
+            { "op": "tip", "text": "物遠像近像變小，實像皆倒立" }
+          ]
+        }
+      ]
+    }
+  }
+]
