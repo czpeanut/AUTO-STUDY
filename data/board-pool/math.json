@@ -429,5 +429,588 @@
         }
       ]
     }
+  },
+  {
+    "id": "math-fraction-equation",
+    "subject": "數學",
+    "label": "去分母解分數方程式",
+    "summary": "同乘最小公倍數去分母 ＋ 分色移項變號 (eq)",
+    "raw": {
+      "title": "去分母解分數方程式",
+      "beats": [
+        {
+          "say": "[[@t1]] 看到分數方程式別硬通分！[[@l1]] 你先找分母 $2$ 和 $3$ 的最小公倍數 $6$，等號兩邊同乘 $6$。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "去分母解方程式"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "原式：$\\frac{x}{2} + 1 = \\frac{x}{3} + 3$",
+              "color": "white"
+            },
+            {
+              "op": "note",
+              "id": "n1",
+              "text": "兩邊每一項都要乘 $6$，常數別漏掉"
+            }
+          ]
+        },
+        {
+          "say": "[[@eq1]] 約分後變成整數 $3x + 6 = 2x + 18$！把 $2x$ 移到左邊變 $-2x$，$+6$ 移到右邊變 $-6$。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "eq",
+              "id": "eq1",
+              "lhs": [
+                {
+                  "tex": "3x"
+                },
+                {
+                  "tex": "+6",
+                  "color": "yellow",
+                  "moveTo": "right",
+                  "flippedTex": "-6"
+                }
+              ],
+              "rhs": [
+                {
+                  "tex": "2x",
+                  "color": "sky",
+                  "moveTo": "left",
+                  "flippedTex": "-2x"
+                },
+                {
+                  "tex": "+18"
+                }
+              ],
+              "note": "同乘 6 去分母後移項",
+              "result": "$x = 12$"
+            },
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "$3x - 2x = 18 - 6$",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 馬上算出 $x = 12$！記住最常見陷阱是「常數項忘了乘最小公倍數」，你一定要每項都乘到。",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "sky"
+            },
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$x = 12$"
+            },
+            {
+              "op": "tip",
+              "text": "同乘公倍數去分母，常數項也要乘"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-inequality-flip",
+    "subject": "數學",
+    "label": "一元一次不等式乘負變號",
+    "summary": "移項化簡 (eq) ＋ 同乘除負數不等號反轉",
+    "raw": {
+      "title": "不等式乘負數必轉向",
+      "beats": [
+        {
+          "say": "[[@t1]] 解不等式和解方程式幾乎一樣，只有一個致命陷阱！[[@eq1]] 我們先移項把 $5x$ 移左邊、$-4$ 移右邊。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "不等式乘負變號"
+            },
+            {
+              "op": "eq",
+              "id": "eq1",
+              "lhs": [
+                {
+                  "tex": "2x"
+                },
+                {
+                  "tex": "-4",
+                  "color": "yellow",
+                  "moveTo": "right",
+                  "flippedTex": "+4"
+                }
+              ],
+              "rhs": [
+                {
+                  "tex": "5x",
+                  "color": "sky",
+                  "moveTo": "left",
+                  "flippedTex": "-5x"
+                },
+                {
+                  "tex": "+8"
+                }
+              ],
+              "note": "加減移項方向不變",
+              "result": "$-3x > 12$"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "化簡得：$-3x > 12$",
+              "color": "white"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 注意！現在兩邊要同除以負數 $-3$，[[@l3]] 就像 $2 > 1$ 乘 $-1$ 變 $-2 < -1$，不等號必須立刻反轉！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "兩邊同除以 $-3$（負數！）",
+              "color": "red"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "大於 $>$ 必須翻轉成小於 $<$",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 所以答案是 $x < -4$！你每次最後一步要除以負係數時，先在心裡大喊一聲「轉向」，就絕不會錯。",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$x < -4$"
+            },
+            {
+              "op": "tip",
+              "text": "加減移項不動向，乘除負數必轉向"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-cross-leading-one",
+    "subject": "數學",
+    "label": "首項係數為1的十字交乘",
+    "summary": "十字交乘 (cross) ＋ 常數項積與和速拆法",
+    "raw": {
+      "title": "十字交乘：找積與和",
+      "beats": [
+        {
+          "say": "[[@t1]] 遇到 $x^2 - 5x - 14 = 0$ 這種首項係數是 $1$ 的題目最爽快！[[@l1]] 你只要找兩數相乘是 $-14$、相加是 $-5$。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "十字交乘找積與和"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "題目：$x^2 - 5x - 14 = 0$",
+              "color": "white"
+            },
+            {
+              "op": "note",
+              "id": "n1",
+              "text": "積為 $-14$（異號），和為 $-5$（負的大）"
+            }
+          ]
+        },
+        {
+          "say": "[[@c1]] 看左邊試 $-7$ 和 $+2$：相乘等於 $-14$，交叉相加 $-7x + 2x = -5x$，一次命中！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "cross",
+              "id": "c1",
+              "zone": "left",
+              "left": [
+                "x",
+                "x"
+              ],
+              "right": [
+                "-7",
+                "+2"
+              ],
+              "check": "x·2+x·(-7)=-5x",
+              "result": "(x-7)(x+2)"
+            },
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "因式分解：$(x - 7)(x + 2) = 0$",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "underline",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 馬上讀出 $x = 7$ 或 $x = -2$。常數項為負就拆成一正一負，大數跟著中間項正負號走！",
+          "emo": "smile",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$x = 7$ 或 $x = -2$"
+            },
+            {
+              "op": "tip",
+              "text": "常數負拆異號，大數跟中間項同號"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-parabola-roots",
+    "subject": "數學",
+    "label": "二次函數與x軸交點",
+    "summary": "拋物線交點繪圖 (plot) ＋ 判別式與實根個數",
+    "raw": {
+      "title": "拋物線與 x 軸交點",
+      "beats": [
+        {
+          "say": "[[@t1]] 二次函數圖形和 $x$ 軸有幾個交點？[[@p1]] 你看左圖 $y = x^2 - 2x - 3$，它剛好在 $(-1,0)$ 和 $(3,0)$ 穿過 $x$ 軸！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "拋物線與 x 軸交點"
+            },
+            {
+              "op": "plot",
+              "id": "p1",
+              "zone": "left",
+              "xDomain": [
+                -2,
+                5
+              ],
+              "yDomain": [
+                -5,
+                6
+              ],
+              "showGrid": true,
+              "funcs": [
+                {
+                  "id": "f1",
+                  "expr": "x^2-2*x-3",
+                  "label": "y=x²-2x-3",
+                  "color": "sky"
+                }
+              ],
+              "marks": [
+                {
+                  "id": "m1",
+                  "x": -1,
+                  "y": 0,
+                  "label": "(-1,0)",
+                  "color": "red",
+                  "projectAxes": false
+                },
+                {
+                  "id": "m2",
+                  "x": 3,
+                  "y": 0,
+                  "label": "(3,0)",
+                  "color": "red",
+                  "projectAxes": false
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "令 $y=0$：$(x-3)(x+1)=0$",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 其實不畫圖也能預知交點數！直接算判別式 $D = b^2 - 4ac$：[[@l3]] 這裡 $D = 16 > 0$，所以必有兩相異交點。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "$D = (-2)^2 - 4(1)(-3) = 16 > 0$",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "$D>0$ 兩交點；$D=0$ 相切；$D<0$ 不相交",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 記住：求 $x$ 軸交點就是解 $y=0$，判別式 $D$ 正負直接決定拋物線有沒有切過 $x$ 軸！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "交點 $(-1,0)$、$(3,0)$（$D>0$ 兩相異點）"
+            },
+            {
+              "op": "tip",
+              "text": "判別式定交點：正二、零一、負無交點"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-inverse-proportion",
+    "subject": "數學",
+    "label": "反比函數與雙曲線特性",
+    "summary": "反比雙曲線繪圖 (plot) ＋ 矩形面積定值意義",
+    "raw": {
+      "title": "反比函數與雙曲線",
+      "beats": [
+        {
+          "say": "[[@t1]] 什麼是反比？就是 $x$ 乘 $y$ 永遠等於定值 $k$！[[@p1]] 你看左圖 $y = \\frac{6}{x}$，當 $x$ 變大，$y$ 就成比例縮小。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "反比函數 xy = k"
+            },
+            {
+              "op": "plot",
+              "id": "p1",
+              "zone": "left",
+              "xDomain": [
+                0.5,
+                7
+              ],
+              "yDomain": [
+                0,
+                7
+              ],
+              "showGrid": true,
+              "funcs": [
+                {
+                  "id": "f1",
+                  "expr": "6/x",
+                  "label": "y=6/x",
+                  "color": "sky"
+                }
+              ],
+              "marks": [
+                {
+                  "id": "m1",
+                  "x": 2,
+                  "y": 3,
+                  "label": "(2,3)",
+                  "color": "red",
+                  "projectAxes": true
+                },
+                {
+                  "id": "m2",
+                  "x": 3,
+                  "y": 2,
+                  "label": "(3,2)",
+                  "color": "yellow",
+                  "projectAxes": true
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "關係式：$xy = 6$（乘積為定值）",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 你仔細看紅點 $(2,3)$ 和黃點 $(3,2)$ 投影到坐標軸圍出的長方形，[[@l3]] 面積都是 $2\\times 3 = 6$，永遠相等！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 圖形為雙曲線，永不碰觸兩坐標軸",
+              "color": "white"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 曲線上任一點投影矩形面積 ＝ $|k|$",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 下次看到題目問反比圖形圍出的長方形面積，你連座標都不用算，直接寫 $|k|$ 就秒殺！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$xy = k$（$k\\neq 0$），投影矩形面積恆為 $|k|$"
+            },
+            {
+              "op": "tip",
+              "text": "正比看商定值，反比看積定值"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-absolute-value-plot",
+    "subject": "數學",
+    "label": "絕對值函數與V字折點",
+    "summary": "絕對值函數繪圖 (plot) ＋ 折點最小值判讀",
+    "raw": {
+      "title": "絕對值函數 V 字圖形",
+      "beats": [
+        {
+          "say": "[[@t1]] 絕對值在數線上代表距離，畫成函數長什麼樣？[[@p1]] 你看左圖 $y = |x-2| + 1$，是一個對稱的 V 字形！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "絕對值函數圖形"
+            },
+            {
+              "op": "plot",
+              "id": "p1",
+              "zone": "left",
+              "xDomain": [
+                -1,
+                5
+              ],
+              "yDomain": [
+                0,
+                6
+              ],
+              "showGrid": true,
+              "funcs": [
+                {
+                  "id": "f1",
+                  "expr": "abs(x-2)+1",
+                  "label": "y=|x-2|+1",
+                  "color": "emerald"
+                }
+              ],
+              "marks": [
+                {
+                  "id": "m1",
+                  "x": 2,
+                  "y": 1,
+                  "label": "折點(2,1)",
+                  "color": "red",
+                  "projectAxes": true
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "令絕對值內為零：$x - 2 = 0 \\Rightarrow x = 2$",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 因為絕對值最小只能是 $0$，所以折點就落在 $x=2$ 的地方，[[@l3]] 代回去立刻得到最小值 $y = 1$。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. $|x - 2| \\ge 0$ 恆成立",
+              "color": "white"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. $x=2$ 時有最小值 $y = 0 + 1 = 1$",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "underline",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 找絕對值函數極值超簡單：讓絕對值裡面變零，折點座標和最小值一次搞定！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "折點 $(2, 1)$，對稱軸 $x = 2$，最小值 $1$"
+            },
+            {
+              "op": "tip",
+              "text": "令絕對值為零，秒找 V 字折點"
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

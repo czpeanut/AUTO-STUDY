@@ -274,5 +274,571 @@
         }
       ]
     }
+  },
+  {
+    "id": "bio-blood-sugar-homeostasis",
+    "subject": "生物",
+    "label": "血糖恆定與胰島素調節",
+    "summary": "內分泌負回饋流程 (flow vertical) ＋ 胰島素降血糖",
+    "raw": {
+      "title": "血糖恆定與胰島素",
+      "beats": [
+        {
+          "say": "[[@t1]] 你剛吃完一碗滷肉飯，血糖瞬間飆升，身體怎麼把它壓回安全值？[[@fl1]] 看左邊流程，全靠胰島分泌胰島素！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "飯後血糖恆定調節"
+            },
+            {
+              "op": "flow",
+              "id": "fl1",
+              "zone": "left",
+              "layout": "vertical",
+              "nodes": [
+                {
+                  "label": "進食消化吸收",
+                  "badge": "血糖升高",
+                  "color": "yellow"
+                },
+                {
+                  "label": "胰島偵測刺激",
+                  "badge": "內分泌腺",
+                  "color": "white"
+                },
+                {
+                  "label": "分泌胰島素",
+                  "badge": "入血運送",
+                  "color": "sky"
+                }
+              ],
+              "effects": [
+                {
+                  "label": "細胞加速利用葡萄糖",
+                  "color": "emerald"
+                },
+                {
+                  "label": "肝臟合成肝糖儲存",
+                  "color": "emerald"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "胰島素：唯一能降低血糖的激素",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 胰島素會把多餘葡萄糖存成肝糖，讓血糖順利下降；[[@l3]] 反之飢餓血糖太低時，則由升糖素把肝糖拆回葡萄糖！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 血糖高 $\\rightarrow$ 胰島素（葡萄糖變肝糖）",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 血糖低 $\\rightarrow$ 升糖素（肝糖變葡萄糖）",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 這種「高了就壓低、低了就拉高」的機制就是負回饋，胰島素與升糖素就像油門跟煞車一起顧好血糖！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "胰島素降血糖；升糖素與腎上腺素升血糖"
+            },
+            {
+              "op": "tip",
+              "text": "飯後胰島素存肝糖，飢餓升糖素拆肝糖"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "bio-reflex-arc",
+    "subject": "生物",
+    "label": "縮手反射弧神經傳導",
+    "summary": "反射弧橫向傳導鏈 (flow horizontal) ＋ 脊髓中樞保護機制",
+    "raw": {
+      "title": "縮手反射弧傳導路徑",
+      "beats": [
+        {
+          "say": "[[@t1]] 手不小心碰到燙鍋子時，你還沒感覺到痛，手就先縮回來了！[[@fl1]] 看左邊反射弧，訊號直接由脊髓抄近路下令！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "縮手反射弧路徑"
+            },
+            {
+              "op": "flow",
+              "id": "fl1",
+              "zone": "left",
+              "layout": "horizontal",
+              "nodes": [
+                {
+                  "label": "皮膚受器",
+                  "badge": "感熱",
+                  "color": "yellow"
+                },
+                {
+                  "label": "感覺神經元",
+                  "badge": "傳入",
+                  "color": "sky"
+                },
+                {
+                  "label": "脊髓中樞",
+                  "badge": "不經大腦",
+                  "color": "red"
+                },
+                {
+                  "label": "運動神經元",
+                  "badge": "傳出",
+                  "color": "emerald"
+                }
+              ],
+              "effects": [
+                {
+                  "label": "手臂肌肉收縮（立刻縮手）",
+                  "color": "white"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "順序：受器 $\\rightarrow$ 感覺 $\\rightarrow$ 脊髓 $\\rightarrow$ 運動 $\\rightarrow$ 動器",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 那為什麼縮手之後才覺得好燙？[[@l3]] 因為另一路訊號後來才傳到大腦感覺區，所以順序永遠是「先縮手、後喊痛」！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 縮手反射中樞：脊髓（最快保護）",
+              "color": "red"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 痛覺產生中樞：大腦皮質",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "underline",
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 記住反射不經大腦意識控制，速度極快，是身體演化出來避免燙傷或受傷的緊急逃生機制！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "四肢反射中樞在脊髓，先縮手後有痛覺"
+            },
+            {
+              "op": "tip",
+              "text": "反射抄近路走脊髓，意識感覺才找大腦"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "bio-carbon-cycle",
+    "subject": "生物",
+    "label": "生態系碳循環路徑",
+    "summary": "碳元素循環流程 (flow cycle) ＋ 光合與呼吸平衡",
+    "raw": {
+      "title": "生態系碳循環",
+      "beats": [
+        {
+          "say": "[[@t1]] 碳原子怎麼在空氣和生物體之間不斷旅行？[[@fl1]] 你順著左邊碳循環看，起點就是植物把大氣中的 $\\text{CO}_2$ 抓進體內！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "生態系碳循環"
+            },
+            {
+              "op": "flow",
+              "id": "fl1",
+              "zone": "left",
+              "layout": "cycle",
+              "nodes": [
+                {
+                  "label": "大氣 CO₂",
+                  "badge": "無機碳",
+                  "color": "sky"
+                },
+                {
+                  "label": "生產者植物",
+                  "badge": "光合固定",
+                  "color": "emerald"
+                },
+                {
+                  "label": "消費者動物",
+                  "badge": "攝食傳遞",
+                  "color": "yellow"
+                },
+                {
+                  "label": "分解者與燃燒",
+                  "badge": "呼吸釋放",
+                  "color": "red"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "無機碳進生物界：靠光合作用",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 動物吃植物獲得有機碳，再透過呼吸作用或分解者分解，[[@l3]] 把碳變回 $\\text{CO}_2$ 還給大氣，完成物質循環！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 生物碳回大氣：呼吸、分解、燃燒",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 過度燃燒化石燃料 $\\rightarrow$ 暖化加劇",
+              "color": "red"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 記住大原則：能量在生態系是「單向流動」會散失，但碳這類物質卻能透過循環不斷重複利用！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "碳靠光合進入生物、靠呼吸分解燃燒回大氣"
+            },
+            {
+              "op": "tip",
+              "text": "物質可循環，能量單向流"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "bio-alveoli-gas-exchange",
+    "subject": "生物",
+    "label": "肺泡與微血管氣體交換",
+    "summary": "氣體濃度梯度擴散動畫 (reaction diffusion) ＋ 充氧血形成",
+    "raw": {
+      "title": "肺泡氣體擴散交換",
+      "beats": [
+        {
+          "say": "[[@t1]] 肺泡沒有馬達也沒有幫浦，怎麼把氧氣送進血液裡？[[@rx1]] 看左邊動畫，完全靠氣體從高濃度往低濃度的擴散作用！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "肺泡氣體交換"
+            },
+            {
+              "op": "reaction",
+              "id": "rx1",
+              "zone": "left",
+              "mode": "diffusion",
+              "left": [
+                {
+                  "label": "肺泡高濃度 O₂",
+                  "count": 5,
+                  "color": "sky"
+                }
+              ],
+              "right": [
+                {
+                  "label": "微血管低濃度 O₂",
+                  "count": 1,
+                  "color": "red"
+                }
+              ],
+              "note": "順濃度梯度被動擴散"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "肺泡 $\\rightarrow$ 血液：$\\text{O}_2$ 擴散進入",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 同時微血管裡的二氧化碳濃度比肺泡高，所以 $\\text{CO}_2$ 會反向擴散進肺泡呼出，[[@l3]] 減氧血立刻變鮮紅色的充氧血！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 血液 $\\rightarrow$ 肺泡：$\\text{CO}_2$ 擴散排出",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 肺泡壁薄、數量多、表面濕潤利擴散",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "underline",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 記住肺泡交換氣體完全不耗細胞能量，全靠濃度差！組織細胞那端的氣體交換方向則剛好完全相反。",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "肺泡藉擴散吸 O₂ 排 CO₂，減氧血變充氧血"
+            },
+            {
+              "op": "tip",
+              "text": "氣體交換靠擴散，肺泡吸氧組織釋氧"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "bio-mitosis-meiosis",
+    "subject": "生物",
+    "label": "細胞分裂與減數分裂比較",
+    "summary": "雙向分裂對照表 (compare) ＋ 染色體套數變化",
+    "raw": {
+      "title": "細胞分裂 vs 減數分裂",
+      "beats": [
+        {
+          "say": "[[@t1]] 細胞分裂和減數分裂是大考必考對照題！[[@cp1]] 你看左表最關鍵差別：DNA 都只複製一次，但分裂次數不同。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "細胞 vs 減數分裂"
+            },
+            {
+              "op": "compare",
+              "id": "cp1",
+              "zone": "left",
+              "leftTitle": "細胞分裂",
+              "rightTitle": "減數分裂",
+              "pairs": [
+                {
+                  "left": "分裂 1 次 $\\rightarrow$ 2 個",
+                  "right": "分裂 2 次 $\\rightarrow$ 4 個",
+                  "note": "次數與子數",
+                  "color": "sky"
+                },
+                {
+                  "left": "維持 $2n$（不減半）",
+                  "right": "減半為 $n$",
+                  "note": "染色體數",
+                  "color": "yellow"
+                },
+                {
+                  "left": "生長、修補、無性生殖",
+                  "right": "產生精子或卵子",
+                  "note": "生理目的",
+                  "color": "emerald"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "共同點：染色體都只複製 1 次",
+              "color": "white"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 減數分裂因為「複製一次、分裂兩次」，子細胞染色體數才會減半成 $n$，這樣受精後才能恢復原本的 $2n$！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "人類體細胞 $2n=46 \\xrightarrow{\\text{減數}} n=23$",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 看到題目問「產生配子」就選減數分裂（1 變 4、減半）；問「傷口癒合或長高」就選細胞分裂（1 變 2、不變）！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "細胞分裂 1 變 2（2n）；減數分裂 1 變 4（n）"
+            },
+            {
+              "op": "tip",
+              "text": "都複製一次：分一次不變，分兩次減半"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "bio-artery-vein-compare",
+    "subject": "生物",
+    "label": "動脈與靜脈結構功能比較",
+    "summary": "血管特徵對照表 (compare) ＋ 血流方向與瓣膜",
+    "raw": {
+      "title": "動脈 vs 靜脈血管比較",
+      "beats": [
+        {
+          "say": "[[@t1]] 怎麼分辨動脈和靜脈？千萬別用「含氧量」判斷！[[@cp1]] 你看左表，唯一的黃金定義是「血流進心臟還是出心臟」。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "動脈 vs 靜脈比較"
+            },
+            {
+              "op": "compare",
+              "id": "cp1",
+              "zone": "left",
+              "leftTitle": "動脈",
+              "rightTitle": "靜脈",
+              "pairs": [
+                {
+                  "left": "離開心臟（離心）",
+                  "right": "流回心臟（向心）",
+                  "note": "血流方向",
+                  "color": "red"
+                },
+                {
+                  "left": "管壁厚、彈性佳",
+                  "right": "管壁較薄、血壓低",
+                  "note": "管壁血壓",
+                  "color": "sky"
+                },
+                {
+                  "left": "無瓣膜（有脈搏）",
+                  "right": "有瓣膜防逆流",
+                  "note": "瓣膜特徵",
+                  "color": "yellow"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "陷阱：肺動脈流的是減氧血！",
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 因為動脈剛承受心室強大收縮，所以管壁最厚、血壓最高；[[@l3]] 靜脈血壓低，必須靠瓣膜和骨骼肌擠壓防止血液倒流。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "血壓排序：動脈 $>$ 微血管 $>$ 靜脈",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "微血管最細、流速最慢，專責物質交換",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "underline",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 記住「離心為動、向心為靜」，下次看到肺動脈或肺靜脈，你就再也不會被顏色和含氧量騙了！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "動脈離心壁厚無瓣；靜脈向心壁薄有瓣"
+            },
+            {
+              "op": "tip",
+              "text": "離心動脈壁最厚，向心靜脈靠瓣膜"
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

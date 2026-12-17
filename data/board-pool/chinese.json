@@ -282,5 +282,550 @@
         }
       ]
     }
+  },
+  {
+    "id": "chi-subject-predicate-inversion",
+    "subject": "國文",
+    "label": "文言文主謂倒裝句",
+    "summary": "謂語提前還原動畫 (grammar moveTo) ＋ 感嘆語氣辨識",
+    "raw": {
+      "title": "文言文主謂倒裝句",
+      "beats": [
+        {
+          "say": "[[@t1]] 《愚公移山》裡智叟嘲笑愚公說「甚矣，汝之不惠」，語氣為什麼特別強烈？[[@gr1]] 看左邊動畫，它把謂語「甚矣」搬到句首了！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "主謂倒裝（感嘆句）"
+            },
+            {
+              "op": "grammar",
+              "id": "gr1",
+              "zone": "left",
+              "tokens": [
+                {
+                  "text": "甚矣",
+                  "role": "謂語(提前)",
+                  "color": "red",
+                  "moveTo": 1
+                },
+                {
+                  "text": "汝之不惠",
+                  "role": "主語",
+                  "color": "sky"
+                }
+              ],
+              "note": "謂語置前強調感嘆",
+              "result": "汝之不惠甚矣！（你太不聰明了！）"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "特色：句首形容詞常帶「矣、哉」語氣詞",
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 就像我們生氣時會先脫口而出「太誇張了吧，你這個人！」，[[@l3]] 古文把「甚矣」「美哉」放最前面，也是為了強調情緒！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 還原：汝之不惠（主）＋ 甚矣（謂）",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 同類例句：美哉，斯土 $\\rightarrow$ 斯土美哉",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 以後看到文言文開頭短短兩三字配逗號，像「甚矣，……」「賢哉，回也」，一眼就能認出這是主謂倒裝！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "主謂倒裝多用於感嘆句，把情緒評價放句首"
+            },
+            {
+              "op": "tip",
+              "text": "句首見「甚矣、賢哉」，多是主謂倒裝"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "chi-preposition-inversion",
+    "subject": "國文",
+    "label": "介賓倒裝：是以與何以",
+    "summary": "介詞賓語移位還原 (grammar moveTo) ＋ 古文高頻句式",
+    "raw": {
+      "title": "介賓倒裝：是以／何以",
+      "beats": [
+        {
+          "say": "[[@t1]] 讀古文常看到「是以」「何以」，它們怎麼翻譯才最準？[[@gr1]] 你看左邊動畫，其實「以」才是介詞，受詞被倒裝到前面去了！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "介賓倒裝：是以／何以"
+            },
+            {
+              "op": "grammar",
+              "id": "gr1",
+              "zone": "left",
+              "tokens": [
+                {
+                  "text": "是",
+                  "role": "賓語(此)",
+                  "color": "yellow",
+                  "moveTo": 1
+                },
+                {
+                  "text": "以",
+                  "role": "介詞(因為)",
+                  "color": "sky"
+                }
+              ],
+              "note": "代詞「是／何」置於介詞「以」前",
+              "result": "以是（因為這樣、因此）"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "「是以」還原為「以是」＝ 因此",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 同理，「何以」還原成「以何」，翻成「憑什麼、用什麼」；[[@l3]] 像「何以解憂？唯有杜康」，一倒回來意思就超直白！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 何以 $\\rightarrow$ 以何（憑什麼／用什麼）",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 一以當十 $\\rightarrow$ 以一當十（用一抵十）",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "underline",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 記住只要看到「代詞或數詞＋以」，把兩字對調回來讀，文言文立刻變白話文！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "是以＝以是（因此）；何以＝以何（憑什麼）"
+            },
+            {
+              "op": "tip",
+              "text": "見「是以、何以」，前後對調秒看懂"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "chi-rhetoric-metaphor",
+    "subject": "國文",
+    "label": "譬喻修辭：明喻暗喻借喻",
+    "summary": "三階譬喻對照表 (compare) ＋ 喻詞判別法",
+    "raw": {
+      "title": "譬喻：明喻、暗喻、借喻",
+      "beats": [
+        {
+          "say": "[[@t1]] 譬喻修辭分成明喻、暗喻、借喻，怎麼一秒分出來？[[@cp1]] 你看左表，關鍵只看「喻詞」藏到什麼程度！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "譬喻修辭三階辨析"
+            },
+            {
+              "op": "compare",
+              "id": "cp1",
+              "zone": "left",
+              "leftTitle": "類型與喻詞",
+              "rightTitle": "經典例句",
+              "pairs": [
+                {
+                  "left": "明喻：如、像、彷彿",
+                  "right": "人生「如」夢",
+                  "note": "喻體＋喻詞＋喻依",
+                  "color": "sky"
+                },
+                {
+                  "left": "暗喻：是、為、變成",
+                  "right": "時間「是」金錢",
+                  "note": "直接等同",
+                  "color": "yellow"
+                },
+                {
+                  "left": "借喻：無喻體、無喻詞",
+                  "right": "歲寒知「松柏」",
+                  "note": "直接用喻依代稱",
+                  "color": "emerald"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "口訣：看「像」、看「是」、還是「全藏」",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 明喻最老實，直接寫「像、如」；暗喻語氣更強，改成「是」；[[@n1]] 借喻最進階，連本尊都不提，直接拿松柏代表君子！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "注意：有「像」但沒比喻就不是譬喻",
+              "color": "red"
+            },
+            {
+              "op": "note",
+              "id": "n1",
+              "text": "如「他長得像爸爸」只是比較，非譬喻"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 下次做修辭題，先確認兩件事物不同類且有相似點，再瞄一眼喻詞，明暗借喻三秒定案！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "明喻（如像）、暗喻（是為）、借喻（只留喻依）"
+            },
+            {
+              "op": "tip",
+              "text": "如像明喻、是為暗喻、只留替身是借喻"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "chi-rhetoric-contrast",
+    "subject": "國文",
+    "label": "映襯與對偶修辭辨析",
+    "summary": "修辭特徵對照表 (compare) ＋ 語意反差與句式對稱",
+    "raw": {
+      "title": "映襯 vs 對偶修辭",
+      "beats": [
+        {
+          "say": "[[@t1]] 很多題目把映襯和對偶擺在一起考，因為常常同時出現！[[@cp1]] 你看左表，對偶看「外型對稱」，映襯看「意義相反」。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "映襯 vs 對偶辨析"
+            },
+            {
+              "op": "compare",
+              "id": "cp1",
+              "zone": "left",
+              "leftTitle": "映襯（看意義）",
+              "rightTitle": "對偶（看形式）",
+              "pairs": [
+                {
+                  "left": "相反或相對觀念對照",
+                  "right": "字數相等、詞性相同",
+                  "note": "核心標準",
+                  "color": "yellow"
+                },
+                {
+                  "left": "不在乎字數是否對齊",
+                  "right": "上下句結構對稱、不重複字",
+                  "note": "結構要求",
+                  "color": "sky"
+                },
+                {
+                  "left": "敗草裡的鮮花",
+                  "right": "欲窮千里目，更上一層樓",
+                  "note": "典型例句",
+                  "color": "emerald"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "「朱門酒肉臭，路有凍死骨」＝ 映襯（非嚴格對偶）",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 像「敗草裡的鮮花」沒有兩句對仗，但鮮花與敗草強烈反差，純屬映襯；律詩頷聯、頸聯則必定符合嚴格對偶！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "檢驗對偶三關：字數同、詞性同、結構同",
+              "color": "sky"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 記住「映襯重內在反差、對偶重外在工整」，以後看到詩句就能一眼看穿作者用了哪一招！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "映襯重語意對比；對偶重字數詞性對稱"
+            },
+            {
+              "op": "tip",
+              "text": "映襯看意義反差，對偶看外型工整"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "chi-literature-dynasties",
+    "subject": "國文",
+    "label": "中國韻文朝代流變脈絡",
+    "summary": "文學史朝代時間軸 (timeline) ＋ 漢賦唐詩宋詞元曲",
+    "raw": {
+      "title": "韻文流變：漢賦到元曲",
+      "beats": [
+        {
+          "say": "[[@t1]] 國文文學史常考各朝代代表文體，背不起來怎麼辦？[[@tl1]] 你看左邊時間軸，四個朝代排成一條線：漢賦、唐詩、宋詞、元曲！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "韻文朝代流變"
+            },
+            {
+              "op": "timeline",
+              "id": "tl1",
+              "zone": "left",
+              "events": [
+                {
+                  "label": "漢賦",
+                  "sub": "鋪陳華麗",
+                  "pos": 14,
+                  "color": "sky"
+                },
+                {
+                  "label": "唐詩",
+                  "sub": "近體格律",
+                  "pos": 38,
+                  "color": "yellow"
+                },
+                {
+                  "label": "宋詞",
+                  "sub": "長短句配樂",
+                  "pos": 64,
+                  "color": "emerald"
+                },
+                {
+                  "label": "元曲",
+                  "sub": "口語加襯字",
+                  "pos": 88,
+                  "color": "red"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "演變趨勢：由整齊嚴謹走向活潑口語",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 唐代近體詩（絕句、律詩）字數整齊講究平仄；[[@l3]] 到了宋詞變成長短句方便配樂，元曲更加入口語「襯字」，最貼近庶民！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 唐詩：絕句四句、律詩八句（不可加襯字）",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 宋詞分豪放婉約；元曲分劇曲與散曲",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "underline",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 再加上後來的「明清小說」，整條中國古典文學代表文體的黃金時間軸，你現在一次就記牢了！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "漢賦 $\\rightarrow$ 唐詩 $\\rightarrow$ 宋詞 $\\rightarrow$ 元曲 $\\rightarrow$ 明清小說"
+            },
+            {
+              "op": "tip",
+              "text": "一代有一代文學，從工整走向通俗"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "chi-argument-structure",
+    "subject": "國文",
+    "label": "議論文寫作四段架構",
+    "summary": "論說文脈絡軸 (timeline) ＋ 立論舉證反詰總結",
+    "raw": {
+      "title": "議論文高分四段法",
+      "beats": [
+        {
+          "say": "[[@t1]] 寫會考或學測議論文，最怕從頭到尾只會重複同一句話！[[@tl1]] 你照左邊四段架構寫，邏輯立刻無懈可擊。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "議論文四段架構"
+            },
+            {
+              "op": "timeline",
+              "id": "tl1",
+              "zone": "left",
+              "events": [
+                {
+                  "label": "立論",
+                  "sub": "開門見山",
+                  "pos": 14,
+                  "color": "sky"
+                },
+                {
+                  "label": "正例",
+                  "sub": "古今舉證",
+                  "pos": 38,
+                  "color": "emerald"
+                },
+                {
+                  "label": "反證",
+                  "sub": "設想反面",
+                  "pos": 64,
+                  "color": "yellow"
+                },
+                {
+                  "label": "總結",
+                  "sub": "呼應昇華",
+                  "pos": 88,
+                  "color": "red"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "核心三要素：論點、論據、論證",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 第一段直接亮出明確立場，第二段舉具體事例支撐；[[@l3]] 第三段加入「如果反過來會怎樣」的反面論證，說服力瞬間翻倍！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 正面舉證：事例要緊扣核心論點",
+              "color": "emerald"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 反面論證：先退一步再反駁，層次更高",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 最後第四段收束回開頭並點出對現代的啟發，你的議論文就能穩穩站上高分群！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "立論明確 $\\rightarrow$ 正反舉證 $\\rightarrow$ 總結昇華"
+            },
+            {
+              "op": "tip",
+              "text": "議論文要拿高分，正反論證不能少"
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

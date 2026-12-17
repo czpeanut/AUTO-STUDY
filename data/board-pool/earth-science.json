@@ -282,5 +282,539 @@
         }
       ]
     }
+  },
+  {
+    "id": "earth-rock-cycle",
+    "subject": "地科",
+    "label": "三大岩類與岩石循環",
+    "summary": "三大岩循環流程 (flow cycle) ＋ 地質營力轉換",
+    "raw": {
+      "title": "三大岩類與岩石循環",
+      "beats": [
+        {
+          "say": "[[@t1]] 地殼裡千奇百怪的石頭，其實都能互相變身！[[@fl1]] 你看左邊岩石循環，全由火成岩、沉積岩、變質岩三大岩類輪轉。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "三大岩類循環"
+            },
+            {
+              "op": "flow",
+              "id": "fl1",
+              "zone": "left",
+              "layout": "cycle",
+              "nodes": [
+                {
+                  "label": "岩漿冷卻結晶",
+                  "badge": "火成岩",
+                  "color": "red"
+                },
+                {
+                  "label": "風化搬運沉積",
+                  "badge": "沉積岩",
+                  "color": "yellow"
+                },
+                {
+                  "label": "高溫高壓重結晶",
+                  "badge": "變質岩",
+                  "color": "sky"
+                },
+                {
+                  "label": "深埋熔融再成漿",
+                  "badge": "回地函",
+                  "color": "white"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "三大岩類依「成因」分類",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 岩漿冷卻變火成岩；碎屑壓密膠結變沉積岩（唯一常含化石）；[[@l3]] 在地底沒熔化但受高溫高壓擠壓，就變質成變質岩！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 沉積岩：具層理，最常保存化石",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 變質岩：不熔融、礦物重新排列（葉理）",
+              "color": "sky"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 記住關鍵界線：沒熔化叫變質，一旦熔化成岩漿再冷卻，就會重新歸零變回火成岩！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "火成（冷卻）、沉積（膠結）、變質（高溫高壓）"
+            },
+            {
+              "op": "tip",
+              "text": "熔成漿再冷變火成，未熔擠壓成變質"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "earth-plate-convection",
+    "subject": "地科",
+    "label": "地函熱對流與板塊運動",
+    "summary": "地函對流循環圖 (flow cycle) ＋ 張裂與聚合界線",
+    "raw": {
+      "title": "地函熱對流與板塊",
+      "beats": [
+        {
+          "say": "[[@t1]] 堅硬巨大的岩石圈板塊，靠什麼力量每年移動好幾公分？[[@fl1]] 你看左圖，底下軟流圈的「地函熱對流」就是巨型輸送帶！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "地函對流與板塊界線"
+            },
+            {
+              "op": "flow",
+              "id": "fl1",
+              "zone": "left",
+              "layout": "cycle",
+              "nodes": [
+                {
+                  "label": "熱流上升張裂",
+                  "badge": "中洋脊",
+                  "color": "red"
+                },
+                {
+                  "label": "新海洋地殼生成",
+                  "badge": "向兩側推",
+                  "color": "yellow"
+                },
+                {
+                  "label": "冷重板塊隱沒",
+                  "badge": "海溝聚合",
+                  "color": "sky"
+                },
+                {
+                  "label": "回流地函再受熱",
+                  "badge": "完成循環",
+                  "color": "emerald"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "中洋脊（張裂）：產生新海洋地殼",
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 熱流上升處拉開形成中洋脊，常有淺源地震與火山；[[@l3]] 冷流下降處兩板塊擠壓成海溝與造山帶，淺中深源地震都有！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 張裂界線：正斷層、僅有淺源地震",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 聚合界線：逆斷層、淺中深源地震皆有",
+              "color": "sky"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "underline",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 台灣正好位在歐亞與菲律賓海板塊的「聚合界線」上，所以高山聳立、地震頻繁，你一秒就能連結課本與生活！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "熱升張裂造新殼（中洋脊）；冷降聚合毀舊殼（海溝）"
+            },
+            {
+              "op": "tip",
+              "text": "張裂正斷淺地震，聚合逆斷深淺全有"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "earth-typhoon-structure",
+    "subject": "地科",
+    "label": "颱風眼與眼牆對流結構",
+    "summary": "颱風垂直對流流程 (flow vertical) ＋ 颱風眼無風無雨原因",
+    "raw": {
+      "title": "颱風眼與眼牆結構",
+      "beats": [
+        {
+          "say": "[[@t1]] 颱風來時外面狂風暴雨，為什麼中心「颱風眼」反而無風無雨還看得到藍天？[[@fl1]] 看左圖垂直氣流就懂了！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "颱風結構與颱風眼"
+            },
+            {
+              "op": "flow",
+              "id": "fl1",
+              "zone": "left",
+              "layout": "vertical",
+              "nodes": [
+                {
+                  "label": "熱帶暖洋面（>26°C）",
+                  "badge": "水氣能量",
+                  "color": "sky"
+                },
+                {
+                  "label": "眼牆劇烈輻合上升",
+                  "badge": "風雨最強",
+                  "color": "red"
+                },
+                {
+                  "label": "高空輻散＋中心下沉",
+                  "badge": "形成颱風眼",
+                  "color": "yellow"
+                }
+              ],
+              "effects": [
+                {
+                  "label": "颱風眼下沉增溫 $\\rightarrow$ 無雲少雨",
+                  "color": "emerald"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "能量來源：暖海水蒸發＋凝結放潛熱",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 風雨最猛烈的地方不是中心點，而是緊貼中心外圍的「眼牆」；[[@l3]] 颱風眼內有微弱下沉氣流，所以雲散風靜！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 眼牆：風速最大、雨勢最劇烈",
+              "color": "red"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 颱風眼：氣壓最低、微弱下沉晴朗",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 所以颱風登陸台灣後，少了暖洋面水氣供應又受中央山脈摩擦破壞，威力就會快速減弱！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "眼牆風雨最強；颱風眼氣壓最低且下沉無雨"
+            },
+            {
+              "op": "tip",
+              "text": "颱風眼下沉放晴，眼牆上升狂風雨"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "earth-greenhouse-effect",
+    "subject": "地科",
+    "label": "溫室效應與長短波輻射",
+    "summary": "輻射能量傳遞鏈 (flow horizontal) ＋ 溫室氣體保溫機制",
+    "raw": {
+      "title": "溫室效應與輻射平衡",
+      "beats": [
+        {
+          "say": "[[@t1]] 溫室氣體為什麼只把熱留在地球，卻不擋住陽光進來？[[@fl1]] 看左邊流程，關鍵在於「波長不同」！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "溫室效應輻射機制"
+            },
+            {
+              "op": "flow",
+              "id": "fl1",
+              "zone": "left",
+              "layout": "horizontal",
+              "nodes": [
+                {
+                  "label": "太陽短波輻射",
+                  "badge": "可見光",
+                  "color": "yellow"
+                },
+                {
+                  "label": "穿透大氣暖地表",
+                  "badge": "地表吸熱",
+                  "color": "sky"
+                },
+                {
+                  "label": "地表放射長波",
+                  "badge": "紅外線",
+                  "color": "red"
+                }
+              ],
+              "effects": [
+                {
+                  "label": "溫室氣體吸收並再輻射回地表",
+                  "color": "emerald"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "主要溫室氣體：水氣、$\\text{CO}_2$、甲烷",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 太陽溫度高，發出短波可見光輕鬆穿透大氣；[[@l3]] 地球溫度低，放出長波紅外線卻會被 $\\text{CO}_2$ 和水氣攔截保溫！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 太陽（高溫）$\\rightarrow$ 短波輻射（穿透）",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 地表（低溫）$\\rightarrow$ 長波紅外線（被吸收）",
+              "color": "red"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 適度溫室效應讓地球均溫維持在 $15^\\circ\\text{C}$ 適合生命，但人類排太多 $\\text{CO}_2$ 才會導致全球暖化失控！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "溫室氣體透短波、吸長波紅外線而保溫"
+            },
+            {
+              "op": "tip",
+              "text": "短波進得來，長波出不去，地球就變暖"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "earth-ocean-wave-refraction",
+    "subject": "地科",
+    "label": "海浪進入淺水區的變化",
+    "summary": "海浪橫波動畫 (wave transverse) ＋ 波速波長與波高變化",
+    "raw": {
+      "title": "海浪近岸淺化與碎浪",
+      "beats": [
+        {
+          "say": "[[@t1]] 為什麼外海平緩的波浪，一靠近沙灘就突然隆起變成高高的碎浪？[[@w1]] 看左圖，關鍵是水深變淺拖慢了波速！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "海浪近岸淺化作用"
+            },
+            {
+              "op": "wave",
+              "id": "w1",
+              "zone": "left",
+              "mode": "transverse",
+              "wavelength": "λ 縮短",
+              "amplitude": "波高增高",
+              "speedLabel": "淺水波速變慢",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "進入淺水區：底床摩擦使波速 $v$ 變慢",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 波的週期與頻率不變，所以波速變慢時波長 $\\lambda$ 跟著縮短，[[@l3]] 能量全擠在狹窄空間裡，波高就越疊越高最後崩塌成碎浪！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 週期 $T$ 不變，$v \\downarrow \\Rightarrow \\lambda \\downarrow$",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 能量集中 $\\rightarrow$ 波高增高、頂部翻覆碎浪",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "underline",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 海嘯也是同個原理：外海波高不到一公尺很難察覺，但衝進淺水港灣後波速驟降、波高瞬間暴漲成十幾公尺！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "海浪進淺水：波速減、波長短、波高增、週期不變"
+            },
+            {
+              "op": "tip",
+              "text": "水淺速慢波長短，能量擠壓波變高"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "earth-water-latent-weather",
+    "subject": "地科",
+    "label": "水氣凝結放熱與劇烈天氣",
+    "summary": "水相變加熱冷卻曲線 (thermo) ＋ 潛熱驅動對流",
+    "raw": {
+      "title": "相變潛熱與對流天氣",
+      "beats": [
+        {
+          "say": "[[@t1]] 午後雷陣雨和颱風為什麼能長到十幾公里高？[[@th1]] 你看左圖相變曲線，水在液態與氣態轉換時藏著驚人的潛熱！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "水氣潛熱與對流"
+            },
+            {
+              "op": "thermo",
+              "id": "th1",
+              "zone": "left",
+              "substance": "大氣水氣",
+              "meltLabel": "凝固放熱 0°C",
+              "boilLabel": "凝結放巨量潛熱"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "蒸發吸熱（儲存能量）；凝結放熱（釋放）",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 水氣升空凝結成雲滴時，會把龐大潛熱直接釋放給周圍空氣，[[@l3]] 讓空氣變暖更輕、繼續猛烈往上衝，長成積雨雲！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 水氣凝結 $\\rightarrow$ 釋放潛熱加熱空氣塊",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 上升氣流更強 $\\rightarrow$ 發展成劇烈雷雨",
+              "color": "red"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 所以下次考大氣熱力學，別忘記「凝結放熱」不只是理化相變，更是驅動地球風暴的超級燃料！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "水氣凝結釋放潛熱，助長上升對流與降雨"
+            },
+            {
+              "op": "tip",
+              "text": "蒸發吸熱存能量，凝結放熱推對流"
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

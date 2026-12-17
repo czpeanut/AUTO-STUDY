@@ -717,5 +717,536 @@
         }
       ]
     }
+  },
+  {
+    "id": "sci-inclined-plane",
+    "subject": "理化",
+    "label": "斜面受力分解與下滑力",
+    "summary": "斜面受力向量圖 (vector inclineAngle) ＋ 重力分力公式",
+    "raw": {
+      "title": "斜面受力與重力分解",
+      "beats": [
+        {
+          "say": "[[@t1]] 物體放在光滑斜面上為什麼會加速滑下來？[[@v1]] 你看左圖，我們把鉛直向下的重力 $mg$ 拆成兩個互相垂直的分力！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "斜面受力分解"
+            },
+            {
+              "op": "vector",
+              "id": "v1",
+              "zone": "left",
+              "inclineAngle": 30,
+              "bodies": [
+                {
+                  "id": "box",
+                  "x": 50,
+                  "y": 48,
+                  "shape": "box",
+                  "label": "m"
+                }
+              ],
+              "arrows": [
+                {
+                  "body": "box",
+                  "dx": 0,
+                  "dy": 26,
+                  "label": "mg",
+                  "color": "white"
+                },
+                {
+                  "body": "box",
+                  "dx": -18,
+                  "dy": 10,
+                  "label": "mg sinθ",
+                  "color": "red"
+                },
+                {
+                  "body": "box",
+                  "dx": -10,
+                  "dy": -18,
+                  "label": "正向力 N",
+                  "color": "sky"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "沿斜面下滑分力：$F_{\\parallel} = mg\\sin\\theta$",
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 垂直斜面的分力 $mg\\cos\\theta$ 和斜面撐住它的正向力 $N$ 剛好抵消，[[@l3]] 真正拉動它加速下滑的只有 $mg\\sin\\theta$！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 垂直斜面：$N = mg\\cos\\theta$（平衡）",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 下滑加速度：$a = g\\sin\\theta$",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 所以斜面越陡（$\\theta$ 越大），$\\sin\\theta$ 越大、下滑越快；而且光滑斜面加速度跟質量 $m$ 完全無關！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "光滑斜面下滑加速度 $a = g\\sin\\theta$"
+            },
+            {
+              "op": "tip",
+              "text": "沿面滑用 sin，壓面正向用 cos"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sci-projectile-motion",
+    "subject": "理化",
+    "label": "平拋運動的雙向獨立性",
+    "summary": "拋體軌跡向量動畫 (vector trajectories) ＋ 同時落地原理",
+    "raw": {
+      "title": "平拋運動與同時落地",
+      "beats": [
+        {
+          "say": "[[@t1]] 從同高度一顆球水平射出、另一顆直接放手自由落下，誰先落地？[[@v1]] 你看左圖軌跡，答案是「完全同時落地」！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "平拋運動獨立性"
+            },
+            {
+              "op": "vector",
+              "id": "v1",
+              "zone": "left",
+              "groundY": 85,
+              "bodies": [
+                {
+                  "id": "b1",
+                  "x": 18,
+                  "y": 22,
+                  "shape": "ball",
+                  "label": "平拋球"
+                }
+              ],
+              "arrows": [
+                {
+                  "body": "b1",
+                  "dx": 22,
+                  "dy": 0,
+                  "label": "初速 v₀",
+                  "color": "sky"
+                },
+                {
+                  "body": "b1",
+                  "dx": 0,
+                  "dy": 18,
+                  "label": "重力 g",
+                  "color": "red"
+                }
+              ],
+              "trajectories": [
+                {
+                  "fromX": 18,
+                  "fromY": 22,
+                  "toX": 82,
+                  "toY": 85,
+                  "curve": "parabola",
+                  "color": "yellow"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "運動獨立性：水平與鉛直互不干擾",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 水平方向不受力，維持等速度 $v_0$ 前進；[[@l3]] 鉛直方向初速為零，只受重力做自由落體，落地時間只看高度 $h$！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 水平等速：$x = v_0 t$",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 鉛直自由落體：$h = \\frac{1}{2}gt^2$",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "underline",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 所以平拋初速再快，也只會飛得更遠，絕不會比較晚落地！解平拋題，永遠把水平和鉛直拆開列式。",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "落地時間 $t = \\sqrt{\\frac{2h}{g}}$（與水平初速無關）"
+            },
+            {
+              "op": "tip",
+              "text": "平拋拆雙向：水平等速、鉛直落體"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sci-standing-wave",
+    "subject": "理化",
+    "label": "駐波的波節與波腹",
+    "summary": "駐波干涉動畫 (wave standing) ＋ 弦長與半波長關係",
+    "raw": {
+      "title": "駐波：波節與波腹",
+      "beats": [
+        {
+          "say": "[[@t1]] 撥動吉他弦時，波形看起來好像停在原地上下抖動，這就是駐波！[[@w1]] 它是由兩道相反方向、相同頻率的波疊加而成。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "駐波的波節與波腹"
+            },
+            {
+              "op": "wave",
+              "id": "w1",
+              "zone": "left",
+              "mode": "standing",
+              "wavelength": "λ",
+              "amplitude": "2A",
+              "speedLabel": "能量駐留原地",
+              "color": "emerald"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "成因：反向等頻等振幅兩波疊加",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 永遠不動的點叫「波節（N）」，振動幅度最大的點叫「波腹（A）」，[[@l3]] 相鄰兩波節之間的距離剛好是半個波長！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 波節 (N)：振幅為 0；波腹 (A)：振幅最大",
+              "color": "white"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 相鄰兩波節距離 ＝ $\\frac{\\lambda}{2}$",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 下次算弦樂器波長，你只要數弦上有幾個「肚子」，每個肚子長 $\\frac{\\lambda}{2}$，馬上就能反推波長和頻率！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "相鄰波節距 $= \\frac{\\lambda}{2}$，能量不向外傳遞"
+            },
+            {
+              "op": "tip",
+              "text": "一個波腹半波長，節點不動腹最大"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sci-parallel-circuit",
+    "subject": "理化",
+    "label": "並聯電路分流與總電阻",
+    "summary": "並聯動態電流動畫 (circuit parallel) ＋ 總電阻越並越小",
+    "raw": {
+      "title": "並聯電路與分流規律",
+      "beats": [
+        {
+          "say": "[[@t1]] 家裡的電器插座為什麼全部採用並聯？[[@c1]] 你看左圖，並聯的每條支路電壓都等於電源電壓 $6\\text{V}$，彼此互不影響！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "並聯電路與分流"
+            },
+            {
+              "op": "circuit",
+              "id": "c1",
+              "zone": "left",
+              "kind": "parallel",
+              "voltage": "6V",
+              "current": "5A",
+              "parts": [
+                {
+                  "label": "R₁",
+                  "value": "2Ω",
+                  "color": "sky"
+                },
+                {
+                  "label": "R₂",
+                  "value": "3Ω",
+                  "color": "yellow"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "並聯特性：$V_{\\text{總}} = V_1 = V_2 = 6\\text{V}$",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 兩支路電流分別是 $3\\text{A}$ 和 $2\\text{A}$，匯合後總電流高達 $5\\text{A}$，[[@l3]] 代表多開一條路後，總電阻反而比任一支路更小！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. $I_1 = \\frac{6}{2}=3\\text{A}$，$I_2 = \\frac{6}{3}=2\\text{A}$",
+              "color": "white"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. $I_{\\text{總}} = 5\\text{A} \\Rightarrow R_{\\text{總}} = 1.2\\,\\Omega$",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 記住：延長線插越多並聯電器，總電阻越小、總電流飆升，電線過熱就容易跳電或起火！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "並聯電壓相同、電流相加、總電阻越並越小"
+            },
+            {
+              "op": "tip",
+              "text": "並聯電壓處處同，電阻越小分流大"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sci-convex-magnifier",
+    "subject": "理化",
+    "label": "凸透鏡焦距內放大鏡成像",
+    "summary": "放大鏡光線作圖 (optics convex) ＋ 正立放大虛像特徵",
+    "raw": {
+      "title": "凸透鏡與放大鏡原理",
+      "beats": [
+        {
+          "say": "[[@t1]] 凸透鏡一定都成倒立實像嗎？[[@op1]] 當你把物體拉進「焦距以內（$u < F$）」，左圖兩條折射光線竟然發散不交會了！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "放大鏡（$u < F$）"
+            },
+            {
+              "op": "optics",
+              "id": "op1",
+              "zone": "left",
+              "kind": "convex",
+              "objDist": 28,
+              "focal": 48,
+              "objLabel": "物體",
+              "imgLabel": "正立放大虛像"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "條件：物距 $u < F$（一倍焦距內）",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 把發散光線往後方延伸，會在物體同側交出一個正立放大的「虛像」，[[@l3]] 只能透過透鏡看，無法投在紙屏上。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 光線反方向延長交會 $\\rightarrow$ 虛像",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 像與物同側、正立且放大",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "underline",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 這就是放大鏡和老花眼鏡的原理！你用放大鏡看字時，記得把字放在焦距以內，字才會正立變大。",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$u < F$：同側正立放大虛像（放大鏡）"
+            },
+            {
+              "op": "tip",
+              "text": "實像皆倒立，虛像必正立"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sci-concave-lens",
+    "subject": "理化",
+    "label": "凹透鏡成像與近視矯正",
+    "summary": "凹透鏡發散光線作圖 (optics concave) ＋ 正立縮小虛像",
+    "raw": {
+      "title": "凹透鏡與近視矯正",
+      "beats": [
+        {
+          "say": "[[@t1]] 凹透鏡中間薄、邊緣厚，會讓光線向外發散。[[@op1]] 你看左圖，不管物體放多遠，折射後永遠發散不相交！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "凹透鏡成像規律"
+            },
+            {
+              "op": "optics",
+              "id": "op1",
+              "zone": "left",
+              "kind": "concave",
+              "objDist": 85,
+              "focal": 45,
+              "objLabel": "物體",
+              "imgLabel": "正立縮小虛像"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "凹透鏡功能：發散光線",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 反向延長後，永遠在物體同側、焦距以內形成「正立縮小虛像」，[[@l3]] 剛好能把近視眼提早聚焦的光線往後拉回視網膜！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 成像唯一：同側、焦內、正立縮小虛像",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 應用：近視眼鏡、大門貓眼",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 凹透鏡比凸透鏡好背一百倍：無論物體放哪裡，答案永遠都是「正立縮小虛像」！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "凹透鏡恆成正立縮小虛像（矯正近視）"
+            },
+            {
+              "op": "tip",
+              "text": "凹透鏡發散光，永遠正立縮小虛像"
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

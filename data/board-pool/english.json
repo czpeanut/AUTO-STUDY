@@ -269,7 +269,557 @@
             },
             {
               "op": "tip",
-              "text": "有 be 接 V-ing，無 be 接原形"
+              "text": "有be接V-ing，無be接原形"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "eng-past-perfect",
+    "subject": "英文",
+    "label": "過去完成式 had + p.p.",
+    "summary": "雙過去事件時間軸 (timeline) ＋ 過去的過去順序判讀",
+    "raw": {
+      "title": "過去完成式 had + p.p.",
+      "beats": [
+        {
+          "say": "[[@t1]] 兩件事都發生在過去，怎麼用時態分出誰先誰後？[[@tl1]] 你看左邊時間軸，較早發生的「過去的過去」就要用 had + p.p.！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "過去完成式 had + p.p."
+            },
+            {
+              "op": "timeline",
+              "id": "tl1",
+              "zone": "left",
+              "nowPos": 85,
+              "span": {
+                "from": 20,
+                "to": 52,
+                "label": "先發生 had left",
+                "color": "sky"
+              },
+              "events": [
+                {
+                  "label": "had left",
+                  "sub": "火車先開走",
+                  "pos": 20,
+                  "color": "sky"
+                },
+                {
+                  "label": "arrived",
+                  "sub": "我後抵達",
+                  "pos": 52,
+                  "color": "yellow"
+                },
+                {
+                  "label": "Now",
+                  "pos": 85,
+                  "color": "white"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "The train had left before I arrived.",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 這裡「我抵達」是過去式 arrived，「火車開走」發生在更早之前，[[@l3]] 所以火車開走用過去完成式 had left！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 先發生（過去的過去）$\\rightarrow$ had + p.p.",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 後發生（過去基準點）$\\rightarrow$ 過去式 V-ed",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 記住：過去完成式不能單獨亂用，句子裡一定要有一個過去時間點當基準，比它更早的動作才用 had + p.p.！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "兩過去動作比先後：先 had + p.p.，後過去式"
+            },
+            {
+              "op": "tip",
+              "text": "先發生had+p.p.，後過去式"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "eng-past-continuous",
+    "subject": "英文",
+    "label": "過去進行式與瞬間打斷",
+    "summary": "長動作被打斷時間軸 (timeline) ＋ when 與 while 搭配",
+    "raw": {
+      "title": "過去進行式與瞬間打斷",
+      "beats": [
+        {
+          "say": "[[@t1]] 「我昨晚正在洗澡時，電話突然響了」英文怎麼寫？[[@tl1]] 看左圖，背景長動作用進行式，瞬間插隊的動作用過去式！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "過去進行式 vs 過去式"
+            },
+            {
+              "op": "timeline",
+              "id": "tl1",
+              "zone": "left",
+              "nowPos": 85,
+              "span": {
+                "from": 18,
+                "to": 64,
+                "label": "was taking a shower",
+                "color": "emerald"
+              },
+              "events": [
+                {
+                  "label": "rang",
+                  "sub": "電話突然響",
+                  "pos": 44,
+                  "color": "red"
+                },
+                {
+                  "label": "Now",
+                  "pos": 85,
+                  "color": "white"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "I was showering when the phone rang.",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 你抓準畫面感：正在持續進行的背景是線段（was/were + V-ing），[[@l3]] 突然發生的打斷動作只是一個點（過去式 V-ed）。",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 持續長動作（線）$\\rightarrow$ was/were + V-ing",
+              "color": "emerald"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 瞬間打斷（點）$\\rightarrow$ when + 過去式",
+              "color": "red"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "underline",
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 下次看到 when 或 while 考時態填空，先在腦中畫「線段配紅點」，五秒就能精準填入正確動詞！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "長背景 was/were + V-ing；短打斷用過去式"
+            },
+            {
+              "op": "tip",
+              "text": "長線進行式，紅點打斷用過去式"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "eng-passive-voice",
+    "subject": "英文",
+    "label": "主動語態改被動語態",
+    "summary": "受詞移位改寫動畫 (grammar moveTo) ＋ be + p.p. 公式",
+    "raw": {
+      "title": "被動語態轉換公式",
+      "beats": [
+        {
+          "say": "[[@t1]] 主動句怎麼三秒改成被動句？[[@gr1]] 你看左邊動畫，把原本的受詞 the window 搬到最前面當主詞就成功一半了！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "主動改被動語態"
+            },
+            {
+              "op": "grammar",
+              "id": "gr1",
+              "zone": "left",
+              "tokens": [
+                {
+                  "text": "Tom",
+                  "role": "原主詞",
+                  "color": "sky",
+                  "moveTo": 2
+                },
+                {
+                  "text": "broke",
+                  "role": "V(過去)",
+                  "color": "red"
+                },
+                {
+                  "text": "the window",
+                  "role": "受詞→主詞",
+                  "color": "yellow",
+                  "moveTo": 0
+                }
+              ],
+              "note": "主受詞互換，動詞改 be + p.p.",
+              "result": "The window was broken by Tom."
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "核心公式：be 動詞（看時態）＋ p.p.",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 接著檢查原句動詞 broke 是過去式、新主詞單數，所以 be 動詞選 was，[[@l3]] 動詞改過去分詞 broken，後面補 by Tom！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "1. 原動詞時態 $\\rightarrow$ 決定 be 動詞（was）",
+              "color": "sky"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "2. 原動詞變 p.p.（broken）＋ by 行為者",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 最常扣分的就是忘了看原句時態，把過去式誤寫成 is！記得先定 be 動詞時態，再寫 p.p.。",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "The window was broken by Tom."
+            },
+            {
+              "op": "tip",
+              "text": "受詞搬頭當主詞，be 定時態配 p.p."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "eng-wh-inversion",
+    "subject": "英文",
+    "label": "疑問句助動詞倒裝規則",
+    "summary": "助動詞移位動畫 (grammar moveTo) ＋ 後接原形動詞檢核",
+    "raw": {
+      "title": "疑問句助動詞倒裝",
+      "beats": [
+        {
+          "say": "[[@t1]] 英文造疑問句為什麼常冒出 Do、Does、Did？[[@gr1]] 看左邊動畫，一般動詞不能自己跑去主詞前面，必須請助動詞代打！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "一般動詞疑問句倒裝"
+            },
+            {
+              "op": "grammar",
+              "id": "gr1",
+              "zone": "left",
+              "tokens": [
+                {
+                  "text": "She",
+                  "role": "S",
+                  "color": "sky"
+                },
+                {
+                  "text": "does",
+                  "role": "助動詞移前",
+                  "color": "yellow",
+                  "moveTo": 0
+                },
+                {
+                  "text": "like",
+                  "role": "還原原形V",
+                  "color": "emerald"
+                },
+                {
+                  "text": "jazz",
+                  "role": "O",
+                  "color": "white"
+                }
+              ],
+              "note": "原句 She likes jazz.",
+              "result": "Does she like jazz?"
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "關鍵：Does 幫主詞承擔了三單 -s",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 最容易犯的錯是寫成 Does she likes！[[@l3]] 記得助動詞 Does/Did 一出場就把時態和單複數吸走了，後面的動詞一定要變回原形！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "錯誤：Does she likes jazz?（重複變化）",
+              "color": "red"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "正確：Does she like jazz?（原形動詞）",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "cross-out",
+              "color": "red"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 你把助動詞想成「照妖鏡」，只要 Do/Does/Did 一出現，後面的一般動詞就立刻現出原形！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "Do / Does / Did + 主詞 + 原形動詞"
+            },
+            {
+              "op": "tip",
+              "text": "助動詞是照妖鏡，後面動詞現原形"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "eng-spend-cost-take",
+    "subject": "英文",
+    "label": "花費動詞 spend / cost / take",
+    "summary": "花費句型對照表 (compare) ＋ 主詞與搭配型態速判",
+    "raw": {
+      "title": "spend / cost / take 辨析",
+      "beats": [
+        {
+          "say": "[[@t1]] 英文的「花費」三個字老是搞混？[[@cp1]] 你看左表，第一秒只要先看「主詞是人還是事物」就分出勝負了！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "花費動詞三巨頭"
+            },
+            {
+              "op": "compare",
+              "id": "cp1",
+              "zone": "left",
+              "leftTitle": "人當主詞（spend）",
+              "rightTitle": "物/It 當主詞（cost / take）",
+              "pairs": [
+                {
+                  "left": "spend 時間/金錢 + V-ing",
+                  "right": "cost + 人 + 金錢",
+                  "note": "錢與事",
+                  "color": "sky"
+                },
+                {
+                  "left": "spend 金錢 + on + N",
+                  "right": "It takes + 人 + 時間 + to V",
+                  "note": "搭配",
+                  "color": "yellow"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "I spent 2 hours studying.（人＋V-ing）",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 人花時間或錢都用 spend，後面動詞必加 -ing；[[@l3]] 東西花錢用 cost，事情花時間用 It takes 配不定詞 to V！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "The bag cost me $500.（物＋錢）",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "l3",
+              "text": "It took me 10 minutes to walk.（It＋時間＋to V）",
+              "color": "emerald"
+            },
+            {
+              "op": "mark",
+              "target": "l3",
+              "style": "underline",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 下次做克漏字先看主詞：人選 spend、物花錢選 cost、虛主詞 It 花時間就秒選 take！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "人 spend (V-ing)；物 cost (錢)；It take (時間 to V)"
+            },
+            {
+              "op": "tip",
+              "text": "人spend、物cost、It take"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "eng-bored-boring",
+    "subject": "英文",
+    "label": "情緒分詞 V-ed 與 V-ing",
+    "summary": "情緒形容詞對照表 (compare) ＋ 感到與令人語意判讀",
+    "raw": {
+      "title": "情緒分詞 V-ed vs V-ing",
+      "beats": [
+        {
+          "say": "[[@t1]] 說自己很無聊，要講 I am boring 還是 I am bored？[[@cp1]] 千萬別講錯！講 boring 會變成「我是個無聊的人」！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "情緒分詞 -ed vs -ing"
+            },
+            {
+              "op": "compare",
+              "id": "cp1",
+              "zone": "left",
+              "leftTitle": "V-ed（感到……）",
+              "rightTitle": "V-ing（令人……）",
+              "pairs": [
+                {
+                  "left": "I am bored.（我感到無聊）",
+                  "right": "The movie is boring.（電影很無聊）",
+                  "note": "語意",
+                  "color": "sky"
+                },
+                {
+                  "left": "多形容人的內心感受",
+                  "right": "多形容事物的特質",
+                  "note": "對象",
+                  "color": "yellow"
+                }
+              ]
+            },
+            {
+              "op": "line",
+              "id": "l1",
+              "text": "常見組：excited/exciting、interested/interesting",
+              "color": "emerald"
+            }
+          ]
+        },
+        {
+          "say": "[[@l2]] 別死背「人用 ed、物用 ing」！只要用中文翻譯檢驗：「感到……的」選 -ed，「令人……的」選 -ing，百發百中！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "line",
+              "id": "l2",
+              "text": "特例：He is an interesting teacher.（令人有趣的）",
+              "color": "yellow"
+            },
+            {
+              "op": "mark",
+              "target": "l2",
+              "style": "highlight",
+              "color": "yellow"
+            }
+          ]
+        },
+        {
+          "say": "[[@ans]] 所以下次想誇老師很有趣，記得說 interesting，說自己對這堂課很興奮，就說 excited！",
+          "emo": "happy",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "V-ed ＝ 感到……；V-ing ＝ 令人……"
+            },
+            {
+              "op": "tip",
+              "text": "感到用 -ed，令人用 -ing"
             }
           ]
         }
