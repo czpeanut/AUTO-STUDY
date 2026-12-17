@@ -977,7 +977,7 @@ export function cleanScript(raw: unknown, strategy: Strategy, expectAnswer?: { a
 export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標註最多 8 個；同畫面 ≤14 行，可用 clear 換幕）：
 - 每個元素都可加 "id":"s1"（英數底線減號，≤24字）與 "zone":"left|main"（有圖時圖放 left、算式放 main）；旁白 say 裡在唸到對應詞前插 [[@s1]] 即可音畫同步。
 - {"op":"title","id":"t1","text":"…"}　標題 ≤12 字（白粉筆）
-- {"op":"line","id":"s1","text":"…","color":"white|yellow|sky|emerald|red"}　一行算式或關鍵字，數學用 $…$；yellow＝重點
+- {"op":"line","id":"s1","text":"…","color":"white|yellow|sky|emerald|red"}　一行算式或關鍵字，數學用 $…$，分數請用 \\frac{a}{b} 直式分數（勿用橫式 a/b）；yellow＝重點
 - {"op":"eq","id":"eq1","lhs":[{"tex":"2x^2"},{"tex":"+3x"},{"tex":"-5"}],"rhs":[{"tex":"x^2","color":"sky","moveTo":"left","flippedTex":"-x^2"},{"tex":"+4x","color":"yellow","moveTo":"left","flippedTex":"-4x"},{"tex":"+1","color":"red","moveTo":"left","flippedTex":"-1"}],"note":"移項變號","result":"$x^2 - x - 6 = 0$"}　動態移項變號動畫（解方程式、整理多項式一定要用！用不同 color 標記要移過去的項，會實際飛越等號並變號落位）
 - {"op":"note","id":"n1","text":"…"}　小字補充 ≤30 字
 - {"op":"answer","id":"ans","text":"…"}　紅粉筆框起來的答案或結論 ≤20 字

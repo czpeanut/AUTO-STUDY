@@ -151,6 +151,153 @@ function fadeStyle(delay: number, dur = 280): React.CSSProperties {
 const charWidthOf = (ch: string, fs: number) => ((ch.codePointAt(0) ?? 0) > 0x2e80 ? fs * 1.02 : fs * 0.6)
 const estimateTextW = (s: string, fs: number) => Array.from(s).reduce((w, c) => w + charWidthOf(c, fs), 0)
 
+const SVG_FRAC_RE = /^(.*?)([A-Za-z0-9²³]+)\s*\/\s*([A-Za-z0-9²³]+)(.*)$/
+const UNIT_FRACS = new Set(['m/s', 'km/h', 'km/hr', 'cm/s', 'g/cm³', 'kg/m³'])
+
+function SvgMathLabel({
+  text,
+  cx,
+  cy,
+  fill,
+  fontSize = 11.5,
+  style,
+  className = 'board-fade',
+}: {
+  text: string
+  cx: number
+  cy: number
+  fill: string
+  fontSize?: number
+  style?: React.CSSProperties
+  className?: string
+}) {
+  const m = text.match(SVG_FRAC_RE)
+  const rawPair = m ? `${m[2]}/${m[3]}` : ''
+  const useStacked =
+    Boolean(m) &&
+    m![2].length <= 4 &&
+    m![3].length <= 4 &&
+    !UNIT_FRACS.has(rawPair.toLowerCase())
+
+  if (!useStacked || !m) {
+    return (
+      <text
+        x={r2(cx)}
+        y={r2(cy)}
+        fill={fill}
+        fontSize={fontSize}
+        fontWeight={700}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        stroke={BOARD_BG}
+        strokeWidth={5}
+        strokeLinejoin="round"
+        style={{ ...style, paintOrder: 'stroke' }}
+        className={className}
+      >
+        {text}
+      </text>
+    )
+  }
+
+  const [, pre, num, den, suf] = m
+  const subFs = r2(fontSize * 0.84)
+  const preW = pre ? estimateTextW(pre, fontSize) : 0
+  const fracW = Math.max(estimateTextW(num, subFs), estimateTextW(den, subFs)) + 6
+  const sufW = suf ? estimateTextW(suf, fontSize) : 0
+  const totalW = preW + fracW + sufW
+  const x0 = cx - totalW / 2
+  const fracCx = r2(x0 + preW + fracW / 2)
+  const barHalf = r2(fracW / 2 - 1)
+
+  return (
+    <g className={className} style={style}>
+      {pre && (
+        <text
+          x={r2(x0 + preW / 2)}
+          y={r2(cy)}
+          fill={fill}
+          fontSize={fontSize}
+          fontWeight={700}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          stroke={BOARD_BG}
+          strokeWidth={5}
+          strokeLinejoin="round"
+          style={{ paintOrder: 'stroke' }}
+        >
+          {pre}
+        </text>
+      )}
+      <text
+        x={fracCx}
+        y={r2(cy - 6.5)}
+        fill={fill}
+        fontSize={subFs}
+        fontWeight={700}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        stroke={BOARD_BG}
+        strokeWidth={4.5}
+        strokeLinejoin="round"
+        style={{ paintOrder: 'stroke' }}
+      >
+        {num}
+      </text>
+      <line
+        x1={r2(fracCx - barHalf)}
+        y1={r2(cy)}
+        x2={r2(fracCx + barHalf)}
+        y2={r2(cy)}
+        stroke={BOARD_BG}
+        strokeWidth={4.5}
+        strokeLinecap="round"
+      />
+      <line
+        x1={r2(fracCx - barHalf)}
+        y1={r2(cy)}
+        x2={r2(fracCx + barHalf)}
+        y2={r2(cy)}
+        stroke={fill}
+        strokeWidth={1.5}
+        strokeLinecap="round"
+      />
+      <text
+        x={fracCx}
+        y={r2(cy + 8)}
+        fill={fill}
+        fontSize={subFs}
+        fontWeight={700}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        stroke={BOARD_BG}
+        strokeWidth={4.5}
+        strokeLinejoin="round"
+        style={{ paintOrder: 'stroke' }}
+      >
+        {den}
+      </text>
+      {suf && (
+        <text
+          x={r2(x0 + preW + fracW + sufW / 2)}
+          y={r2(cy)}
+          fill={fill}
+          fontSize={fontSize}
+          fontWeight={700}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          stroke={BOARD_BG}
+          strokeWidth={5}
+          strokeLinejoin="round"
+          style={{ paintOrder: 'stroke' }}
+        >
+          {suf}
+        </text>
+      )}
+    </g>
+  )
+}
+
 type LabelNode = {
   key: string
   cx: number
@@ -358,22 +505,14 @@ export function AnimatedPlot({ op, ms }: { op: PlotOp; ms: number }) {
               <AnimatedStroke d={d} color={color} strokeWidth={2.5} dashed={fn.dashed} dashArray="6 4" delay={dDelay} dur={dDur} maskBounds={mb} />
             </g>
             {fn.label && pos && (
-              <text
-                x={r2(pos.cx)}
-                y={r2(pos.cy)}
+              <SvgMathLabel
+                text={fn.label}
+                cx={pos.cx}
+                cy={pos.cy}
                 fill={color}
                 fontSize={11.5}
-                fontWeight={700}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                stroke={BOARD_BG}
-                strokeWidth={5}
-                strokeLinejoin="round"
-                style={{ ...fadeStyle(dDelay + dDur * 0.72, 240), paintOrder: 'stroke' }}
-                className="board-fade"
-              >
-                {fn.label}
-              </text>
+                style={fadeStyle(dDelay + dDur * 0.72, 240)}
+              />
             )}
           </g>
         )
@@ -398,22 +537,14 @@ export function AnimatedPlot({ op, ms }: { op: PlotOp; ms: number }) {
               <circle cx={mx} cy={my} r={3.8} fill={color} stroke={BOARD_BG} strokeWidth={1.4} />
             </g>
             {mk.label && pos && (
-              <text
-                x={r2(pos.cx)}
-                y={r2(pos.cy)}
+              <SvgMathLabel
+                text={mk.label}
+                cx={pos.cx}
+                cy={pos.cy}
                 fill={color}
                 fontSize={11.5}
-                fontWeight={700}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                stroke={BOARD_BG}
-                strokeWidth={5}
-                strokeLinejoin="round"
-                style={{ ...fadeStyle(dDelay + 140, 220), paintOrder: 'stroke' }}
-                className="board-fade"
-              >
-                {mk.label}
-              </text>
+                style={fadeStyle(dDelay + 140, 220)}
+              />
             )}
           </g>
         )
