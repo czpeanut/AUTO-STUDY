@@ -28,12 +28,7 @@ export function AnimatedFlow({ op, ms }: { op: Extract<BoardOp, { op: 'flow' }>;
     return (
       <div className="w-full border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5">
         <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[380px] select-none overflow-visible">
-          <circle cx={cx} cy={cy} r={R} fill="none" stroke="#38bdf8" strokeOpacity={0.32} strokeWidth={2.2} strokeDasharray="6 5" className="board-flow-dash" />
-          {/* 持續沿循環軌道運行的訊號光球 */}
-          <g className="board-cycle-orbit" style={{ transformOrigin: `${cx}px ${cy}px` }}>
-            <circle cx={cx} cy={cy - R} r={7} fill="#fcd34d" fillOpacity={0.28} />
-            <circle cx={cx} cy={cy - R} r={4} fill="#fcd34d" stroke="#142a26" strokeWidth={1.2} />
-          </g>
+          <circle cx={cx} cy={cy} r={R} fill="none" stroke="#38bdf8" strokeOpacity={0.28} strokeWidth={2} strokeDasharray="6 5" className="board-flow-dash" />
           {pts.map((p, i) => {
             const node = op.nodes[i]
             const c = BOARD_COLORS[node.color ?? 'sky']
@@ -60,12 +55,12 @@ export function AnimatedFlow({ op, ms }: { op: Extract<BoardOp, { op: 'flow' }>;
   const horiz = op.layout === 'horizontal'
   return (
     <div className="w-full border border-sky-400/20 bg-[#0d1f1c]/70 p-3">
-      <div className={horiz ? 'flex flex-wrap items-center gap-2' : 'flex flex-col gap-1'}>
+      <div className={horiz ? 'flex flex-wrap items-center gap-2' : 'flex flex-col gap-1.5'}>
         {op.nodes.map((node, i) => {
           const c = BOARD_COLORS[node.color ?? (i === 0 ? 'yellow' : i === n - 1 ? 'red' : 'sky')]
           const delay = i * stepMs
           return (
-            <div key={i} className={horiz ? 'flex items-center gap-2' : 'flex flex-col items-start gap-0.5'}>
+            <div key={i} className={horiz ? 'flex items-center gap-2' : 'flex flex-col items-start gap-1'}>
               <div
                 className="board-fade flex items-center gap-2 border px-2.5 py-1.5"
                 style={{
@@ -93,34 +88,25 @@ export function AnimatedFlow({ op, ms }: { op: Extract<BoardOp, { op: 'flow' }>;
               </div>
               {i < n - 1 && (
                 <svg
-                  width={horiz ? 34 : 28}
-                  height={horiz ? 18 : 26}
-                  viewBox={horiz ? '0 0 34 18' : '0 0 28 26'}
+                  width={horiz ? 28 : 24}
+                  height={horiz ? 16 : 22}
+                  viewBox={horiz ? '0 0 28 16' : '0 0 24 22'}
                   className={horiz ? 'shrink-0' : 'ml-6 shrink-0'}
                 >
                   <path
-                    d={horiz ? 'M2,9 L30,9' : 'M14,1 L14,22'}
+                    d={horiz ? 'M2,8 L24,8' : 'M12,1 L12,19'}
                     stroke="#38bdf8"
-                    strokeOpacity={0.6}
                     strokeWidth={2}
                     strokeDasharray="4 4"
                     className="board-flow-dash"
                   />
                   <path
-                    d={horiz ? 'M24,5 L31,9 L24,13' : 'M10,17 L14,23 L18,17'}
+                    d={horiz ? 'M19,4 L25,8 L19,12' : 'M8,14 L12,20 L16,14'}
                     fill="none"
                     stroke="#38bdf8"
                     strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                  />
-                  <circle
-                    cx={horiz ? 4 : 14}
-                    cy={horiz ? 9 : 3}
-                    r={3.2}
-                    fill="#fcd34d"
-                    className={horiz ? 'board-signal-h' : 'board-signal-v'}
-                    style={{ ['--delay' as string]: `${Math.round(i * 260)}ms` } as React.CSSProperties}
                   />
                 </svg>
               )}
@@ -325,97 +311,74 @@ export function AnimatedCircuit({ op }: { op: Extract<BoardOp, { op: 'circuit' }
 }
 
 /** 4. 微觀粒子重組／半透膜擴散滲透 */
-export function AnimatedReaction({ op }: { op: Extract<BoardOp, { op: 'reaction' }>; ms: number }) {
-  const W = 380, H = 196
+export function AnimatedReaction({ op, ms }: { op: Extract<BoardOp, { op: 'reaction' }>; ms: number }) {
+  const W = 380, H = 190
+  const total = Math.max(1600, ms)
   const isDiff = op.mode === 'diffusion'
 
   return (
     <div className="w-full border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
+        {/* 中央分隔（反應箭頭或半透膜） */}
         {isDiff ? (
           <g>
-            <line x1={W / 2} y1={22} x2={W / 2} y2={156} stroke="#94a3b8" strokeWidth={2.4} strokeDasharray="6 6" />
-            <text x={W / 2} y={176} fill="#cbd5e1" fontSize={10.5} fontWeight={700} textAnchor="middle">
-              半透膜（高濃度 → 低濃度擴散平衡）
-            </text>
+            <line x1={W / 2} y1={24} x2={W / 2} y2={156} stroke="#94a3b8" strokeWidth={2.4} strokeDasharray="6 6" />
+            <text x={W / 2} y={176} fill="#cbd5e1" fontSize={10.5} fontWeight={700} textAnchor="middle">半透膜（擴散平衡）</text>
           </g>
         ) : (
-          <g>
-            <circle cx={190} cy={92} r={22} fill="none" stroke="#fcd34d" strokeWidth={2} className="board-react-burst" />
-            <line x1={164} y1={92} x2={216} y2={92} stroke="#fcd34d" strokeWidth={2.4} />
-            <path d="M208,87 L218,92 L208,97" fill="none" stroke="#fcd34d" strokeWidth={2.4} strokeLinecap="round" />
+          <g className="board-fade" style={fadeStyle(total * 0.35, 300)}>
+            <line x1={164} y1={92} x2={216} y2={92} stroke="#fcd34d" strokeWidth={2.6} />
+            <path d="M208,87 L218,92 L208,97" fill="none" stroke="#fcd34d" strokeWidth={2.6} strokeLinecap="round" />
             {op.note && (
-              <text x={190} y={56} fill="#fcd34d" fontSize={11} fontWeight={700} textAnchor="middle">
+              <text x={190} y={76} fill="#fcd34d" fontSize={11} fontWeight={700} textAnchor="middle">
                 {op.note.replace(/\$/g, '')}
               </text>
             )}
           </g>
         )}
 
-        {/* 左側反應物飛向中央碰撞 / 高濃度粒子穿過半透膜 */}
+        {/* 左側反應物 / 高濃度粒子 */}
         {op.left.map((sp, i) => {
           const c = BOARD_COLORS[sp.color ?? 'sky']
           const cnt = sp.count ?? 2
           const baseY = 58 + i * 54
           return (
             <g key={`l${i}`}>
-              {Array.from({ length: cnt }, (_, k) => {
-                const startX = 46 + k * 24
-                const startY = isDiff ? 46 + ((i * cnt + k) % 4) * 28 : baseY
-                const dx = isDiff ? 185 : 184 - startX
-                const dy = isDiff ? ((k % 2 === 0 ? 1 : -1) * 10) : 92 - startY
-                return (
-                  <circle
-                    key={k}
-                    cx={startX}
-                    cy={startY}
-                    r={isDiff ? 7.5 : 9}
-                    fill="#1e3a34"
-                    stroke={c}
-                    strokeWidth={2}
-                    className={isDiff ? 'board-diff-cross' : 'board-react-collide'}
-                    style={{
-                      ['--dx' as string]: `${r2(dx)}px`,
-                      ['--dy' as string]: `${r2(dy)}px`,
-                      ['--delay' as string]: `${isDiff ? -((i * 3 + k * 2) * 320) : 0}ms`,
-                    } as React.CSSProperties}
-                  />
-                )
-              })}
-              <text x={68} y={baseY + 26} fill={c} fontSize={11} fontWeight={700} textAnchor="middle">
+              {Array.from({ length: cnt }, (_, k) => (
+                <circle
+                  key={k}
+                  cx={48 + k * 24}
+                  cy={baseY}
+                  r={9}
+                  fill="#1e3a34"
+                  stroke={c}
+                  strokeWidth={2}
+                  className={isDiff ? 'board-react-drift' : 'board-pop'}
+                  style={fadeStyle(i * 180 + k * 90, isDiff ? 2200 : 280)}
+                />
+              ))}
+              <text x={68} y={baseY + 24} fill={c} fontSize={11} fontWeight={700} textAnchor="middle">
                 {sp.label.replace(/\$/g, '')}
               </text>
             </g>
           )
         })}
 
-        {/* 右側生成物由中央重組飛出 / 低濃度平衡 */}
+        {/* 右側生成物 / 低濃度粒子 */}
         {op.right.map((sp, i) => {
           const c = BOARD_COLORS[sp.color ?? 'emerald']
           const cnt = sp.count ?? 2
           const baseY = 58 + i * 54
+          const delay = isDiff ? 200 : total * 0.45 + i * 180
           return (
-            <g key={`r${i}`}>
-              {Array.from({ length: cnt }, (_, k) => {
-                const endX = 272 + k * 28
-                const dx = isDiff ? 0 : 196 - endX
-                const dy = isDiff ? 0 : 92 - baseY
-                return (
-                  <g
-                    key={k}
-                    transform={`translate(${endX}, ${baseY})`}
-                    className={isDiff ? undefined : 'board-react-emerge'}
-                    style={{
-                      ['--sx' as string]: `${r2(dx)}px`,
-                      ['--sy' as string]: `${r2(dy)}px`,
-                    } as React.CSSProperties}
-                  >
-                    <circle cx={0} cy={0} r={9.5} fill="#1e3a34" stroke={c} strokeWidth={2} />
-                    {!isDiff && <circle cx={6} cy={-6} r={4.5} fill="#1e3a34" stroke="#38bdf8" strokeWidth={1.6} />}
-                  </g>
-                )
-              })}
-              <text x={292} y={baseY + 26} fill={c} fontSize={11} fontWeight={700} textAnchor="middle">
+            <g key={`r${i}`} className="board-pop" style={fadeStyle(delay, 320)}>
+              {Array.from({ length: cnt }, (_, k) => (
+                <g key={k} transform={`translate(${264 + k * 28}, ${baseY})`}>
+                  <circle cx={0} cy={0} r={10} fill="#1e3a34" stroke={c} strokeWidth={2} />
+                  <circle cx={6} cy={-6} r={4.5} fill="#1e3a34" stroke="#38bdf8" strokeWidth={1.6} />
+                </g>
+              ))}
+              <text x={286} y={baseY + 24} fill={c} fontSize={11} fontWeight={700} textAnchor="middle">
                 {sp.label.replace(/\$/g, '')}
               </text>
             </g>
@@ -512,13 +475,14 @@ export function AnimatedOptics({ op, ms }: { op: Extract<BoardOp, { op: 'optics'
 
 /** 6. 動態天平／槓桿力矩平衡 */
 export function AnimatedBalance({ op, ms }: { op: Extract<BoardOp, { op: 'balance' }>; ms: number }) {
-  const W = 380, H = 195, cx = 190, fy = 136
+  const W = 380, H = 185, cx = 190, fy = 136
   const total = Math.max(1500, ms)
   const targetDeg = op.tilt === 'left' ? -8 : op.tilt === 'right' ? 8 : 0
 
   return (
     <div className="w-full border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
+        {/* 支點 */}
         <polygon points={`${cx},${fy - 22} ${cx - 16},${fy + 8} ${cx + 16},${fy + 8}`} fill="#1e3a34" stroke="#94a3b8" strokeWidth={2} />
         <g
           className="board-balance-beam"
@@ -529,79 +493,51 @@ export function AnimatedBalance({ op, ms }: { op: Extract<BoardOp, { op: 'balanc
           } as React.CSSProperties}
         >
           <line x1={64} y1={fy - 22} x2={316} y2={fy - 22} stroke="#cbd5e1" strokeWidth={3.5} strokeLinecap="round" />
-          {/* 左盤與向下施力箭頭 */}
-          <rect x={52} y={fy - 62} width={92} height={34} rx={5} fill="#1e3a34" stroke="#38bdf8" strokeWidth={2} />
-          <text x={98} y={fy - 41} fill="#38bdf8" fontSize={12} fontWeight={700} textAnchor="middle">{op.leftLabel.replace(/\$/g, '')}</text>
-          <line x1={98} y1={fy - 22} x2={98} y2={fy + 4} stroke="#38bdf8" strokeWidth={2} />
-          <path d={`M94,${fy - 2} L98,${fy + 5} L102,${fy - 2}`} fill="none" stroke="#38bdf8" strokeWidth={2} strokeLinecap="round" />
-
-          {/* 右盤與向下施力箭頭 */}
-          <rect x={236} y={fy - 62} width={92} height={34} rx={5} fill="#1e3a34" stroke="#fcd34d" strokeWidth={2} />
-          <text x={282} y={fy - 41} fill="#fcd34d" fontSize={12} fontWeight={700} textAnchor="middle">{op.rightLabel.replace(/\$/g, '')}</text>
-          <line x1={282} y1={fy - 22} x2={282} y2={fy + 4} stroke="#fcd34d" strokeWidth={2} />
-          <path d={`M278,${fy - 2} L282,${fy + 5} L286,${fy - 2}`} fill="none" stroke="#fcd34d" strokeWidth={2} strokeLinecap="round" />
-
-          {/* 力臂標尺 */}
-          {op.leftArm && (
-            <g>
-              <line x1={98} y1={fy - 10} x2={cx - 4} y2={fy - 10} stroke="#94a3b8" strokeWidth={1.3} strokeDasharray="3 3" />
-              <text x={142} y={fy + 4} fill="#cbd5e1" fontSize={10.5} fontWeight={700} textAnchor="middle">{op.leftArm}</text>
-            </g>
-          )}
-          {op.rightArm && (
-            <g>
-              <line x1={cx + 4} y1={fy - 10} x2={282} y2={fy - 10} stroke="#94a3b8" strokeWidth={1.3} strokeDasharray="3 3" />
-              <text x={238} y={fy + 4} fill="#cbd5e1" fontSize={10.5} fontWeight={700} textAnchor="middle">{op.rightArm}</text>
-            </g>
-          )}
+          {/* 左盤 */}
+          <rect x={56} y={fy - 62} width={88} height={34} rx={5} fill="#1e3a34" stroke="#38bdf8" strokeWidth={2} />
+          <text x={100} y={fy - 41} fill="#38bdf8" fontSize={12} fontWeight={700} textAnchor="middle">{op.leftLabel.replace(/\$/g, '')}</text>
+          {/* 右盤 */}
+          <rect x={236} y={fy - 62} width={88} height={34} rx={5} fill="#1e3a34" stroke="#fcd34d" strokeWidth={2} />
+          <text x={280} y={fy - 41} fill="#fcd34d" fontSize={12} fontWeight={700} textAnchor="middle">{op.rightLabel.replace(/\$/g, '')}</text>
+          {op.leftArm && <text x={142} y={fy - 8} fill="#94a3b8" fontSize={10.5} textAnchor="middle">{op.leftArm}</text>}
+          {op.rightArm && <text x={238} y={fy - 8} fill="#94a3b8" fontSize={10.5} textAnchor="middle">{op.rightArm}</text>}
         </g>
-        <text x={cx} y={176} fill="#34d399" fontSize={11} fontWeight={700} textAnchor="middle">
-          {op.tilt === 'level' ? '左力矩 = 右力矩（水平平衡）' : '力矩較大側下傾'}
-        </text>
       </svg>
     </div>
   )
 }
 
-/** 7. 動態能量消長與守恆柱狀圖（往復轉換＋總能天花板鎖定） */
-export function AnimatedEnergy({ op }: { op: Extract<BoardOp, { op: 'energy' }>; ms: number }) {
+/** 7. 動態能量消長與守恆柱狀圖 */
+export function AnimatedEnergy({ op, ms }: { op: Extract<BoardOp, { op: 'energy' }>; ms: number }) {
+  const total = Math.max(1500, ms)
   return (
     <div className="w-full border border-sky-400/20 bg-[#0d1f1c]/70 p-3">
-      {/* 高度與速度同步示意軌道 */}
-      <div className="mb-2.5 flex items-center justify-between border-b border-white/10 pb-2 text-[11px] font-bold text-slate-300">
-        <span>高處（位能最大）</span>
-        <div className="relative mx-2 h-5 flex-1 overflow-hidden bg-white/[0.04]">
-          <div className="board-energy-orb absolute top-1 h-3 w-3 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d]" />
-        </div>
-        <span>低處（動能最大）</span>
-      </div>
-
-      <div className="relative space-y-2.5">
+      <div className="space-y-2.5">
         {op.items.map((it, i) => {
           const c = BOARD_COLORS[it.color ?? (i === 0 ? 'sky' : i === 1 ? 'yellow' : 'emerald')]
           return (
             <div key={i} className="space-y-1">
               <div className="flex items-center justify-between text-xs font-bold" style={{ color: c }}>
                 <span>{it.label}</span>
-                <span className="font-mono-num">{it.from}% ↔ {it.to}%</span>
+                <span className="font-mono-num">{it.from}% → {it.to}%</span>
               </div>
-              <div className="relative h-3.5 w-full overflow-hidden bg-white/10">
+              <div className="h-3.5 w-full overflow-hidden bg-white/10">
                 <div
-                  className="board-energy-osc h-full"
+                  className="board-energy-bar h-full"
                   style={{
                     backgroundColor: c,
                     ['--from' as string]: `${it.from}%`,
                     ['--to' as string]: `${it.to}%`,
+                    ['--dur' as string]: `${Math.min(1600, total * 0.65)}ms`,
                   } as React.CSSProperties}
                 />
-                <div className="pointer-events-none absolute inset-y-0 right-0 border-r-2 border-dashed border-emerald-400/70" />
               </div>
             </div>
           )
         })}
         {op.totalLabel && (
           <div className="border-t border-white/10 pt-1.5 text-center text-xs font-bold text-emerald-300">
-            {op.totalLabel}（此消彼長、總和鎖定 100%）
+            {op.totalLabel}
           </div>
         )}
       </div>
@@ -609,7 +545,7 @@ export function AnimatedEnergy({ op }: { op: Extract<BoardOp, { op: 'energy' }>;
   )
 }
 
-/** 8. 相變化加熱曲線（追蹤光點攀升＋潛熱平台微觀提示） */
+/** 8. 相變化加熱曲線（潛熱平台動態攀升） */
 export function AnimatedThermo({ op, ms }: { op: Extract<BoardOp, { op: 'thermo' }>; ms: number }) {
   const W = 380, H = 200
   const total = Math.max(1800, ms)
@@ -619,26 +555,21 @@ export function AnimatedThermo({ op, ms }: { op: Extract<BoardOp, { op: 'thermo'
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
         <line x1={48} y1={168} x2={358} y2={168} stroke="#94a3b8" strokeWidth={1.6} />
         <line x1={48} y1={168} x2={48} y2={24} stroke="#94a3b8" strokeWidth={1.6} />
-        <text x={358} y={184} fill="#94a3b8" fontSize={10.5} textAnchor="end">加熱時間（持續吸熱）</text>
+        <text x={358} y={184} fill="#94a3b8" fontSize={10.5} textAnchor="end">加熱時間（吸熱）</text>
         <text x={54} y={24} fill="#94a3b8" fontSize={10.5}>溫度 T</text>
         {op.substance && <text x={200} y={24} fill="#38bdf8" fontSize={11.5} fontWeight={700} textAnchor="middle">{op.substance}的三態變化</text>}
 
-        <path d={curveD} pathLength={1} fill="none" stroke="#38bdf8" strokeWidth={2.8} className="board-stroke" style={fadeStyle(120, total * 0.55)} />
+        <path d={curveD} pathLength={1} fill="none" stroke="#38bdf8" strokeWidth={2.8} className="board-stroke" style={fadeStyle(120, total * 0.65)} />
 
         {/* 潛熱平台高亮 */}
-        <g className="board-fade" style={fadeStyle(total * 0.3, 300)}>
-          <line x1={96} y1={122} x2={176} y2={122} stroke="#fcd34d" strokeWidth={4.2} />
-          <text x={136} y={109} fill="#fcd34d" fontSize={10.5} fontWeight={700} textAnchor="middle">{op.meltLabel ?? '熔化（固+液）'}</text>
-          <text x={136} y={136} fill="#94a3b8" fontSize={9.5} textAnchor="middle">吸熱不升溫</text>
+        <g className="board-fade" style={fadeStyle(total * 0.35, 300)}>
+          <line x1={96} y1={122} x2={176} y2={122} stroke="#fcd34d" strokeWidth={4} />
+          <text x={136} y={110} fill="#fcd34d" fontSize={10.5} fontWeight={700} textAnchor="middle">{op.meltLabel ?? '熔化（固+液）'}</text>
         </g>
-        <g className="board-fade" style={fadeStyle(total * 0.5, 300)}>
-          <line x1={236} y1={68} x2={314} y2={68} stroke="#fb7185" strokeWidth={4.2} />
-          <text x={275} y={55} fill="#fb7185" fontSize={10.5} fontWeight={700} textAnchor="middle">{op.boilLabel ?? '沸騰（液+氣）'}</text>
-          <text x={275} y={82} fill="#94a3b8" fontSize={9.5} textAnchor="middle">吸熱不升溫</text>
+        <g className="board-fade" style={fadeStyle(total * 0.58, 300)}>
+          <line x1={236} y1={68} x2={314} y2={68} stroke="#fb7185" strokeWidth={4} />
+          <text x={275} y={56} fill="#fb7185" fontSize={10.5} fontWeight={700} textAnchor="middle">{op.boilLabel ?? '沸騰（液+氣）'}</text>
         </g>
-
-        {/* 沿加熱曲線攀升的追蹤光點 */}
-        <circle cx={0} cy={0} r={5} fill="#fcd34d" stroke="#142a26" strokeWidth={1.5} className="board-thermo-dot" />
       </svg>
     </div>
   )

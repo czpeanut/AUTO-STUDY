@@ -408,60 +408,14 @@ export default function Chalkboard({
         @keyframes board-react-drift { from { transform: translateX(0) } to { transform: translateX(96px) } }
         .board-balance-beam { animation: board-balance-beam var(--dur, 1100ms) cubic-bezier(0.22, 1, 0.36, 1) both }
         @keyframes board-balance-beam { 0% { transform: rotate(-10deg) } 55% { transform: rotate(4deg) } 100% { transform: rotate(var(--tilt, 0deg)) } }
-        .board-energy-osc { animation: board-energy-osc 2200ms ease-in-out infinite alternate }
-        @keyframes board-energy-osc { from { width: var(--from, 0%) } to { width: var(--to, 100%) } }
-        .board-energy-orb { animation: board-energy-orb 2200ms ease-in-out infinite alternate }
-        @keyframes board-energy-orb { from { left: 6px } to { left: calc(100% - 18px) } }
-        .board-cycle-orbit { animation: board-cycle-orbit 4800ms linear infinite }
-        @keyframes board-cycle-orbit { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
-        .board-signal-v { animation: board-signal-v 1200ms ease-in-out var(--delay, 0ms) infinite }
-        @keyframes board-signal-v { 0% { opacity: 0; transform: translateY(0) } 20% { opacity: 1 } 85% { opacity: 1; transform: translateY(18px) } 100% { opacity: 0; transform: translateY(20px) } }
-        .board-signal-h { animation: board-signal-h 1200ms ease-in-out var(--delay, 0ms) infinite }
-        @keyframes board-signal-h { 0% { opacity: 0; transform: translateX(0) } 20% { opacity: 1 } 85% { opacity: 1; transform: translateX(22px) } 100% { opacity: 0; transform: translateX(24px) } }
-        .board-react-collide { animation: board-react-collide 2600ms linear infinite }
-        @keyframes board-react-collide {
-          0% { opacity: 0; transform: translate(0, 0) }
-          15% { opacity: 1; transform: translate(0, 0); animation-timing-function: ease-in }
-          46% { opacity: 1; transform: translate(var(--dx, 0px), var(--dy, 0px)) }
-          52%, 100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)) }
-        }
-        .board-react-burst { transform-box: fill-box; transform-origin: center; animation: board-react-burst 2600ms linear infinite }
-        @keyframes board-react-burst {
-          0%, 44% { opacity: 0; transform: scale(0.3) }
-          48% { opacity: 0.95; transform: scale(0.95) }
-          66%, 100% { opacity: 0; transform: scale(1.6) }
-        }
-        .board-react-emerge { animation: board-react-emerge 2600ms linear infinite }
-        @keyframes board-react-emerge {
-          0%, 46% { opacity: 0; transform: translate(var(--sx, 0px), var(--sy, 0px)) scale(0.6) }
-          58% { opacity: 1; transform: translate(var(--sx, 0px), var(--sy, 0px)) scale(1); animation-timing-function: ease-out }
-          84% { opacity: 1; transform: translate(0, 0) scale(1) }
-          96%, 100% { opacity: 0; transform: translate(0, 0) scale(1) }
-        }
-        .board-diff-cross { animation: board-diff-cross 2400ms linear var(--delay, 0ms) infinite }
-        @keyframes board-diff-cross {
-          0% { opacity: 0; transform: translate(0, 0) }
-          15% { opacity: 0.95; transform: translate(0, 0) }
-          85% { opacity: 0.95; transform: translate(var(--dx, 180px), var(--dy, 0px)) }
-          100% { opacity: 0; transform: translate(var(--dx, 180px), var(--dy, 0px)) }
-        }
-        .board-thermo-dot { animation: board-thermo-dot 4200ms linear infinite }
-        @keyframes board-thermo-dot {
-          0% { transform: translate(48px, 162px); opacity: 0 }
-          8% { transform: translate(48px, 162px); opacity: 1 }
-          24% { transform: translate(96px, 122px) }
-          46% { transform: translate(176px, 122px) }
-          64% { transform: translate(236px, 68px) }
-          84% { transform: translate(314px, 68px) }
-          94% { transform: translate(350px, 34px); opacity: 1 }
-          100% { transform: translate(350px, 34px); opacity: 0 }
-        }
+        .board-energy-bar { animation: board-energy-bar var(--dur, 1400ms) cubic-bezier(0.22, 1, 0.36, 1) both }
+        @keyframes board-energy-bar { from { width: var(--from, 0%) } to { width: var(--to, 100%) } }
         .chalkboard .katex { color: inherit }
-        .board-paused .chalk, .board-paused .board-panel-in, .board-paused .board-exit, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar, .board-paused .board-move, .board-paused .board-bounce, .board-paused .board-impact, .board-paused .board-bounce-loop, .board-paused .board-impact-loop, .board-paused .board-arrow-loop, .board-paused .board-arrow-label-loop, .board-paused .board-zoom-out, .board-paused .board-swarm-ball, .board-paused .board-swarm-arrow, .board-paused .board-sum-pulse, .board-paused .board-flow-dash, .board-paused .board-current-dash, .board-paused .board-wave-shift, .board-paused .board-wave-stand, .board-paused .board-wave-bob, .board-paused .board-wave-long, .board-paused .board-react-drift, .board-paused .board-balance-beam, .board-paused .board-energy-osc, .board-paused .board-energy-orb, .board-paused .board-cycle-orbit, .board-paused .board-signal-v, .board-paused .board-signal-h, .board-paused .board-react-collide, .board-paused .board-react-burst, .board-paused .board-react-emerge, .board-paused .board-diff-cross, .board-paused .board-thermo-dot {
+        .board-paused .chalk, .board-paused .board-panel-in, .board-paused .board-exit, .board-paused .board-stroke, .board-paused .board-fade, .board-paused .board-pop, .board-paused .board-wipe, .board-paused .board-bar, .board-paused .board-move, .board-paused .board-bounce, .board-paused .board-impact, .board-paused .board-bounce-loop, .board-paused .board-impact-loop, .board-paused .board-arrow-loop, .board-paused .board-arrow-label-loop, .board-paused .board-zoom-out, .board-paused .board-swarm-ball, .board-paused .board-swarm-arrow, .board-paused .board-sum-pulse, .board-paused .board-flow-dash, .board-paused .board-current-dash, .board-paused .board-wave-shift, .board-paused .board-wave-stand, .board-paused .board-wave-bob, .board-paused .board-wave-long, .board-paused .board-react-drift, .board-paused .board-balance-beam, .board-paused .board-energy-bar {
           animation-play-state: paused !important;
         }
         @media (prefers-reduced-motion: reduce) {
-          .chalk, .board-panel-in, .board-exit, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar, .board-move, .board-bounce, .board-impact, .board-bounce-loop, .board-impact-loop, .board-arrow-loop, .board-arrow-label-loop, .board-zoom-out, .board-swarm-ball, .board-swarm-arrow, .board-sum-pulse, .board-flow-dash, .board-current-dash, .board-wave-shift, .board-wave-stand, .board-wave-bob, .board-wave-long, .board-react-drift, .board-balance-beam, .board-energy-osc, .board-energy-orb, .board-cycle-orbit, .board-signal-v, .board-signal-h, .board-react-collide, .board-react-burst, .board-react-emerge, .board-diff-cross, .board-thermo-dot {
+          .chalk, .board-panel-in, .board-exit, .board-stroke, .board-fade, .board-pop, .board-wipe, .board-bar, .board-move, .board-bounce, .board-impact, .board-bounce-loop, .board-impact-loop, .board-arrow-loop, .board-arrow-label-loop, .board-zoom-out, .board-swarm-ball, .board-swarm-arrow, .board-sum-pulse, .board-flow-dash, .board-current-dash, .board-wave-shift, .board-wave-stand, .board-wave-bob, .board-wave-long, .board-react-drift, .board-balance-beam, .board-energy-bar {
             animation: none !important; stroke-dashoffset: 0 !important; clip-path: none !important; opacity: 1 !important; transform: none !important;
           }
         }
