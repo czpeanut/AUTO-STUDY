@@ -40,6 +40,8 @@ export default function Chalkboard({
   activeBeat,
   activeTargetId,
   onSelectBeat,
+  onAskBlock,
+  askingBlock = false,
   boardRef,
 }: {
   ops: Placed[]
@@ -48,11 +50,23 @@ export default function Chalkboard({
   activeBeat?: number
   activeTargetId?: string | null
   onSelectBeat?: (beat: number, opId?: string, text?: string) => void
+  onAskBlock?: (ctx: { beat?: number; opId: string; text?: string; prompt: string }) => void
+  askingBlock?: boolean
   boardRef?: React.RefObject<HTMLDivElement | null>
 }) {
   const innerRef = useRef<HTMLDivElement>(null)
   const [rects, setRects] = useState<Record<string, Box>>({})
   const [stageSize, setStageSize] = useState({ w: 0, h: 0 })
+  const [selectedBlock, setSelectedBlock] = useState<{
+    key: string
+    opId: string
+    beat?: number
+    text?: string
+  } | null>(null)
+
+  useEffect(() => {
+    if (ops.length === 0) setSelectedBlock(null)
+  }, [ops.length])
 
   const tips = useMemo(() => ops.filter((o): o is Extract<Placed, { op: 'tip' }> => o.op === 'tip'), [ops])
   const marks = useMemo(() => ops.filter((o): o is Extract<Placed, { op: 'mark' }> => o.op === 'mark'), [ops])
@@ -140,21 +154,45 @@ export default function Chalkboard({
     const style = { ['--ms' as string]: `${o.ms}ms` } as React.CSSProperties
     const opId = ('id' in o && o.id) || o.key
     const isCurrentBeat = activeBeat != null && o.beat === activeBeat
-    const interactive = onSelectBeat && o.beat != null
+    const isSelected = selectedBlock?.key === o.key
+    const interactive = !o.exiting && ((onSelectBeat && o.beat != null) || Boolean(onAskBlock))
     const clickProps = interactive
       ? {
-          onClick: () => onSelectBeat(o.beat!, 'id' in o ? o.id : undefined, 'text' in o ? o.text : undefined),
-          title: '點擊跳至此段講解',
+          onClick: (e: React.MouseEvent) => {
+            e.stopPropagation()
+            const domText = (e.currentTarget as HTMLElement).innerText?.trim()
+            const rawText = 'text' in o && typeof o.text === 'string' && o.text.trim() ? o.text : domText
+            if (onAskBlock) {
+              setSelectedBlock(prev =>
+                prev?.key === o.key
+                  ? null
+                  : {
+                      key: o.key,
+                      opId,
+                      beat: o.beat,
+                      text: rawText,
+                    },
+              )
+            }
+            if (onSelectBeat && o.beat != null) {
+              onSelectBeat(o.beat, 'id' in o ? o.id : undefined, 'text' in o ? o.text : undefined)
+            }
+          },
+          title: onAskBlock ? '點擊選取此區塊以追問或跳至講解' : '點擊跳至此段講解',
         }
       : {}
-    const hoverCls = interactive ? 'cursor-pointer transition hover:bg-white/[0.04]' : ''
-    const activeCls = isCurrentBeat ? 'ring-1 ring-sky-400/35 bg-sky-500/[0.06]' : ''
+    const hoverCls = interactive ? 'cursor-pointer rounded-md transition hover:bg-white/[0.04]' : ''
+    const activeCls = isSelected
+      ? 'ring-2 ring-sky-400/75 bg-sky-500/10'
+      : isCurrentBeat
+        ? 'ring-1 ring-sky-400/35 bg-sky-500/[0.06]'
+        : ''
     const exitCls = o.exiting ? 'board-exit pointer-events-none' : ''
     const panelCls = o.exiting ? 'board-exit pointer-events-none' : 'board-panel-in'
 
     if (o.op === 'title') {
       return (
-        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit border-b-2 border-[#38bdf8]/70 pb-1 text-xl font-bold text-[#f8fafc] ${hoverCls} ${exitCls}`}>
+        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit border-b-2 border-[#38bdf8]/70 pb-1 text-xl font-bold text-[#f8fafc] ${hoverCls} ${isSelected ? 'ring-2 ring-sky-400/75 bg-sky-500/10' : ''} ${exitCls}`}>
           # <MathText>{o.text}</MathText>
         </div>
       )
@@ -175,7 +213,7 @@ export default function Chalkboard({
     }
     if (o.op === 'answer') {
       return (
-        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit border-2 border-[#fb7185] bg-[#fb7185]/10 px-3 py-1 text-lg font-bold text-[#fecdd3] ${hoverCls} ${exitCls}`}>
+        <div key={o.key} data-op-id={opId} style={style} {...clickProps} className={`chalk w-fit border-2 border-[#fb7185] bg-[#fb7185]/10 px-3 py-1 text-lg font-bold text-[#fecdd3] ${hoverCls} ${isSelected ? 'ring-2 ring-sky-400/75' : ''} ${exitCls}`}>
           <MathText>{o.text}</MathText>
         </div>
       )
@@ -559,6 +597,57 @@ export default function Chalkboard({
               </span>
             </div>
           )}
+
+          {/* 點擊區塊追問浮動列 */}
+          {onAskBlock && selectedBlock && rects[selectedBlock.opId] && (() => {
+            const box = rects[selectedBlock.opId]
+            const preferBelow = stageSize.h === 0 || box.y + box.h + 52 <= stageSize.h
+            const top = preferBelow ? box.y + box.h + 8 : Math.max(8, box.y - 46)
+            const maxLeft = Math.max(8, stageSize.w - 340)
+            const left = stageSize.w > 0 ? Math.min(Math.max(8, box.x), maxLeft) : Math.max(8, box.x)
+            return (
+              <div
+                onClick={e => e.stopPropagation()}
+                className="pointer-events-auto absolute z-30 flex flex-wrap items-center gap-1.5 rounded-full border border-sky-400/35 bg-[#0b1917]/95 px-3 py-1.5 text-xs text-slate-100 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md"
+                style={{ left: `${r2(left)}px`, top: `${r2(top)}px` }}
+              >
+                <span className="mr-0.5 font-medium text-sky-300">提問</span>
+                <span className="h-3.5 w-px bg-white/15" />
+                {['解釋一下', '再簡單一點', '舉個例子'].map(label => (
+                  <button
+                    key={label}
+                    type="button"
+                    disabled={askingBlock}
+                    onClick={e => {
+                      e.stopPropagation()
+                      onAskBlock({
+                        beat: selectedBlock.beat,
+                        opId: selectedBlock.opId,
+                        text: selectedBlock.text,
+                        prompt: label,
+                      })
+                      setSelectedBlock(null)
+                    }}
+                    className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-xs text-slate-100 transition hover:border-sky-400/50 hover:bg-sky-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  disabled={askingBlock}
+                  onClick={e => {
+                    e.stopPropagation()
+                    setSelectedBlock(null)
+                  }}
+                  aria-label="關閉追問列"
+                  className="ml-0.5 rounded-full px-1.5 py-0.5 text-slate-400 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
+                >
+                  ×
+                </button>
+              </div>
+            )
+          })()}
           </div>
         </div>
       </div>

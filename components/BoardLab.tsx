@@ -96,21 +96,23 @@ export default function BoardLab() {
     }
   }
 
-  const generateAi = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!aiTopic.trim() || aiBusy) return
+  const runAiQuery = async (topicText: string, prevOverride?: string) => {
+    const cleanTopic = topicText.trim()
+    if (!cleanTopic || aiBusy) return
     player.stop()
     setAiBusy(true)
     setAiErr('')
     teacher.current?.setEmotion('think')
     try {
-      const previous = followUp
-        ? `${script.title}\n${script.beats.map(b => stripCues(b.say)).join('\n')}`.slice(0, 900)
-        : undefined
+      const previous = prevOverride !== undefined
+        ? prevOverride
+        : followUp
+          ? `${script.title}\n${script.beats.map(b => stripCues(b.say)).join('\n')}`.slice(0, 900)
+          : undefined
       const r = await fetch('/api/tutor/lab', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subject: aiSubject, topic: aiTopic.trim(), ...(previous ? { previous } : {}) }),
+        body: JSON.stringify({ subject: aiSubject, topic: cleanTopic, ...(previous ? { previous } : {}) }),
       })
       const j = await r.json().catch(() => ({}))
       if (!r.ok || !j.script) throw new Error(j.error ?? 'AI 產生失敗')
@@ -126,6 +128,22 @@ export default function BoardLab() {
     } finally {
       setAiBusy(false)
     }
+  }
+
+  const generateAi = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await runAiQuery(aiTopic)
+  }
+
+  const handleAskBlock = async (ctx: { beat?: number; opId: string; text?: string; prompt: string }) => {
+    const beatSay = ctx.beat != null && script.beats[ctx.beat] ? stripCues(script.beats[ctx.beat].say) : ''
+    const blockContext = [
+      ctx.text ? `區塊內容：${ctx.text}` : '',
+      beatSay ? `對應口語講解：${beatSay}` : '',
+    ].filter(Boolean).join('\n')
+    const prev = `${script.title}\n${blockContext}`.slice(0, 900)
+    const targetLabel = ctx.text ? `「${ctx.text.slice(0, 60)}」` : '這個步驟'
+    await runAiQuery(`針對黑板上的${targetLabel}，請${ctx.prompt}`, prev)
   }
 
   const handleExport = async () => {
@@ -273,6 +291,8 @@ export default function BoardLab() {
                 activeBeat={player.beat}
                 activeTargetId={player.activeTargetId}
                 onSelectBeat={b => player.jumpToBeat(b)}
+                onAskBlock={handleAskBlock}
+                askingBlock={aiBusy}
               />
             </div>
 
