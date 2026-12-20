@@ -10,8 +10,14 @@ export const maxDuration = 60
 
 const Body = z.object({
   subject: z.string().trim().max(20).optional(),
-  topic: z.string().trim().min(2).max(400),
+  topic: z.string().trim().max(400).optional(),
   previous: z.string().max(1000).optional(),
+  image: z.object({
+    data: z.string().min(10).max(6_000_000),
+    mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+  }).optional(),
+}).refine(v => Boolean((v.topic && v.topic.length >= 2) || v.image), {
+  message: '請輸入題目內容或上傳題目圖片',
 })
 
 // 回報伺服器是否已設定 GEMINI_API_KEY（不洩漏任何金鑰內容）
@@ -28,7 +34,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: '產生太頻繁，請稍候再試' }, { status: 429 })
   }
   const p = Body.safeParse(await req.json().catch(() => null))
-  if (!p.success) return NextResponse.json({ error: '請輸入科目與題目內容' }, { status: 400 })
+  if (!p.success) return NextResponse.json({ error: '請輸入題目內容或上傳題目圖片' }, { status: 400 })
   try {
     const script = await generateLabScript(p.data)
     return NextResponse.json({ script })

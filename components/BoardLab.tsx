@@ -4,7 +4,7 @@
 // 語音錨點同步、半途暫停凍結、多幕清場、精算函數圖、受力向量與 PNG 匯出；
 // 若已設定 GEMINI_API_KEY，可直接使用常駐輸入框出題或對目前板書追問即時畫圖講解。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Play, Pause, RotateCcw, Download, Sparkles, Code2, ChevronDown, Volume2, VolumeX, Radio, Send } from 'lucide-react'
+import { Play, Pause, RotateCcw, Download, Sparkles, Code2, ChevronDown, Volume2, VolumeX, Radio, Send, ImagePlus, X } from 'lucide-react'
 import Teacher, { type TeacherHandle } from '@/components/teacher/Teacher'
 import Chalkboard from '@/components/teacher/Chalkboard'
 import { useBoardPlayer, type AudioData, type PlaybackRate, type VoiceMode } from '@/components/teacher/useBoardPlayer'
@@ -18,10 +18,18 @@ const RATES: PlaybackRate[] = [0.75, 1, 1.25, 1.5]
 const LAB_SUBJECTS = ['自動判斷', '數學', '理化', '國文', '英文', '生物', '地科', '歷史', '地理', '公民']
 const FILTER_TABS = ['精選', '數學', '理化', '生物', '地科', '英文', '國文', '全部'] as const
 
+type UploadedImage = {
+  data: string
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp'
+  previewUrl: string
+  name: string
+}
+
 export default function BoardLab() {
   const presets = useMemo(() => getAllLabScripts(), [])
   const teacher = useRef<TeacherHandle>(null)
   const boardRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const userPickedVoice = useRef(false)
 
   const [filterTab, setFilterTab] = useState<(typeof FILTER_TABS)[number]>('精選')
@@ -33,6 +41,8 @@ export default function BoardLab() {
   const [jsonErr, setJsonErr] = useState('')
   const [aiSubject, setAiSubject] = useState('自動判斷')
   const [aiTopic, setAiTopic] = useState('')
+  const [uploadedImg, setUploadedImg] = useState<UploadedImage | null>(null)
+  const [dragOver, setDragOver] = useState(false)
   const [followUp, setFollowUp] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
   const [aiErr, setAiErr] = useState('')
@@ -96,9 +106,47 @@ export default function BoardLab() {
     }
   }
 
+  const loadQuestionImage = (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      setAiErr('僅支援上傳圖片檔案（PNG / JPG / WebP）')
+      return
+    }
+    setAiErr('')
+    const reader = new FileReader()
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : ''
+      if (!dataUrl) return
+      const img = new Image()
+      img.onload = () => {
+        const maxSide = 1600
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height))
+        const w = Math.max(1, Math.round(img.width * scale))
+        const h = Math.max(1, Math.round(img.height * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        ctx.drawImage(img, 0, 0, w, h)
+        const outUrl = canvas.toDataURL('image/jpeg', 0.86)
+        const base64 = outUrl.split(',')[1] ?? ''
+        setUploadedImg({
+          data: base64,
+          mimeType: 'image/jpeg',
+          previewUrl: outUrl,
+          name: file.name || '題目圖片.jpg',
+        })
+      }
+      img.onerror = () => setAiErr('無法讀取這張圖片，請換一張試試')
+      img.src = dataUrl
+    }
+    reader.readAsDataURL(file)
+  }
+
   const runAiQuery = async (topicText: string, prevOverride?: string) => {
     const cleanTopic = topicText.trim()
-    if (!cleanTopic || aiBusy) return
+    const imgToSend = prevOverride === undefined ? uploadedImg : null
+    if ((!cleanTopic && !imgToSend) || aiBusy) return
     player.stop()
     setAiBusy(true)
     setAiErr('')
@@ -112,7 +160,12 @@ export default function BoardLab() {
       const r = await fetch('/api/tutor/lab', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subject: aiSubject, topic: cleanTopic, ...(previous ? { previous } : {}) }),
+        body: JSON.stringify({
+          subject: aiSubject,
+          ...(cleanTopic ? { topic: cleanTopic } : {}),
+          ...(previous ? { previous } : {}),
+          ...(imgToSend ? { image: { data: imgToSend.data, mimeType: imgToSend.mimeType } } : {}),
+        }),
       })
       const j = await r.json().catch(() => ({}))
       if (!r.ok || !j.script) throw new Error(j.error ?? 'AI 產生失敗')
@@ -121,6 +174,7 @@ export default function BoardLab() {
       setScript(next)
       setJsonText(JSON.stringify(next, null, 2))
       setAiTopic('')
+      if (imgToSend) setUploadedImg(null)
       void player.play(0, next)
     } catch (err) {
       setAiErr(err instanceof Error ? err.message : 'AI 產生失敗')
@@ -387,12 +441,30 @@ export default function BoardLab() {
           </div>
         </div>
 
-        {/* 常駐 AI 題目輸入與追問列 */}
-        <form onSubmit={generateAi} className="mt-3 space-y-2 border border-violet-500/40 bg-violet-50/45 p-3">
+        {/* 常駐 AI 題目輸入、上傳圖片與追問列 */}
+        <form
+          onSubmit={generateAi}
+          onDragOver={e => {
+            if (e.dataTransfer.types.includes('Files')) {
+              e.preventDefault()
+              setDragOver(true)
+            }
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={e => {
+            e.preventDefault()
+            setDragOver(false)
+            const file = e.dataTransfer.files?.[0]
+            if (file) loadQuestionImage(file)
+          }}
+          className={`mt-3 space-y-2 border p-3 transition ${
+            dragOver ? 'border-dashed border-violet-600 bg-violet-100/70' : 'border-violet-500/40 bg-violet-50/45'
+          }`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 font-hud text-xs font-bold text-violet-700">
               <Sparkles className="h-3.5 w-3.5" />
-              AI LIVE TUTOR // 輸入題目或對目前板書追問
+              AI LIVE TUTOR // 輸入題目、上傳題目圖片（支援拖曳或 Ctrl+V 貼上）或追問
             </span>
             <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-slate-700">
               <input
@@ -420,18 +492,70 @@ export default function BoardLab() {
             ))}
           </div>
 
+          {uploadedImg && (
+            <div className="flex items-center gap-2.5 border border-violet-300 bg-white/90 p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={uploadedImg.previewUrl}
+                alt="已上傳題目預覽"
+                className="h-14 w-14 shrink-0 border border-slate-200 object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-bold text-slate-800">{uploadedImg.name}</div>
+                <div className="text-[11px] text-slate-500">已壓縮待解析，可直接按「AI 解析解題」或補充想問的重點</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUploadedImg(null)}
+                aria-label="移除上傳圖片"
+                className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={e => {
+                const file = e.target.files?.[0]
+                if (file) loadQuestionImage(file)
+                e.target.value = ''
+              }}
+            />
+            <button
+              type="button"
+              disabled={aiBusy}
+              onClick={() => fileInputRef.current?.click()}
+              className="flex items-center justify-center gap-1.5 whitespace-nowrap border border-violet-400 bg-white px-3 py-2 text-xs font-bold text-violet-700 transition hover:bg-violet-50 disabled:opacity-50"
+              title="上傳題目照片或截圖（亦可直接拖曳或 Ctrl+V 貼上）"
+            >
+              <ImagePlus className="h-4 w-4" />
+              上傳題目圖片
+            </button>
             <input
               value={aiTopic}
               onChange={e => setAiTopic(e.target.value)}
+              onPaste={e => {
+                const item = Array.from(e.clipboardData.items).find(i => i.type.startsWith('image/'))
+                const file = item?.getAsFile()
+                if (file) {
+                  e.preventDefault()
+                  loadQuestionImage(file)
+                }
+              }}
               maxLength={400}
-              placeholder="輸入任何題目或追問沂彥（例：為什麼水平沒推力？／解 y=x²-4x+3 交點）…"
+              placeholder={uploadedImg ? '可補充說明想問哪一題或哪一步（可留空直接解析）…' : '輸入題目、貼上截圖，或點左側「上傳題目圖片」…'}
               className="flex-1 border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-violet-500"
               aria-label="AI 題目或追問"
             />
-            <HudButton tone="violet" type="submit" disabled={aiBusy || !aiTopic.trim()} className="flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <HudButton tone="violet" type="submit" disabled={aiBusy || (!aiTopic.trim() && !uploadedImg)} className="flex items-center justify-center gap-1.5 whitespace-nowrap">
               <Send className="h-3.5 w-3.5" />
-              {aiBusy ? 'AI 生成中…' : 'AI 生成講解'}
+              {aiBusy ? 'AI 解析中…' : uploadedImg ? 'AI 解析解題' : 'AI 生成講解'}
             </HudButton>
           </div>
 
