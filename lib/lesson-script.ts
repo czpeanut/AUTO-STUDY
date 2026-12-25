@@ -95,7 +95,7 @@ const SHAPE: Record<LessonKind, string> = {
 }
 
 const RULES = (subject: string | undefined) => `規則：
-- 每段 say 2–4 句、60–${SAY_MAX - 40} 字，口語但用詞精確；不用 Markdown、不條列。數學式用 $…$（會自動轉成唸法）。講到黑板上某個東西時，在那個詞前面插 [[@id]]，畫面會剛好在那時出現。[[@id]] 本身不會唸出來，拿掉它句子也要通順（寫「叫做[[@c1]]操縱變因」，不能寫「叫做[[@c1]]，」）
+- 每段 say 2–4 句、60–${SAY_MAX - 40} 字，口語但用詞精確；不用 Markdown、不條列。數學式用 $…$（會自動轉成唸法）。講到黑板上某個東西時，在那個詞前面插 [[@id]]，畫面會剛好在那時出現。黑板上每一個東西都要在旁白裡有自己的 [[@id]]，而且順序跟 board 一樣。[[@id]] 本身不會唸出來，拿掉它句子也要通順（寫「叫做[[@c1]]操縱變因」，不能寫「叫做[[@c1]]，」）
 - 只用國中課本教過的觀念、公式和名詞，不要出現高中以上的公式
 - 旁白要說出理由和想法，不要只唸黑板上的字
 - emo 從 smile／happy／surprised／explain／think／shy／sad 擇一
@@ -242,7 +242,7 @@ ${shape}
 ${RULES(input.subject)}
 
 科目：${input.subject ?? '自己判斷（國文／英語／數學／理化／生物／地科／歷史／地理／公民）'}
-${input.previous ? `剛才黑板上講的內容：\n${input.previous}\n` : ''}${input.image ? '他附了一張題目圖片，先仔細讀出文字、數學式、圖形和選項。\n' : ''}他的問題：${input.topic}
+${input.previous ? `剛才黑板上講的內容：\n${input.previous}\n` : ''}${input.image ? '他附了一張題目圖片（可能是從考卷裁下來的，有題組文章時文章在上、題目在下），先仔細讀出文字、數學式、圖形和選項。\n- 上下緣露出來的半行字是別題的，不要理它\n- 圈選、劃線、手寫的算式和答案是學生寫的，可能是錯的：不要當成題目條件，也不要當成正解\n' : ''}他的問題：${input.topic}
 
 只輸出 JSON，先在 work 把題目完整算過並驗算，再寫腳本：{"work":"…","subject":"數學","kind":"solve","title":"…","beats":${JSON_SHAPE.slice(JSON_SHAPE.indexOf('['))}`
   const out = await write(prompt, input.image ? [{ inlineData: input.image }] : [], { kind: input.kind, strategy: 'standard', strict: !input.previous, cubes: input.image ? null : undefined, math: input.subject ? input.subject === '數學' : undefined, deadline })

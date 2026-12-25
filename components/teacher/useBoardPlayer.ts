@@ -27,6 +27,8 @@ type BeatCtrl = {
   /** 語音真的開始播了（onStart 來過） */
   started: boolean
   audioDone: boolean
+  /** 目前這次瀏覽器語音 */
+  speech?: object
   waitingNextTimer: ReturnType<typeof setTimeout> | null
 }
 
@@ -53,15 +55,21 @@ function reconstructOpsBefore(script: Script, targetBeat: number, runId: number)
   return acc
 }
 
-function speakBrowser(text: string, rate: number) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text) return
+type SpeechEvents = { start: () => void; at: (char: number) => void; end: () => void }
+
+function speakBrowser(text: string, rate: number, on: SpeechEvents) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !text) return on.end()
   try {
     window.speechSynthesis.cancel()
     const u = new SpeechSynthesisUtterance(text)
     u.lang = 'zh-TW'
     u.rate = rate
+    u.onstart = on.start
+    u.onboundary = e => on.at(e.charIndex)
+    u.onend = on.end
+    u.onerror = on.end
     window.speechSynthesis.speak(u)
-  } catch { /* ignore unsupported speechSynthesis environments */ }
+  } catch { on.end() }
 }
 
 function cancelBrowserSpeech() {
@@ -204,7 +212,10 @@ export function useBoardPlayer({
       const dt = Math.min(80, Math.max(0, now - ctrl.lastTs))
       ctrl.lastTs = now
       const effRate = ctrl.hasAudioBuffer ? 1 : rateRef.current
-      ctrl.elapsedMs += dt * effRate
+      // 有語音就看語音實際播到哪：畫面卡住、切走分頁再回來都不會落後
+      const clock = ctrl.hasAudioBuffer ? teacherRef.current?.clock() ?? null : null
+      if (clock != null) ctrl.elapsedMs = Math.max(ctrl.elapsedMs, clock)
+      else if (ctrl.started) ctrl.elapsedMs = ctrl.audioDone ? ctrl.elapsedMs + dt * effRate : Math.min(ctrl.durationMs, ctrl.elapsedMs + dt * effRate)
       setProgress(Math.min(1, ctrl.elapsedMs / Math.max(1, ctrl.durationMs)))
 
       ctrl.scheduled.forEach((item, k) => {
@@ -227,7 +238,7 @@ export function useBoardPlayer({
       if (ctrl.elapsedMs >= ctrl.durationMs) {
         flushRemaining()
         setProgress(1)
-        if (!ctrl.hasAudioBuffer || ctrl.audioDone) {
+        if (ctrl.audioDone) {
           ctrl.rafId = 0
           onBeatComplete()
           return
@@ -238,7 +249,26 @@ export function useBoardPlayer({
 
     ctrl.lastTs = performance.now()
     ctrl.rafId = requestAnimationFrame(tick)
-  }, [triggerBoardOp])
+  }, [teacherRef, triggerBoardOp])
+
+  /** 瀏覽器語音：開始、唸到第幾個字、唸完都跟著它走；它沒反應就照字數自己跑 */
+  const followBrowser = useCallback((ctrl: BeatCtrl, from: number) => {
+    const live = () => ctrlRef.current === ctrl && !ctrl.paused && ctrl.speech === token
+    const token = ctrl.speech = {}
+    ctrl.audioDone = false
+    ctrl.started = false
+    const giveUp = setTimeout(() => { if (live() && !ctrl.started) { ctrl.started = true; ctrl.audioDone = true } }, 1500)
+    // 有的瀏覽器不會送 end：等太久就往下講
+    const tooLong = setTimeout(() => { if (live()) ctrl.audioDone = true }, 4000 + (ctrl.durationMs - ctrl.elapsedMs) * 2.5 / rateRef.current)
+    speakBrowser(ctrl.speechText.slice(from), rateRef.current, {
+      start: () => { if (live()) ctrl.started = true },
+      at: c => { if (live() && c > 0) ctrl.elapsedMs = Math.min(ctrl.durationMs, ((from + c) / Math.max(1, ctrl.speechText.length)) * ctrl.durationMs) },
+      end: () => {
+        clearTimeout(giveUp); clearTimeout(tooLong)
+        if (live()) { ctrl.audioDone = true; if (ctrl.started) ctrl.elapsedMs = ctrl.durationMs; ctrl.started = true }
+      },
+    })
+  }, [])
 
   /** 這段有隨堂小考就停下來等作答，回 true */
   const askQuiz = useCallback((ctrl: BeatCtrl): boolean => {
@@ -313,10 +343,10 @@ export function useBoardPlayer({
     }
 
     if (audio && teacherRef.current) {
-      const sayPromise = teacherRef.current.say(speechText, audio, sec => {
+      const sayPromise = teacherRef.current.say(speechText, audio, (sec, anchors) => {
         if (runRef.current !== runId) return
         ctrl.durationMs = Math.max(800, sec * 1000)
-        ctrl.scheduled = scheduleBeatOps(b, ctrl.durationMs)
+        ctrl.scheduled = scheduleBeatOps(b, ctrl.durationMs, anchors)
         ctrl.started = true
         if (ctrl.paused) {
           teacherRef.current?.pauseAudio()
@@ -339,10 +369,10 @@ export function useBoardPlayer({
     }
 
     // 瀏覽器語音或靜音嘴型模擬
-    if (voiceModeRef.current === 'browser') speakBrowser(speechText, rateRef.current)
+    if (voiceModeRef.current === 'browser') followBrowser(ctrl, 0)
     void teacherRef.current?.say(speechText, null)
     runLoop(ctrl, advance)
-  }, [askQuiz, loadAudio, runLoop, teacherRef, triggerBoardOp])
+  }, [askQuiz, followBrowser, loadAudio, runLoop, teacherRef, triggerBoardOp])
 
   const play = useCallback(async (fromBeat = 0, customScript?: Script) => {
     const targetScript = customScript ?? script
@@ -415,7 +445,7 @@ export function useBoardPlayer({
     setPaused(false)
 
     // 語音還沒開始播：放開就好，onStart 會自己接著跑
-    if (!ctrl.started) { teacherRef.current?.resumeAudio(); return }
+    if (!ctrl.started && ctrl.hasAudioBuffer) { teacherRef.current?.resumeAudio(); return }
 
     const advance = () => {
       if (runRef.current !== ctrl.runId || ctrl.paused) return
@@ -426,7 +456,7 @@ export function useBoardPlayer({
       }, 220)
     }
 
-    if (ctrl.elapsedMs >= ctrl.durationMs && (!ctrl.hasAudioBuffer || ctrl.audioDone)) {
+    if (ctrl.elapsedMs >= ctrl.durationMs && ctrl.audioDone) {
       if (askQuiz(ctrl)) return
       void startBeat(ctrl.runId, ctrl.script, ctrl.beatIdx + 1)
       return
@@ -439,12 +469,12 @@ export function useBoardPlayer({
       const frac = Math.min(0.95, Math.max(0, ctrl.elapsedMs / Math.max(1, ctrl.durationMs)))
       const rem = chars.slice(Math.floor(frac * chars.length)).join('')
       if (rem) {
-        if (voiceModeRef.current === 'browser') speakBrowser(rem, rateRef.current)
+        if (voiceModeRef.current === 'browser') followBrowser(ctrl, ctrl.speechText.length - rem.length)
         void teacherRef.current?.say(rem, null)
       }
     }
     runLoop(ctrl, advance)
-  }, [askQuiz, beat, play, runLoop, script, startBeat, teacherRef])
+  }, [askQuiz, beat, followBrowser, play, runLoop, script, startBeat, teacherRef])
 
   /** 小考答完，接著講下一段 */
   const continueQuiz = useCallback(() => {

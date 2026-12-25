@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   if (site && site !== 'same-origin' && site !== 'same-site') {
     return NextResponse.json({ error: '禁止跨站呼叫' }, { status: 403 })
   }
-  if (!allow(`lab-tts:${clientIp(req.headers)}`, 40, 10 * 60_000)) {
+  if (!allow(`lab-tts:${clientIp(req.headers)}`, 120, 10 * 60_000)) {
     return NextResponse.json({ error: '語音請求太頻繁，請稍後再試' }, { status: 429 })
   }
   const p = Body.safeParse(await req.json().catch(() => null))

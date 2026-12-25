@@ -3,13 +3,16 @@
 // 沂彥（2.5D 角色）：WebGL 畫布＋引擎（components/teacher/yiyan-engine.js，移植自 suit_dialogue）
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Emotion } from '@/lib/board'
+import { alignSpeech, type Anchor } from '@/lib/speech-align'
 import { timeStretch } from '@/lib/time-stretch'
 
 export type TeacherHandle = {
   ready: boolean
   setEmotion: (e: Emotion) => void
-  /** 唸一句：audio＝TTS 音訊（base64）；沒有就依字數模擬嘴型。onStart(秒) 在開始播放時呼叫；speed 變速不變調 */
-  say: (text: string, audio: { audio: string; mime: string; rate: number } | null, onStart?: (sec: number) => void, speed?: number) => Promise<void>
+  /** 唸一句：audio＝TTS 音訊（base64）；沒有就依字數模擬嘴型。onStart(秒, 對齊錨點) 在開始播放時呼叫；speed 變速不變調 */
+  say: (text: string, audio: { audio: string; mime: string; rate: number } | null, onStart?: (sec: number, anchors?: Anchor[]) => void, speed?: number) => Promise<void>
+  /** 這句語音實際播到第幾毫秒（暫停會停住）；沒有音訊回 null */
+  clock: () => number | null
   unlock: () => void
   pauseAudio: () => void
   resumeAudio: () => void
@@ -42,12 +45,15 @@ const Teacher = forwardRef<TeacherHandle, { className?: string }>(function Teach
     return () => { alive = false; eng.current?.destroy(); eng.current = null; audioCtx.current = null }
   }, [])
 
+  const startedAt = useRef<number | null>(null)   // 這句語音在音訊時鐘上的開始時間
+
   useImperativeHandle(ref, () => ({
     ready: state === 'ready',
     setEmotion: e => eng.current?.setEmotion(e),
     async say(text, audio, onStart, speed = 1) {
       const e = eng.current
       if (!e) { onStart?.(Math.max(1.5, text.length * 0.2)); await new Promise(r => setTimeout(r, Math.max(1500, text.length * 200))); return }
+      startedAt.current = null
       let buf: AudioBuffer | null = null
       if (audio) buf = await e.decode(audio.audio, audio.mime, audio.rate).catch(() => null)
       if (buf && speed !== 1) {
@@ -56,7 +62,13 @@ const Teacher = forwardRef<TeacherHandle, { className?: string }>(function Teach
         fast.getChannelData(0).set(pcm)
         buf = fast
       }
-      await e.say(text, buf, onStart)
+      let anchors: Anchor[] | undefined
+      if (buf) try { anchors = alignSpeech(text, buf.getChannelData(0), buf.sampleRate) } catch { /* 對不起來就照字數估 */ }
+      await e.say(text, buf, sec => { if (buf) startedAt.current = audioCtx.current?.currentTime ?? null; onStart?.(sec, anchors) })
+    },
+    clock: () => {
+      const c = audioCtx.current
+      return c && startedAt.current != null ? (c.currentTime - startedAt.current - (c.outputLatency || c.baseLatency || 0)) * 1000 : null
     },
     unlock: () => { audioCtx.current = eng.current?.unlock() ?? audioCtx.current },
     pauseAudio: () => { if (audioCtx.current && audioCtx.current.state === 'running') void audioCtx.current.suspend().catch(() => {}) },
