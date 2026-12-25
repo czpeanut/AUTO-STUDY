@@ -4,7 +4,7 @@ import { synthesize } from '@/lib/tts-server'
 import { allow, clientIp } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
-export const maxDuration = 30
+export const maxDuration = 60
 
 const Body = z.object({ text: z.string().trim().min(1).max(200) })
 
