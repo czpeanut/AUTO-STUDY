@@ -38,7 +38,9 @@ export function wrapLatexRuns(raw: string): string {
 export function clipMath(s: string, max: number): string {
   let t = s.trim().slice(0, max)
   const n = (t.match(/(?<!\\)\$/g) ?? []).length
-  if (n % 2 === 1) t = t.slice(0, t.lastIndexOf('$')).trimEnd()
+  const last = t.lastIndexOf('$')
+  // 落單的 $ 後面接數字是金額（cost me $500），留著
+  if (n % 2 === 1 && !/^\d[\d,.]*(?![\d,.=+\-^\\])/.test(t.slice(last + 1))) t = t.slice(0, last).trimEnd()
   return t
 }
 
@@ -107,4 +109,22 @@ export function guardMathDollars(s: string): string {
     if (/[A-Za-z]/.test(s[i - 1] ?? '') && /^\s?\d/.test(s.slice(i + 1))) { out += s.slice(last, i) + '{}'; last = i }
   }
   return out + s.slice(last)
+}
+
+const PLAIN: Record<string, string> = {
+  times: '×', cdot: '·', div: '÷', pm: '±', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', rightarrow: '→', to: '→', Rightarrow: '⇒',
+  theta: 'θ', lambda: 'λ', alpha: 'α', beta: 'β', Delta: 'Δ', pi: 'π', Omega: 'Ω', rho: 'ρ', degree: '°', circ: '°',
+}
+const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
+
+/** SVG 文字裡不能放 KaTeX：把簡單 LaTeX 換成一般字元（60\text{gw} → 60gw、x^2 → x²） */
+export function texToPlain(raw: string): string {
+  const digits = (d: string, set: string) => Array.from(d, c => set[Number(c)]).join('')
+  return unescapeLatex(raw).replace(/\$/g, '')
+    .replace(/\\(?:text|mathrm|mathbf)\s*\{([^{}]*)\}/g, '$1')
+    .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1/$2')
+    .replace(/\\sqrt\s*\{([^{}]*)\}/g, '√$1')
+    .replace(/\\([a-zA-Z]+)\s?/g, (_, w: string) => PLAIN[w] ?? '')
+    .replace(/_\{?(\d+)\}?/g, (_, d: string) => digits(d, SUB)).replace(/\^\{?(\d+)\}?/g, (_, d: string) => digits(d, SUP))
+    .replace(/\\[,;!: ]/g, ' ').replace(/[{}]/g, '').trim()
 }

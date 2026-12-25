@@ -3,7 +3,7 @@
 // 數學程式精算函數圖 plot、物理受力向量圖 vector，並完全向下相容既有板書動作與單元測試。
 
 import { cleanVisual, type Visual } from './concept'
-import { sampleFunctionPath } from './board-plot'
+import { bindParam, PARAM_RE, sampleFunctionPath } from './board-plot'
 import { clipMath, wrapLatexRuns } from './mathify'
 
 export const EMOTIONS = ['smile', 'happy', 'surprised', 'explain', 'think', 'shy', 'sad'] as const
@@ -11,6 +11,30 @@ export type Emotion = (typeof EMOTIONS)[number]
 export const STRATEGIES = ['standard', 'rephrase', 'visual', 'prereq'] as const
 export type Strategy = (typeof STRATEGIES)[number]
 export const STRATEGY_LABEL: Record<Strategy, string> = { standard: '標準講法', rephrase: '換個說法', visual: '用圖解', prereq: '先補前置' }
+
+/** 講解的章節：照課本的順序。觀念課與解題課各用其中幾個 */
+export const PART_ORDER = [
+  { id: 'hook', label: '生活引入' },
+  { id: 'concept', label: '觀念說明' },
+  { id: 'explore', label: '動手觀察' },
+  { id: 'analyze', label: '讀懂題目' },
+  { id: 'example', label: '例題示範' },
+  { id: 'solve', label: '逐步解題' },
+  { id: 'verify', label: '驗算' },
+  { id: 'mistake', label: '常見錯誤' },
+  { id: 'summary', label: '重點整理' },
+] as const
+export type Part = (typeof PART_ORDER)[number]['id']
+export const PART_LABEL = Object.fromEntries(PART_ORDER.map(p => [p.id, p.label])) as Record<Part, string>
+/** concept＝課本式觀念課；solve＝一題的完整解題 */
+export type LessonKind = 'concept' | 'solve'
+/** 隨堂小考：講完這段停下來問學生，答完才繼續 */
+export type Quiz = { q: string; options: string[]; answer: number; why: string }
+
+export const CARD_KINDS = { definition: '定義', theorem: '性質', formula: '公式', keypoint: '重點', mistake: '易錯' } as const
+export type CardKind = keyof typeof CARD_KINDS
+export const EQ_RELS = ['=', '<', '>', '≤', '≥'] as const
+export type EqRel = (typeof EQ_RELS)[number]
 
 export type BoardColor = 'white' | 'yellow' | 'sky' | 'red' | 'emerald'
 export type MarkStyle = 'highlight' | 'underline' | 'circle' | 'cross-out'
@@ -113,7 +137,13 @@ export type BoardOp =
   /** 十字交乘：左欄是首項的兩個因式、右欄是常數項的兩個因式，交叉相乘加起來＝一次項 */
   | { op: 'cross'; id?: string; zone?: BoardZone; left: [string, string]; right: [string, string]; check?: string; result?: string }
   /** 動態等式移項變號：不同顏色標記移項，並以弧線飛越等號與變號落位 */
-  | { op: 'eq'; id?: string; zone?: BoardZone; lhs: EqTerm[]; rhs: EqTerm[]; note?: string; result?: string }
+  | { op: 'eq'; id?: string; zone?: BoardZone; lhs: EqTerm[]; rhs: EqTerm[]; rel?: EqRel; note?: string; result?: string }
+  /** 課本方框：定義、性質、公式、重點、易錯 */
+  | { op: 'card'; id?: string; zone?: BoardZone; kind: CardKind; head: string; lines: string[] }
+  /** 逐步推導：一行一步，右邊寫理由，跟著旁白一行一行長出來 */
+  | { op: 'derive'; id?: string; zone?: BoardZone; steps: { tex: string; why?: string }[] }
+  /** 等加速度直線運動：小車與 v–t 圖同步，學生可以拖時間 */
+  | { op: 'motion'; id?: string; zone?: BoardZone; v0: number; a: number; duration: number; label?: string }
   /** 動態因果／流程／循環鏈（生物機制、地科循環、解題步驟） */
   | { op: 'flow'; id?: string; zone?: BoardZone; layout?: 'vertical' | 'horizontal' | 'cycle'; nodes: FlowNode[]; effects?: { label: string; color?: BoardColor }[] }
   /** 動態波動（橫波傳播＋質點上下振動、縱波疏密部、駐波節點腹點） */
@@ -129,7 +159,7 @@ export type BoardOp =
   /** 動態能量轉換柱狀圖（動能 K / 位能 U / 總能 E 消長守恆） */
   | { op: 'energy'; id?: string; zone?: BoardZone; items: { label: string; from: number; to: number; color?: BoardColor }[]; totalLabel?: string }
   /** 動態相變化加熱曲線（固→液→氣 潛熱平台攀升） */
-  | { op: 'thermo'; id?: string; zone?: BoardZone; meltLabel?: string; boilLabel?: string; substance?: string }
+  | { op: 'thermo'; id?: string; zone?: BoardZone; meltLabel?: string; boilLabel?: string; substance?: string; mode?: 'heating' | 'cooling' }
   /** 動態語法與句構拆解（英文 S+V+O 修飾箭頭 / 文言倒裝移位還原） */
   | {
       op: 'grammar'
@@ -175,6 +205,8 @@ export type BoardOp =
       showGrid?: boolean
       funcs: PlotFunc[]
       marks?: PlotMark[]
+      /** 可拖動的參數：式子裡用這個字母，先自動從 from 變到 to，之後學生可以自己拖 */
+      param?: { name: string; from: number; to: number; label?: string }
     }
   /** 物理受力與運動軌跡向量圖（0..100 場景座標） */
   | {
@@ -190,8 +222,8 @@ export type BoardOp =
       swarm?: VectorSwarm
     }
 
-export type Beat = { say: string; emo: Emotion; board: BoardOp[] }
-export type Script = { title: string; strategy: Strategy; beats: Beat[]; answer?: number }
+export type Beat = { say: string; emo: Emotion; board: BoardOp[]; part?: Part; quiz?: Quiz }
+export type Script = { title: string; strategy: Strategy; beats: Beat[]; answer?: number; kind?: LessonKind }
 
 const COLORS: readonly BoardColor[] = ['white', 'yellow', 'sky', 'red', 'emerald']
 const MARK_STYLES: readonly MarkStyle[] = ['highlight', 'underline', 'circle', 'cross-out']
@@ -293,11 +325,13 @@ export function extractCues(say: string): {
 
 export type ScheduledOp = { op: BoardOp; atMs: number; drawMs: number }
 
-const isDiagramOp = (op: BoardOp) =>
+/** 圖表類（預設放左欄） */
+export const isDiagramOp = (op: BoardOp) =>
   op.op === 'visual' ||
   op.op === 'cross' ||
   op.op === 'plot' ||
   op.op === 'vector' ||
+  op.op === 'motion' ||
   op.op === 'flow' ||
   op.op === 'wave' ||
   op.op === 'circuit' ||
@@ -339,6 +373,10 @@ export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
   beat.board.forEach((op, idx) => {
     const drawMs = op.op === 'eq'
       ? Math.min(4400, Math.max(2600, dur * 0.78))
+      : op.op === 'derive'
+        ? Math.max(1200, dur * 0.7)
+      : (op.op === 'plot' && op.param) || op.op === 'motion'
+        ? Math.min(9000, Math.max(4200, dur * 0.8))
       : isDiagramOp(op)
         ? Math.min(4800, Math.max(2400, dur * 0.72))
         : op.op === 'mark'
@@ -390,13 +428,18 @@ function cleanPlot(o: O): BoardOp | null {
   const xd = cleanPair(o.xDomain), yd = cleanPair(o.yDomain)
   if (!xd || !yd || xd[1] <= xd[0] || yd[1] <= yd[0]) return null
   const funcs: PlotFunc[] = []
+  const rp = (o.param ?? {}) as O
+  const pFrom = num(rp.from), pTo = num(rp.to), pName = str(rp.name, 1)
+  const param = PARAM_RE.test(pName) && pFrom != null && pTo != null && pFrom !== pTo && Math.abs(pFrom) <= 1000 && Math.abs(pTo) <= 1000
+    ? { name: pName, from: pFrom, to: pTo, ...(str(rp.label, 12) ? { label: str(rp.label, 12) } : {}) }
+    : undefined
   for (const raw of arr(o.funcs).slice(0, 5)) {
     const f = (raw ?? {}) as O
     const expr = str(f.expr, 120)
     const points = cleanPairs(f.points, 60)
     let valid = points.length >= 2
     if (!valid && expr) {
-      const test = sampleFunctionPath({ expr, xDomain: xd, yDomain: yd, width: 320, height: 220, pad: 24, samples: 40 })
+      const test = sampleFunctionPath({ expr: param ? bindParam(expr, param.name, param.to) : expr, xDomain: xd, yDomain: yd, width: 320, height: 220, pad: 24, samples: 40 })
       valid = test.d.length > 0
     }
     if (!valid) continue
@@ -439,6 +482,7 @@ function cleanPlot(o: O): BoardOp | null {
     ...(o.showGrid === true ? { showGrid: true } : {}),
     funcs,
     ...(marks.length ? { marks } : {}),
+    ...(param && funcs.some(f => f.expr && bindParam(f.expr, param.name, 1) !== f.expr) ? { param } : {}),
   }, o)
 }
 
@@ -575,23 +619,57 @@ function cleanEq(o: O): BoardOp | null {
   if (!lhs.length || !rhs.length) return null
   const note = str(o.note, 20)
   const result = tex(o.result, 80)
+  const rel = EQ_RELS.find(x => x === o.rel)
   return withMeta({
     op: 'eq' as const,
     lhs,
     rhs,
+    ...(rel && rel !== '=' ? { rel } : {}),
     ...(note ? { note } : {}),
     ...(result ? { result } : {}),
   }, o)
+}
+
+function cleanCardOp(o: O): BoardOp | null {
+  const kind = Object.keys(CARD_KINDS).includes(o.kind as string) ? (o.kind as CardKind) : 'keypoint'
+  const lines = (Array.isArray(o.lines) ? o.lines : [o.text]).map(x => tex(x, 90)).filter(Boolean).slice(0, 4)
+  if (!lines.length) return null
+  return withMeta({ op: 'card' as const, kind, head: tex(o.head, 30), lines }, o)
+}
+
+/** 數學模式會吃掉中文旁邊的空白：\\text 以外的中文包進 \\text{} */
+function textRuns(t: string): string {
+  if (/\\text/.test(t)) return t
+  return t.replace(/[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+(?: +[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+)*/g, (m, i: number) =>
+    /[_^]\{?$/.test(t.slice(0, i)) ? `{\\text{${m}}}` : `\\text{ ${m} }`)
+}
+
+function cleanDerive(o: O): BoardOp | null {
+  const steps = arr(o.steps).slice(0, 6).map(raw => {
+    const s = (raw ?? {}) as O
+    const t = textRuns(str(s.tex, 140).replace(/\$/g, '').trim())
+    const why = tex(s.why, 30)
+    return { tex: t, ...(why ? { why } : {}) }
+  }).filter(s => s.tex)
+  return steps.length >= 2 ? withMeta({ op: 'derive' as const, steps }, o) : null
+}
+
+function cleanMotion(o: O): BoardOp | null {
+  const v0 = num(o.v0), a = num(o.a), d = num(o.duration)
+  if (v0 == null || a == null || d == null || (v0 === 0 && a === 0)) return null
+  if (Math.abs(v0) > 200 || Math.abs(a) > 100 || d <= 0 || d > 60) return null
+  const label = str(o.label, 12)
+  return withMeta({ op: 'motion' as const, v0, a, duration: d, ...(label ? { label } : {}) }, o)
 }
 
 function cleanFlow(o: O): BoardOp | null {
   const nodes: FlowNode[] = []
   for (const raw of arr(o.nodes).slice(0, 6)) {
     const n = (raw ?? {}) as O
-    const label = tex(n.label, 36)
+    const label = tex(n.label, 60)
     if (!label) continue
     const id = cleanId(n.id)
-    const sub = tex(n.sub, 36)
+    const sub = tex(n.sub, 60)
     const badge = str(n.badge, 14)
     const color = cleanColor(n.color)
     nodes.push({
@@ -707,8 +785,8 @@ function cleanOptics(o: O): BoardOp | null {
 }
 
 function cleanBalance(o: O): BoardOp | null {
-  const leftLabel = tex(o.leftLabel, 24)
-  const rightLabel = tex(o.rightLabel, 24)
+  const leftLabel = tex(o.leftLabel, 40)
+  const rightLabel = tex(o.rightLabel, 40)
   if (!leftLabel || !rightLabel) return null
   const leftArm = str(o.leftArm, 14)
   const rightArm = str(o.rightArm, 14)
@@ -758,6 +836,7 @@ function cleanThermo(o: O): BoardOp | null {
     ...(meltLabel ? { meltLabel } : {}),
     ...(boilLabel ? { boilLabel } : {}),
     ...(substance ? { substance } : {}),
+    ...(o.mode === 'cooling' ? { mode: 'cooling' as const } : {}),
   }, o)
 }
 
@@ -832,17 +911,17 @@ function cleanTimeline(o: O): BoardOp | null {
 }
 
 function cleanCompare(o: O): BoardOp | null {
-  const leftTitle = str(o.leftTitle, 20)
-  const rightTitle = str(o.rightTitle, 20)
+  const leftTitle = tex(o.leftTitle, 40)
+  const rightTitle = tex(o.rightTitle, 40)
   if (!leftTitle || !rightTitle) return null
   const pairs = arr(o.pairs)
     .slice(0, 5)
     .map(raw => {
       const p = (raw ?? {}) as O
-      const left = str(p.left, 28)
-      const right = str(p.right, 28)
+      const left = tex(p.left, 60)
+      const right = tex(p.right, 60)
       if (!left || !right) return null
-      const note = str(p.note, 24)
+      const note = tex(p.note, 40)
       const color = cleanColor(p.color)
       return { left, right, ...(note ? { note } : {}), ...(color ? { color } : {}) }
     })
@@ -859,23 +938,26 @@ function cleanCompare(o: O): BoardOp | null {
 export function cleanOp(raw: unknown): BoardOp | null {
   const o = (raw ?? {}) as O
   switch (o.op) {
-    case 'title': { const text = tex(o.text, 40); return text ? withMeta({ op: 'title' as const, text }, o) : null }
+    case 'title': { const text = tex(o.text, 60); return text ? withMeta({ op: 'title' as const, text }, o) : null }
     case 'line': {
-      const text = tex(o.text, 120)
+      const text = tex(o.text, 160)
       if (!text) return null
       const color = cleanColor(o.color) ?? 'white'
       return withMeta({ op: 'line' as const, text, color }, o)
     }
-    case 'note': { const text = tex(o.text, 60); return text ? withMeta({ op: 'note' as const, text }, o) : null }
-    case 'answer': { const text = tex(o.text, 40); return text ? withMeta({ op: 'answer' as const, text }, o) : null }
-    case 'tip': { const text = tex(o.text, 40); return text ? withMeta({ op: 'tip' as const, text }, o) : null }
+    case 'note': { const text = tex(o.text, 90); return text ? withMeta({ op: 'note' as const, text }, o) : null }
+    case 'answer': { const text = tex(o.text, 140); return text ? withMeta({ op: 'answer' as const, text }, o) : null }
+    case 'tip': { const text = tex(o.text, 60); return text ? withMeta({ op: 'tip' as const, text }, o) : null }
     case 'visual': { const visual = cleanVisual(o.visual); return visual ? withMeta({ op: 'visual' as const, visual }, o) : null }
     case 'cross': {
       const l = arr(o.left).map(x => str(x, 12)).filter(Boolean), r = arr(o.right).map(x => str(x, 12)).filter(Boolean)
       if (l.length !== 2 || r.length !== 2) return null
-      return withMeta({ op: 'cross' as const, left: [l[0], l[1]] as [string, string], right: [r[0], r[1]] as [string, string], check: tex(o.check, 40) || undefined, result: tex(o.result, 40) || undefined }, o)
+      return withMeta({ op: 'cross' as const, left: [l[0], l[1]] as [string, string], right: [r[0], r[1]] as [string, string], check: tex(o.check, 80) || undefined, result: tex(o.result, 80) || undefined }, o)
     }
     case 'eq': return cleanEq(o)
+    case 'card': return cleanCardOp(o)
+    case 'derive': return cleanDerive(o)
+    case 'motion': return cleanMotion(o)
     case 'flow': return cleanFlow(o)
     case 'wave': return cleanWave(o)
     case 'circuit': return cleanCircuit(o)
@@ -913,17 +995,41 @@ export function cleanOp(raw: unknown): BoardOp | null {
 
 /** 一對一家教口吻：AI 偶爾還是會冒出團班用語，改成對單一學生說話 */
 export function oneOnOne(s: string): string {
-  return s.replace(/各位同學|同學們|各位/g, '你').replace(/大家/g, '你').replace(/你們/g, '你').replace(/你你/g, '你')
+  return s.replace(/(很多|不少|有些|有的)(國中生|同學|學生)/g, '$1人').replace(/各位同學|同學們|各位/g, '你').replace(/大家/g, '你').replace(/你們/g, '你').replace(/你你/g, '你')
 }
 
 const opCost = (op: BoardOp) => {
   if (op.op === 'mark' || op.op === 'point' || op.op === 'clear') return 0
-  if (op.op === 'eq') return 2
+  if (op.op === 'eq' || op.op === 'card') return 2
+  if (op.op === 'derive') return 3
   return isDiagramOp(op) ? 4 : 1
 }
 
+/** 旁白字數上限（不含時間錨點；語音一次最多 200 字） */
+export const SAY_MAX = 160
+/** 太長時停在最後一個句號，不要唸到一半斷掉 */
+function clipSay(v: unknown): string {
+  const s = str(v, 600)
+  if (Array.from(stripCues(s)).length <= SAY_MAX) return s
+  let out = ''
+  for (const part of s.split(/(?<=[。！？])/)) {
+    if (out && Array.from(stripCues(out + part)).length > SAY_MAX) break
+    out += part
+  }
+  return Array.from(stripCues(out)).length > SAY_MAX ? clipMath(stripCues(out), SAY_MAX) : out
+}
+
+function cleanQuiz(raw: unknown): Quiz | null {
+  const o = (raw ?? {}) as O
+  const q = tex(o.q, 140), why = oneOnOne(tex(o.why, 140))
+  const options = arr(o.options).map(x => tex(x, 60)).slice(0, 4)
+  const a = typeof o.answer === 'string' ? 'ABCD'.indexOf(o.answer.trim().toUpperCase().replace(/[()（）]/g, '')) : num(o.answer) ?? -1
+  if (!q || options.length < 2 || options.some(x => !x) || new Set(options).size !== options.length || !Number.isInteger(a) || a < 0 || a >= options.length) return null
+  return { q, options, answer: a, why }
+}
+
 /**
- * 整理 AI 給的腳本：2–8 段，每段旁白 ≤120 字（含時間錨點最多 180 字）、每段內容板書 ≤4 個（含標註最多 8 個）；
+ * 整理 AI 給的腳本：2–10 段，每段旁白 ≤160 字、每段內容板書 ≤4 個（含標註最多 8 個）；
  * 整份板書同時在場上限 14 行（遇 clear 局部清場後釋放空間）。
  * expectAnswer：講的是選擇題時，AI 講出的答案（answer 欄位，選項序號）必須等於題庫答案，否則整份不用。
  */
@@ -936,7 +1042,7 @@ export function cleanScript(raw: unknown, strategy: Strategy, expectAnswer?: { a
   let budget = 14
   const idCosts = new Map<string, number>()
 
-  const beats: Beat[] = arr(o.beats).slice(0, 8).map(b => {
+  const beats: Beat[] = arr(o.beats).slice(0, 10).map(b => {
     const bo = (b ?? {}) as O
     const board: BoardOp[] = []
     let contentOps = 0
@@ -957,20 +1063,23 @@ export function cleanScript(raw: unknown, strategy: Strategy, expectAnswer?: { a
       }
       if (cost > 0) {
         if (contentOps >= 4) continue
-        if (budget < cost) continue
-        budget -= cost
+        // 答案一定要寫得上去，黑板滿了也不丟
+        if (budget < cost && op.op !== 'answer') continue
+        budget = Math.max(0, budget - cost)
         contentOps++
         if ('id' in op && op.id) idCosts.set(op.id, cost)
       }
       board.push(op)
     }
     const emo = EMOTIONS.includes(bo.emo as Emotion) ? (bo.emo as Emotion) : 'explain'
-    const rawSay = oneOnOne(str(bo.say, 180))
+    const rawSay = oneOnOne(clipSay(bo.say))
     const say = stripCues(rawSay) ? rawSay : ''
-    return { say, emo, board }
+    const part = PART_ORDER.find(p => p.id === bo.part)?.id
+    const quiz = cleanQuiz(bo.quiz)
+    return { say, emo, board, ...(part ? { part } : {}), ...(quiz ? { quiz } : {}) }
   }).filter(b => b.say)
   if (beats.length < 2) return null
-  return { title: str(o.title, 24) || '講解', strategy, beats, ...(expectAnswer ? { answer: expectAnswer.answer } : {}) }
+  return { title: tex(o.title, 40) || '講解', strategy, beats, ...(o.kind === 'concept' || o.kind === 'solve' ? { kind: o.kind } : {}), ...(expectAnswer ? { answer: expectAnswer.answer } : {}) }
 }
 
 /** 給 AI 的板書規格 */
@@ -978,7 +1087,9 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - 每個元素都可加 "id":"s1"（英數底線減號，≤24字）與 "zone":"left|main"（有圖時圖放 left、算式放 main）；旁白 say 裡在唸到對應詞前插 [[@s1]] 即可音畫同步。
 - {"op":"title","id":"t1","text":"…"}　標題 ≤12 字（白粉筆）
 - {"op":"line","id":"s1","text":"…","color":"white|yellow|sky|emerald|red"}　一行算式或關鍵字，數學用 $…$，分數請用 \\frac{a}{b} 直式分數（勿用橫式 a/b）；yellow＝重點
-- {"op":"eq","id":"eq1","lhs":[{"tex":"2x^2"},{"tex":"+3x"},{"tex":"-5"}],"rhs":[{"tex":"x^2","color":"sky","moveTo":"left","flippedTex":"-x^2"},{"tex":"+4x","color":"yellow","moveTo":"left","flippedTex":"-4x"},{"tex":"+1","color":"red","moveTo":"left","flippedTex":"-1"}],"note":"移項變號","result":"$x^2 - x - 6 = 0$"}　動態移項變號動畫（解方程式、整理多項式一定要用！用不同 color 標記要移過去的項，會實際飛越等號並變號落位）
+- {"op":"eq","id":"eq1","lhs":[{"tex":"2x^2"},{"tex":"+3x"},{"tex":"-5"}],"rhs":[{"tex":"x^2","color":"sky","moveTo":"left","flippedTex":"-x^2"},{"tex":"+4x","color":"yellow","moveTo":"left","flippedTex":"-4x"},{"tex":"+1","color":"red","moveTo":"left","flippedTex":"-1"}],"note":"移項變號","result":"$x^2 - x - 6 = 0$"}　動態移項變號動畫（解方程式、整理多項式一定要用！用不同 color 標記要移過去的項，會實際飛越等號並變號落位）；不等式加 "rel":">"（可用 < > ≤ ≥）
+- {"op":"card","id":"d1","kind":"definition|theorem|formula|keypoint|mistake","head":"一次函數","lines":["形如 $y=ax+b$（$a\\ne 0$）的函數"]}　課本方框（定義、性質、公式、重點、易錯），每行 ≤30 字、最多 4 行；重要觀念一定要用
+- {"op":"derive","id":"dv1","steps":[{"tex":"x^2-6x+5=0"},{"tex":"x^2-6x=-5","why":"常數移到右邊"},{"tex":"(x-3)^2=4","why":"兩邊加 9 配方"}]}　逐步推導，一行一步、右邊寫理由（2–6 步，tex 不加 $）；化簡、代入計算、證明用這個，不要拆成很多 line
 - {"op":"note","id":"n1","text":"…"}　小字補充 ≤30 字
 - {"op":"answer","id":"ans","text":"…"}　紅粉筆框起來的答案或結論 ≤20 字
 - {"op":"tip","text":"…"}　右下角速解口訣 ≤20 字
@@ -987,17 +1098,44 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - {"op":"clear","keep":["t1"]}　局部清場，只留 keep 內 id，騰出白板空間給下一幕
 - {"op":"visual","zone":"left","visual":{…}}　圖解（格式同觀念卡 visual）
 - {"op":"plot","id":"p1","zone":"left","xDomain":[-2,4],"yDomain":[-1,10],"showGrid":true,"funcs":[{"id":"f1","expr":"x^2","label":"y=x²","color":"sky"},{"id":"f2","expr":"2x+3","label":"y=2x+3","color":"yellow"}],"marks":[{"id":"ptA","x":-1,"y":1,"label":"A(-1,1)","color":"red","projectAxes":true}]}　精算函數與交點圖
+- plot 加上 "param":{"name":"a","from":1,"to":-2,"label":"a"}，並在 expr 用這個字母（例 "expr":"a*x^2"）：圖形會跟著參數連續變化，學生還能自己拖；講「係數改變圖形怎麼變」一定要用。字母可用 a b c h k m n p r t，marks 只標參數等於 to 時的點
+- {"op":"motion","id":"mo1","zone":"left","v0":2,"a":3,"duration":4,"label":"小車"}　直線運動模擬：小車跟 v–t 圖同步前進、面積就是位移（單位 m/s、m/s²、s；等速 a=0）；講速度、加速度、v–t 圖一定要用
 - {"op":"vector","id":"v1","zone":"left","groundY":82,"zoomOut":true,"bodies":[{"id":"b1","x":24,"y":46,"shape":"ball","label":"氣體分子","color":"sky","toX":72,"toY":46,"bounce":true},{"id":"w1","x":78,"y":50,"shape":"wall","label":"器壁","color":"white"}],"arrows":[{"id":"f1","body":"w1","dx":16,"dy":0,"label":"推力 F","color":"red"}],"swarm":{"count":12,"fromX":14,"toX":56,"yRange":[20,80],"sumLabel":"總推力 ΣF"}}　物理受力、碰撞與軌跡向量圖（0..100 場景座標；shape 支援 ball/box/point/wall；加 toX/toY/bounce:true 可讓單顆物體飛過去碰撞反彈；巨觀多粒子連續撞擊可用 zoomOut:true + swarm 呈現無數小球碰撞與小箭頭彙整成大箭頭）
 - {"op":"flow","id":"fl1","zone":"left","layout":"vertical|horizontal|cycle","nodes":[{"label":"強烈情緒","color":"yellow"},{"label":"交感神經興奮","badge":"自主神經","color":"sky"},{"label":"分泌腎上腺素","badge":"內分泌","color":"red"}],"effects":[{"label":"心跳加快","color":"red"},{"label":"血管收縮","color":"emerald"}]}　動態因果／機制／循環流程圖（生物生理、化學步驟、地科循環首選！節點依序亮起並有流動訊號線相連）
 - {"op":"wave","id":"w1","zone":"left","mode":"transverse|longitudinal|standing","wavelength":"λ","amplitude":"A","speedLabel":"波速 v","color":"sky"}　動態波動模組（橫波前進＋質點原地上下振動、縱波疏密部傳播、駐波節點與腹點）
 - {"op":"circuit","id":"c1","zone":"left","kind":"series|parallel","voltage":"6V","current":"2A","parts":[{"label":"R₁","value":"3Ω","color":"sky"},{"label":"R₂","value":"6Ω","color":"yellow"}]}　動態電路與電流流動圖（串聯／並聯皆有電子流沿導線循環流動）
 - {"op":"reaction","id":"rx1","zone":"left","mode":"recombine|diffusion","left":[{"label":"H₂","count":2,"color":"sky"},{"label":"O₂","count":1,"color":"red"}],"right":[{"label":"H₂O","count":2,"color":"emerald"}],"note":"原子重新排列"}　微觀粒子碰撞重組（化學反應/質量守恆）或半透膜擴散滲透動畫
-- {"op":"optics","id":"op1","zone":"left","kind":"convex|concave","objDist":90,"focal":45,"objLabel":"物體","imgLabel":"倒立實像"}　光學透鏡/面鏡三條主光線動態成像圖
+- {"op":"optics","id":"op1","zone":"left","kind":"convex|concave","objDist":90,"focal":45,"objLabel":"物體"}　透鏡成像光路圖（convex＝凸透鏡、concave＝凹透鏡；像的位置、大小與名稱由程式算，只要給對物距與焦距）
 - {"op":"balance","id":"bl1","zone":"left","leftLabel":"2x + 3","rightLabel":"11","leftArm":"d₁","rightArm":"d₂","tilt":"level|left|right"}　等式天平／槓桿力矩平衡動態圖
 - {"op":"energy","id":"en1","zone":"left","items":[{"label":"位能 U","from":90,"to":20,"color":"sky"},{"label":"動能 K","from":10,"to":80,"color":"yellow"}],"totalLabel":"總力學能守恆 E"}　能量消長轉換動態柱狀圖
-- {"op":"thermo","id":"th1","zone":"left","substance":"水","meltLabel":"熔點 0°C","boilLabel":"沸點 100°C"}　相變化溫度-時間加熱曲線（含潛熱平台攀升動畫）
+- {"op":"thermo","id":"th1","zone":"left","substance":"水","meltLabel":"熔點 0°C","boilLabel":"沸點 100°C","mode":"heating|cooling"}　相變化溫度-時間曲線（含潛熱平台）；講凝結、凝固放熱用 cooling
 - {"op":"grammar","id":"gr1","zone":"left","tokens":[{"text":"何陋","role":"賓語(提前)","color":"yellow","moveTo":2},{"text":"之","role":"助詞","color":"white"},{"text":"有","role":"謂語","color":"sky"}],"note":"賓語提前倒裝","result":"有何陋？"}　國文文言倒裝移位／英文 S+V+O 句構拆解與修飾箭頭（modTarget 指向被修飾詞索引，moveTo 指向移位後索引）
 - {"op":"timeline","id":"tl1","zone":"left","nowPos":68,"span":{"from":28,"to":68,"label":"have + p.p. 持續至今","color":"emerald"},"events":[{"label":"Past 過去","sub":"3 years ago","pos":28,"color":"sky"},{"label":"Now 現在","pos":68,"color":"yellow"}]}　英文時態時間軸（Past/Now/Future 區間延伸）或國文朝代／起承轉合脈絡軸
 - {"op":"compare","id":"cp1","zone":"left","leftTitle":"古義（文言）","rightTitle":"今義（白話）","pairs":[{"left":"走（快跑）","right":"步行","note":"兩腳交替快奔","color":"sky"},{"left":"湯（熱水）","right":"菜湯","color":"yellow"}]}　國文古今異義／修辭對比／一詞多義，或英文易混淆字詞與字根拆解動態對照表
 - {"op":"cross","left":["3x","x"],"right":["+5","-2"],"check":"3x\\cdot(-2)+x\\cdot 5=-x","result":"(3x+5)(x-2)"}　十字交乘圖（因式分解一定要畫）
-能畫圖就畫圖（每份 1–2 個）：數學用 eq/plot/cross、理化用 vector/wave/circuit/optics/balance/energy/thermo、生物化學用 flow/reaction、國文英文用 grammar/timeline/compare`
+能用動畫講的就不要只寫字（每份 2–3 個）：數學用 eq/derive/plot/cross、理化用 motion/vector/wave/circuit/optics/balance/energy/thermo、生物化學用 flow/reaction、國文英文用 grammar/timeline/compare`
+
+/** 各科用不到的模組先拿掉，AI 比較不會選錯圖 */
+const SUBJECT_OPS: Record<string, string[]> = {
+  數學: ['visual', 'plot', 'cross', 'eq', 'derive', 'balance', 'compare'],
+  理化: ['visual', 'plot', 'motion', 'vector', 'wave', 'circuit', 'reaction', 'optics', 'balance', 'energy', 'thermo', 'flow', 'derive', 'eq', 'compare'],
+  生物: ['visual', 'flow', 'reaction', 'compare', 'timeline'],
+  地科: ['visual', 'flow', 'wave', 'thermo', 'compare', 'timeline', 'plot'],
+  英語: ['visual', 'grammar', 'timeline', 'compare', 'flow'],
+  國文: ['visual', 'grammar', 'timeline', 'compare', 'flow'],
+  社會: ['visual', 'flow', 'timeline', 'compare', 'plot'],
+}
+const ALIAS: Record<string, string> = { 英文: '英語', 自然: '理化', 地球科學: '地科', 歷史: '社會', 地理: '社會', 公民: '社會' }
+const COMMON_OPS = ['title', 'line', 'note', 'answer', 'tip', 'mark', 'point', 'clear', 'card']
+
+export function boardSpecFor(subject?: string): string {
+  const key = subject ? (ALIAS[subject] ?? subject) : ''
+  const allow = SUBJECT_OPS[key]
+  if (!allow) return BOARD_SPEC
+  const ok = new Set([...COMMON_OPS, ...allow])
+  return BOARD_SPEC.split('\n').filter(line => {
+    if (line.startsWith('- plot ')) return ok.has('plot')
+    const m = /^- \{"op":"(\w+)"/.exec(line)
+    return !m || ok.has(m[1])
+  }).join('\n').replace(/：數學用 eq.*$/, `：這科可用 ${allow.join('、')}`)
+}

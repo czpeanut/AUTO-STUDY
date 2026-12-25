@@ -9,7 +9,7 @@
   ],
   "subjects": {
     "數學": {
-      "recommendedOps": ["eq", "plot", "cross", "balance"],
+      "recommendedOps": ["eq", "derive", "plot", "cross", "balance"],
       "promptGuidance": "解方程式與多項式移項必用 eq（不同移項用 sky/yellow/red 區分並設定 moveTo 與 flippedTex）；函數交點與圖形必用 plot（加 showGrid 與 marks.projectAxes）；因式分解必用 cross；等式概念入門可用 balance。",
       "specSubset": [
         "{\"op\":\"eq\",\"id\":\"eq1\",\"lhs\":[{\"tex\":\"2x^2\"},{\"tex\":\"+3x\"},{\"tex\":\"-5\"}],\"rhs\":[{\"tex\":\"x^2\",\"color\":\"sky\",\"moveTo\":\"left\",\"flippedTex\":\"-x^2\"}],\"note\":\"移項變號\"}",
@@ -18,7 +18,7 @@
       ]
     },
     "理化": {
-      "recommendedOps": ["vector", "wave", "circuit", "optics", "balance", "energy", "thermo", "reaction"],
+      "recommendedOps": ["motion", "vector", "wave", "circuit", "optics", "balance", "energy", "thermo", "reaction"],
       "promptGuidance": "力學/運動/氣體碰撞用 vector（器壁用 shape:'wall'，飛越反彈用 toX/toY/bounce:true，巨觀多粒子用 zoomOut:true + swarm）；波動用 wave；電學用 circuit；透鏡成像用 optics；槓桿用 balance；能量守恆用 energy；三態相變用 thermo；化學粒子重組用 reaction。",
       "specSubset": [
         "{\"op\":\"vector\",\"id\":\"v1\",\"zone\":\"left\",\"zoomOut\":true,\"bodies\":[{\"id\":\"mol\",\"x\":18,\"y\":50,\"shape\":\"ball\",\"toX\":64,\"toY\":50,\"bounce\":true},{\"id\":\"w\",\"x\":70,\"y\":50,\"shape\":\"wall\",\"label\":\"器壁\"}],\"arrows\":[{\"body\":\"w\",\"dx\":20,\"dy\":0,\"label\":\"推力 F\",\"color\":\"red\"}]}",

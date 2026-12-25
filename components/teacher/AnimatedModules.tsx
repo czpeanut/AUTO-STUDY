@@ -5,9 +5,11 @@
 // 2. AnimatedWave（橫波質點振動＋波傳播 / 縱波疏密部 / 駐波節腹點）
 // 3. AnimatedCircuit（串聯/並聯動態電流流動）
 // 4. AnimatedReaction（化學粒子碰撞重組 / 半透膜擴散滲透）
+import { useId } from 'react'
 import MathText from '@/components/Tex'
 import { BOARD_COLORS } from '@/components/teacher/AnimatedVisual'
 import type { BoardOp } from '@/lib/board'
+import { texToPlain } from '@/lib/mathify'
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 const fadeStyle = (delay: number, dur = 280): React.CSSProperties =>
@@ -37,11 +39,11 @@ export function AnimatedFlow({ op, ms }: { op: Extract<BoardOp, { op: 'flow' }>;
               <g key={i} className="board-pop" style={fadeStyle(dDelay, 280)}>
                 <rect x={p.x - 46} y={p.y - 17} width={92} height={34} rx={6} fill="#142a26" stroke={c} strokeWidth={1.8} />
                 <text x={p.x} y={node.sub ? p.y - 3 : p.y + 4} fill={c} fontSize={11} fontWeight={700} textAnchor="middle">
-                  {node.label.replace(/\$/g, '')}
+                  {texToPlain(node.label)}
                 </text>
                 {node.sub && (
                   <text x={p.x} y={p.y + 11} fill="#cbd5e1" fontSize={9.5} textAnchor="middle">
-                    {node.sub.replace(/\$/g, '')}
+                    {texToPlain(node.sub)}
                   </text>
                 )}
               </g>
@@ -389,85 +391,73 @@ export function AnimatedReaction({ op, ms }: { op: Extract<BoardOp, { op: 'react
   )
 }
 
-/** 5. 光學透鏡／面鏡三條主光線動態成像 */
+/** 5. 透鏡成像：兩條主光線加上成像位置都照薄透鏡公式算，超出框的自動縮小 */
 export function AnimatedOptics({ op, ms }: { op: Extract<BoardOp, { op: 'optics' }>; ms: number }) {
-  const W = 380, H = 220, cx = 190, cy = 116
-  const f = Math.max(28, Math.min(72, op.focal ?? 48))
-  const u = Math.max(22, Math.min(148, op.objDist ?? 96))
-  const objH = 44
-  const objX = r2(cx - u), objTopY = r2(cy - objH)
-  const isVirtual = u < f
-  const v = Math.abs(u - f) < 4 ? 140 : (u * f) / (u - f)
-  const clampedV = Math.max(-145, Math.min(155, v))
-  const imgX = r2(cx + clampedV)
-  const imgH = r2(objH * (clampedV / u))
-  const imgTopY = r2(cy + imgH)
+  const clipId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const W = 380, H = 220, cx = 190, cy = 112
+  const concave = op.kind === 'concave'
+  const f0 = op.focal ?? 48, u0 = op.objDist ?? 96
+  const atFocus = !concave && Math.abs(u0 - f0) < f0 * 0.04
+  const fs = concave ? -f0 : f0
+  const v0 = atFocus ? Infinity : (u0 * fs) / (u0 - fs)      // 正＝鏡後實像，負＝同側虛像
+  const mag = atFocus ? 1 : Math.abs(v0 / u0)
+  const k = Math.min(1.4, 162 / Math.max(u0, f0, atFocus ? 0 : Math.abs(v0)))
+  const f = f0 * k, u = u0 * k, v = atFocus ? Infinity : v0 * k
+  const objH = Math.min(46, 82 / Math.max(1, mag))
+  const objX = r2(cx - u), objTop = r2(cy - objH)
+  const virtual = v < 0
+  const imgX = r2(cx + v), imgTop = r2(cy + (virtual ? -1 : 1) * objH * mag)
   const total = Math.max(1800, ms)
+  // 出射光線畫到右邊框為止（實像要穿過像點）
+  const far = W - 14
+  const ray1 = r2(objTop + ((far - cx) * objH) / (concave ? -f : f))
+  const ray2 = r2(cy + ((far - cx) * objH) / u)
+  const lens = concave
+    ? `M${cx - 13},${cy - 78} L${cx + 13},${cy - 78} Q${cx + 1},${cy} ${cx + 13},${cy + 78} L${cx - 13},${cy + 78} Q${cx - 1},${cy} ${cx - 13},${cy - 78} Z`
+    : `M${cx},${cy - 78} Q${cx + 16},${cy} ${cx},${cy + 78} Q${cx - 16},${cy} ${cx},${cy - 78} Z`
+  const auto = virtual ? `正立${mag > 1.02 ? '放大' : '縮小'}虛像` : `倒立${Math.abs(mag - 1) < 0.03 ? '等大' : mag > 1 ? '放大' : '縮小'}實像`
 
   return (
     <div className="w-full border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
-        {/* 主軸與透鏡/面鏡 */}
-        <line x1={18} y1={cy} x2={W - 18} y2={cy} stroke="#64748b" strokeWidth={1.3} strokeDasharray="5 4" />
-        <ellipse cx={cx} cy={cy} rx={7} ry={78} fill="#38bdf8" fillOpacity={0.12} stroke="#38bdf8" strokeWidth={2} />
-        {[cx - f, cx - 2 * f, cx + f, cx + 2 * f].map((fx, idx) =>
-          fx > 22 && fx < W - 22 ? (
-            <g key={idx}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none">
+        <defs><clipPath id={clipId}><rect x={6} y={4} width={W - 12} height={H - 8} /></clipPath></defs>
+        <line x1={10} y1={cy} x2={W - 10} y2={cy} stroke="#64748b" strokeWidth={1.3} strokeDasharray="5 4" />
+        <path d={lens} fill="#38bdf8" fillOpacity={0.14} stroke="#38bdf8" strokeWidth={2} />
+        {[-2, -1, 1, 2].map(n => {
+          const fx = cx + n * f
+          return fx > 14 && fx < W - 14 ? (
+            <g key={n}>
               <circle cx={r2(fx)} cy={cy} r={3} fill="#94a3b8" />
-              <text x={r2(fx)} y={cy + 14} fill="#94a3b8" fontSize={10} textAnchor="middle">
-                {idx % 2 === 0 ? 'F' : '2F'}
-              </text>
+              <text x={r2(fx)} y={cy + 14} fill="#94a3b8" fontSize={10} textAnchor="middle">{Math.abs(n) === 1 ? 'F' : '2F'}</text>
             </g>
-          ) : null,
-        )}
-
-        {/* 物體箭頭 */}
+          ) : null
+        })}
         <g className="board-fade" style={fadeStyle(80, 260)}>
-          <line x1={objX} y1={cy} x2={objX} y2={objTopY} stroke="#fcd34d" strokeWidth={3} />
-          <path d={`M${objX - 5},${objTopY + 7} L${objX},${objTopY} L${objX + 5},${objTopY + 7}`} fill="none" stroke="#fcd34d" strokeWidth={2.4} />
-          <text x={objX} y={objTopY - 8} fill="#fcd34d" fontSize={11} fontWeight={700} textAnchor="middle">{op.objLabel ?? '物體'}</text>
+          <path d={`M${objX},${cy} L${objX},${objTop} M${objX - 5},${objTop + 7} L${objX},${objTop} L${objX + 5},${objTop + 7}`} fill="none" stroke="#fcd34d" strokeWidth={2.8} />
+          <text x={objX} y={cy + 28} fill="#fcd34d" fontSize={11} fontWeight={700} textAnchor="middle">{op.objLabel ?? '物體'}</text>
         </g>
-
-        {/* 光線 1：平行主軸 -> 過焦點 */}
-        <path
-          d={`M${objX},${objTopY} L${cx},${objTopY} L${isVirtual ? cx + 135 : imgX},${isVirtual ? r2(objTopY + (135 * objH) / f) : imgTopY}`}
-          pathLength={1}
-          fill="none"
-          stroke="#fb7185"
-          strokeWidth={2}
-          className="board-stroke"
-          style={fadeStyle(total * 0.18, 620)}
-        />
-        {/* 光線 2：過鏡心不偏折 */}
-        <path
-          d={`M${objX},${objTopY} L${isVirtual ? cx + 135 : imgX},${isVirtual ? r2(cy + (135 * objH) / u) : imgTopY}`}
-          pathLength={1}
-          fill="none"
-          stroke="#34d399"
-          strokeWidth={2}
-          className="board-stroke"
-          style={fadeStyle(total * 0.36, 620)}
-        />
-        {isVirtual && (
-          <path
-            d={`M${cx},${objTopY} L${imgX},${imgTopY} M${cx},${cy} L${imgX},${imgTopY}`}
-            fill="none"
-            stroke="#fb7185"
-            strokeOpacity={0.55}
-            strokeWidth={1.5}
-            strokeDasharray="4 4"
-            className="board-fade"
-            style={fadeStyle(total * 0.55, 280)}
-          />
+        <g clipPath={`url(#${clipId})`}>
+          {/* 平行主軸：凸透鏡折向後焦點；凹透鏡往外散開，反向延長過前焦點 */}
+          <path d={`M${objX},${objTop} L${cx},${objTop} L${far},${ray1}`} pathLength={1} fill="none" stroke="#fb7185" strokeWidth={2} className="board-stroke" style={fadeStyle(total * 0.18, 620)} />
+          <path d={`M${objX},${objTop} L${far},${ray2}`} pathLength={1} fill="none" stroke="#34d399" strokeWidth={2} className="board-stroke" style={fadeStyle(total * 0.36, 620)} />
+          {virtual && (
+            <path
+              d={`M${cx},${objTop} L${concave ? r2(cx - f) : imgX},${concave ? cy : imgTop}${concave ? '' : ` M${objX},${objTop} L${imgX},${imgTop}`}`}
+              fill="none" stroke="#f1f5f9" strokeOpacity={0.6} strokeWidth={1.5} strokeDasharray="4 4" className="board-fade" style={fadeStyle(total * 0.55, 280)}
+            />
+          )}
+        </g>
+        {atFocus ? (
+          <text x={W - 12} y={18} fill="#38bdf8" fontSize={11} fontWeight={700} textAnchor="end" className="board-fade" style={fadeStyle(total * 0.62, 320)}>物體在焦點上：折射後平行，不成像</text>
+        ) : (
+          <g className="board-fade" style={fadeStyle(total * 0.62, 320)}>
+            <path
+              d={`M${imgX},${cy} L${imgX},${imgTop} M${imgX - 5},${imgTop + (virtual ? 7 : -7)} L${imgX},${imgTop} L${imgX + 5},${imgTop + (virtual ? 7 : -7)}`}
+              fill="none" stroke="#38bdf8" strokeWidth={2.8} strokeDasharray={virtual ? '4 3' : undefined}
+            />
+            <text x={Math.max(48, Math.min(W - 48, imgX))} y={virtual ? Math.max(12, imgTop - 7) : Math.min(H - 4, imgTop + 15)} fill="#38bdf8" fontSize={11} fontWeight={700} textAnchor="middle">{auto}</text>
+          </g>
         )}
-
-        {/* 成像箭頭 */}
-        <g className="board-fade" style={fadeStyle(total * 0.62, 320)}>
-          <line x1={imgX} y1={cy} x2={imgX} y2={imgTopY} stroke="#38bdf8" strokeWidth={3} strokeDasharray={isVirtual ? '4 3' : undefined} />
-          <text x={imgX} y={imgTopY + (imgTopY > cy ? 14 : -10)} fill="#38bdf8" fontSize={11} fontWeight={700} textAnchor="middle">
-            {op.imgLabel ?? (isVirtual ? '正立放大虛像' : '倒立實像')}
-          </text>
-        </g>
       </svg>
     </div>
   )
@@ -495,10 +485,10 @@ export function AnimatedBalance({ op, ms }: { op: Extract<BoardOp, { op: 'balanc
           <line x1={64} y1={fy - 22} x2={316} y2={fy - 22} stroke="#cbd5e1" strokeWidth={3.5} strokeLinecap="round" />
           {/* 左盤 */}
           <rect x={56} y={fy - 62} width={88} height={34} rx={5} fill="#1e3a34" stroke="#38bdf8" strokeWidth={2} />
-          <text x={100} y={fy - 41} fill="#38bdf8" fontSize={12} fontWeight={700} textAnchor="middle">{op.leftLabel.replace(/\$/g, '')}</text>
+          <text x={100} y={fy - 41} fill="#38bdf8" fontSize={12} fontWeight={700} textAnchor="middle">{texToPlain(op.leftLabel)}</text>
           {/* 右盤 */}
           <rect x={236} y={fy - 62} width={88} height={34} rx={5} fill="#1e3a34" stroke="#fcd34d" strokeWidth={2} />
-          <text x={280} y={fy - 41} fill="#fcd34d" fontSize={12} fontWeight={700} textAnchor="middle">{op.rightLabel.replace(/\$/g, '')}</text>
+          <text x={280} y={fy - 41} fill="#fcd34d" fontSize={12} fontWeight={700} textAnchor="middle">{texToPlain(op.rightLabel)}</text>
           {op.leftArm && <text x={142} y={fy - 8} fill="#94a3b8" fontSize={10.5} textAnchor="middle">{op.leftArm}</text>}
           {op.rightArm && <text x={238} y={fy - 8} fill="#94a3b8" fontSize={10.5} textAnchor="middle">{op.rightArm}</text>}
         </g>
@@ -549,26 +539,29 @@ export function AnimatedEnergy({ op, ms }: { op: Extract<BoardOp, { op: 'energy'
 export function AnimatedThermo({ op, ms }: { op: Extract<BoardOp, { op: 'thermo' }>; ms: number }) {
   const W = 380, H = 200
   const total = Math.max(1800, ms)
-  const curveD = 'M48,162 L96,122 L176,122 L236,68 L314,68 L350,34'
+  const cool = op.mode === 'cooling'
+  const curveD = cool ? 'M48,34 L84,68 L162,68 L222,122 L302,122 L350,162' : 'M48,162 L96,122 L176,122 L236,68 L314,68 L350,34'
+  const melt = cool ? { x: 222, d: total * 0.58 } : { x: 96, d: total * 0.35 }
+  const boil = cool ? { x: 84, d: total * 0.35 } : { x: 236, d: total * 0.58 }
   return (
     <div className="w-full border border-sky-400/20 bg-[#0d1f1c]/70 p-2.5">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
         <line x1={48} y1={168} x2={358} y2={168} stroke="#94a3b8" strokeWidth={1.6} />
         <line x1={48} y1={168} x2={48} y2={24} stroke="#94a3b8" strokeWidth={1.6} />
-        <text x={358} y={184} fill="#94a3b8" fontSize={10.5} textAnchor="end">加熱時間（吸熱）</text>
+        <text x={358} y={184} fill="#94a3b8" fontSize={10.5} textAnchor="end">{cool ? '冷卻時間（放熱）' : '加熱時間（吸熱）'}</text>
         <text x={54} y={24} fill="#94a3b8" fontSize={10.5}>溫度 T</text>
         {op.substance && <text x={200} y={24} fill="#38bdf8" fontSize={11.5} fontWeight={700} textAnchor="middle">{op.substance}的三態變化</text>}
 
         <path d={curveD} pathLength={1} fill="none" stroke="#38bdf8" strokeWidth={2.8} className="board-stroke" style={fadeStyle(120, total * 0.65)} />
 
         {/* 潛熱平台高亮 */}
-        <g className="board-fade" style={fadeStyle(total * 0.35, 300)}>
-          <line x1={96} y1={122} x2={176} y2={122} stroke="#fcd34d" strokeWidth={4} />
-          <text x={136} y={110} fill="#fcd34d" fontSize={10.5} fontWeight={700} textAnchor="middle">{op.meltLabel ?? '熔化（固+液）'}</text>
+        <g className="board-fade" style={fadeStyle(melt.d, 300)}>
+          <line x1={melt.x} y1={122} x2={melt.x + 80} y2={122} stroke="#fcd34d" strokeWidth={4} />
+          <text x={melt.x + 40} y={110} fill="#fcd34d" fontSize={10.5} fontWeight={700} textAnchor="middle">{op.meltLabel ?? (cool ? '凝固（液+固）' : '熔化（固+液）')}</text>
         </g>
-        <g className="board-fade" style={fadeStyle(total * 0.58, 300)}>
-          <line x1={236} y1={68} x2={314} y2={68} stroke="#fb7185" strokeWidth={4} />
-          <text x={275} y={56} fill="#fb7185" fontSize={10.5} fontWeight={700} textAnchor="middle">{op.boilLabel ?? '沸騰（液+氣）'}</text>
+        <g className="board-fade" style={fadeStyle(boil.d, 300)}>
+          <line x1={boil.x} y1={68} x2={boil.x + 78} y2={68} stroke="#fb7185" strokeWidth={4} />
+          <text x={boil.x + 39} y={56} fill="#fb7185" fontSize={10.5} fontWeight={700} textAnchor="middle">{op.boilLabel ?? (cool ? '凝結（氣+液）' : '沸騰（液+氣）')}</text>
         </g>
       </svg>
     </div>

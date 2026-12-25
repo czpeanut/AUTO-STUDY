@@ -37,25 +37,30 @@ tools/board-pregen/
 | `point` | 0 | 光筆游標指向既有 `id` | `target` |
 | `clear` | 0 | 局部清場，釋放 14 行預算給下一幕 | `keep?: string[]` |
 
+課本方框 `card`（cost 2）：`kind`（`definition`／`theorem`／`formula`／`keypoint`／`mistake`）、`head`、`lines`（≤4 行）。
+每段可加 `part`（章節：hook／concept／explore／analyze／example／solve／verify／mistake／summary）與 `quiz`（`q`, `options`, `answer`, `why`）；章節順序與寫法見 `docs/LESSON.md`。
+
 ### B. 數學專用動態模組
 | `op` | cost | 用途 | 關鍵欄位 |
 |---|---:|---|---|
 | `eq` | 2 | **分色飛越移項變號**（解方程式必用） | `lhs`, `rhs`（每項含 `tex`, `color`, `moveTo`, `flippedTex`）, `note`, `result` |
-| `plot` | 4 | **精算函數曲線與交點投影** | `zone: "left"`, `xDomain`, `yDomain`, `showGrid`, `funcs`, `marks` (`projectAxes`) |
+| `derive` | 3 | **逐步推導**（一行一步、右邊寫理由） | `steps`（2–6 個 `tex`, `why`） |
+| `plot` | 4 | **精算函數曲線與交點投影**；加 `param` 圖形會連續變化、學生可拖動 | `param` (`name`, `from`, `to`), `zone: "left"`, `xDomain`, `yDomain`, `showGrid`, `funcs`, `marks` (`projectAxes`) |
 | `cross` | 4 | **十字交乘因式分解** | `left: [a, b]`, `right: [c, d]`, `check`, `result` |
 
 ### C. 理化／物理／化學／生物專用動態模組（預設 `zone: "left"`）
 | `op` | cost | 用途 | 關鍵欄位 |
 |---|---:|---|---|
+| `motion` | 4 | **直線運動模擬**（小車與 v–t 圖同步，可拖時間） | `v0`, `a`, `duration`, `label` |
 | `vector` | 4 | 受力、拋體、**器壁碰撞反彈**、**巨觀多粒子彙整** | `groundY`, `inclineAngle`, `zoomOut`, `bodies`（支援 `wall` 與 `toX/toY/bounce`）, `arrows`, `trajectories`, `swarm` |
 | `flow` | 4 | **因果／機制／循環流程鏈**（生物生理、地科循環） | `layout` (`vertical`/`horizontal`/`cycle`), `nodes` (`label`, `badge`, `color`), `effects` |
 | `wave` | 4 | **波動動畫**（橫波質點振動／縱波疏密／駐波） | `mode` (`transverse`/`longitudinal`/`standing`), `wavelength`, `amplitude`, `speedLabel` |
 | `circuit` | 4 | **串聯／並聯動態電流流動** | `kind` (`series`/`parallel`), `voltage`, `current`, `parts` |
 | `reaction` | 4 | **微觀粒子重組／半透膜擴散** | `mode` (`recombine`/`diffusion`), `left`, `right`, `note` |
-| `optics` | 4 | **透鏡／面鏡三條主光線動態成像** | `kind` (`convex`/`concave`), `objDist`, `focal`, `objLabel`, `imgLabel` |
+| `optics` | 4 | **透鏡／面鏡三條主光線動態成像** | `kind` (`convex`/`concave`), `objDist`, `focal`, `objLabel`, `imgLabel`（像的名稱由程式算） |
 | `balance` | 4 | **天平／槓桿力矩平衡** | `leftLabel`, `rightLabel`, `leftArm`, `rightArm`, `tilt` |
 | `energy` | 4 | **動能／位能消長與守恆柱狀圖** | `items` (`label`, `from`, `to`, `color`), `totalLabel` |
-| `thermo` | 4 | **相變化溫度-時間加熱曲線**（含潛熱平台） | `substance`, `meltLabel`, `boilLabel` |
+| `thermo` | 4 | **相變化溫度-時間曲線**（含潛熱平台） | `mode` (`heating`/`cooling`), `substance`, `meltLabel`, `boilLabel` |
 
 ### D. 國文／英文專用動態模組（預設 `zone: "left"`）
 | `op` | cost | 用途 | 關鍵欄位 |
@@ -68,10 +73,10 @@ tools/board-pregen/
 
 ## 三、硬性規則（違反會被 `cleanScript` 截斷或丟棄）
 
-1. **段數（`beats`）**：必須 **2–8 段**（最佳為 **3–5 段**），`beats.length < 2` 整份會被退回 `null`。
-2. **旁白（`say`）**：每段去標記後 ≤ 120 字（含 `[[@id]]` ≤ 180 字）；**必須用一對一「你」**（不可用「各位同學」「大家」）。
+1. **段數（`beats`）**：必須 **2–10 段**（最佳為 **3–5 段**），`beats.length < 2` 整份會被退回 `null`。
+2. **旁白（`say`）**：每段去標記後 ≤ 160 字；**必須用一對一「你」**（不可用「各位同學」「大家」）。
 3. **同畫面預算（`budget = 14`）**：
-   - 每個一般文字 `op` 佔 **1**、`eq` 佔 **2**、圖表模組佔 **4**、`mark`/`point`/`clear`/`tip` 佔 **0**。
+   - 每個一般文字 `op` 佔 **1**、`eq`／`card` 佔 **2**、`derive` 佔 **3**、圖表模組佔 **4**、`mark`/`point`/`clear`/`tip` 佔 **0**。
    - 超過 14 會被靜默丟棄！多幕講解務必用 `{"op":"clear","keep":["t1"]}` 清場釋放預算。
 4. **單段上限**：每段內容型 `op`（`cost > 0`）**最多 4 個**，總 `board` 陣列最多 8 個。
 5. **座標範圍**：

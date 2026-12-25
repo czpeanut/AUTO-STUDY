@@ -10,12 +10,14 @@ import Chalkboard from '@/components/teacher/Chalkboard'
 import { useBoardPlayer, type AudioData, type PlaybackRate, type VoiceMode } from '@/components/teacher/useBoardPlayer'
 import { exportBoardPng } from '@/components/teacher/exportBoardPng'
 import MathText from '@/components/Tex'
+import { LessonNotes, PartBar, QuizCard } from '@/components/LessonExtras'
 import { HudButton, HudCard, HudLabel, HudPanel, Meter } from '@/components/hud'
-import { cleanScript, stripCues, type Script } from '@/lib/board'
+import { cleanScript, stripCues, type LessonKind, type Script } from '@/lib/board'
 import { getAllLabScripts } from '@/lib/board-presets'
 
 const RATES: PlaybackRate[] = [0.75, 1, 1.25, 1.5]
 const LAB_SUBJECTS = ['自動判斷', '數學', '理化', '國文', '英文', '生物', '地科', '歷史', '地理', '公民']
+const KINDS: { id: LessonKind | 'auto'; label: string }[] = [{ id: 'auto', label: '自動' }, { id: 'concept', label: '觀念課' }, { id: 'solve', label: '解題' }]
 const FILTER_TABS = ['精選', '數學', '理化', '生物', '地科', '英文', '國文', '全部'] as const
 
 type UploadedImage = {
@@ -40,6 +42,7 @@ export default function BoardLab() {
   const [jsonText, setJsonText] = useState(() => JSON.stringify(presets[0].raw, null, 2))
   const [jsonErr, setJsonErr] = useState('')
   const [aiSubject, setAiSubject] = useState('自動判斷')
+  const [aiKind, setAiKind] = useState<LessonKind | 'auto'>('auto')
   const [aiTopic, setAiTopic] = useState('')
   const [uploadedImg, setUploadedImg] = useState<UploadedImage | null>(null)
   const [dragOver, setDragOver] = useState(false)
@@ -162,6 +165,7 @@ export default function BoardLab() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           subject: aiSubject,
+          ...(aiKind !== 'auto' && !previous ? { kind: aiKind } : {}),
           ...(cleanTopic ? { topic: cleanTopic } : {}),
           ...(previous ? { previous } : {}),
           ...(imgToSend ? { image: { data: imgToSend.data, mimeType: imgToSend.mimeType } } : {}),
@@ -211,6 +215,8 @@ export default function BoardLab() {
       setExportMsg('匯出失敗')
     }
   }
+
+  const quiz = player.quizBeat != null ? script.beats[player.quizBeat]?.quiz : undefined
 
   return (
     <div className="space-y-4">
@@ -350,7 +356,10 @@ export default function BoardLab() {
               />
             </div>
 
+            {quiz && <QuizCard key={player.quizBeat} quiz={quiz} onContinue={player.continueQuiz} />}
+
             {/* 分段跳轉列 */}
+            <PartBar script={script} beat={player.beat} onJump={player.jumpToBeat} />
             <div className="flex flex-wrap items-center gap-1.5 border border-slate-300 bg-slate-50 px-3 py-2">
               <span className="mr-1 font-hud text-[11px] font-bold text-slate-500">BEATS //</span>
               {script.beats.map((b, i) => {
@@ -380,7 +389,7 @@ export default function BoardLab() {
             <HudButton tone="orange" onClick={player.pause} className="flex items-center gap-1.5">
               <Pause className="h-3.5 w-3.5" />半途暫停（凍結筆畫）
             </HudButton>
-          ) : player.paused ? (
+          ) : quiz ? null : player.paused ? (
             <HudButton tone="sky" onClick={player.resume} className="flex items-center gap-1.5">
               <Play className="h-3.5 w-3.5" />繼續播放
             </HudButton>
@@ -441,6 +450,8 @@ export default function BoardLab() {
           </div>
         </div>
 
+        <LessonNotes key={presetId + script.title} script={script} />
+
         {/* 常駐 AI 題目輸入、上傳圖片與追問列 */}
         <form
           onSubmit={generateAi}
@@ -475,6 +486,19 @@ export default function BoardLab() {
               />
               帶入目前板書追問
             </label>
+          </div>
+
+          <div className="flex flex-wrap gap-1">
+            {KINDS.map(k => (
+              <button
+                key={k.id}
+                type="button"
+                onClick={() => setAiKind(k.id)}
+                className={`px-2 py-0.5 text-xs font-bold transition ${aiKind === k.id ? 'bg-slate-900 text-sky-300' : 'border border-slate-300 bg-white text-slate-700 hover:border-violet-400'}`}
+              >
+                {k.label}
+              </button>
+            ))}
           </div>
 
           <div className="flex flex-wrap gap-1">

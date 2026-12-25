@@ -243,7 +243,7 @@ export default function AnimatedEquation({ op, ms }: { op: EqOp; ms: number }) {
               </span>
             )
           })}
-          <span data-eq-sign="src" className="px-1 font-bold text-[#f1f5f9]">=</span>
+          <span data-eq-sign="src" className="px-1 font-bold text-[#f1f5f9]">{op.rel ?? '='}</span>
           {srcRhs.map((item, idx) => {
             const hex = BOARD_COLORS[item.color]
             const texStr = idx === 0 ? fmtFirstTerm(item.term.tex) : item.term.tex
@@ -292,7 +292,7 @@ export default function AnimatedEquation({ op, ms }: { op: EqOp; ms: number }) {
               )
             })
           )}
-          <span className="eq-row-in px-1 font-bold text-[#f1f5f9]" style={{ ['--dur' as string]: '260ms', ['--delay' as string]: `${flyBaseDelay}ms` }}>=</span>
+          <span className="eq-row-in px-1 font-bold text-[#f1f5f9]" style={{ ['--dur' as string]: '260ms', ['--delay' as string]: `${flyBaseDelay}ms` }}>{op.rel ?? '='}</span>
           {dstRhs.length === 0 ? (
             <span className="eq-row-in font-bold text-[#94a3b8]" style={{ ['--dur' as string]: '280ms', ['--delay' as string]: `${Math.round(flyBaseDelay + flyDur * 0.4)}ms` }}>
               <MathText>{'$0$'}</MathText>

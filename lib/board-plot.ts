@@ -294,3 +294,20 @@ export function sampleFunctionPath(opts: {
 
   return { d: segs.join(' '), endPoint }
 }
+
+const RESERVED = new Set([...FUNCS, 'pi'])
+/** 可以當「可拖動參數」的字母（避開變數 x、y 與常數 e） */
+export const PARAM_RE = /^[abchkmnprt]$/
+
+/** 把式子裡的參數字母換成數值：bindParam('ax^2+k', 'a', -2) → '(-2)x^2+k'；函數名與 pi 不動 */
+export function bindParam(expr: string, name: string, value: number): string {
+  return expr.replace(/[a-zA-Z]+/g, word => {
+    if (RESERVED.has(word.toLowerCase())) return word
+    return Array.from(word, c => (c === name ? `(${value})` : c)).join('')
+  })
+}
+
+/** 等加速度直線運動：t 秒時的速度與位移 */
+export function motionAt(v0: number, a: number, t: number): { v: number; x: number } {
+  return { v: v0 + a * t, x: v0 * t + 0.5 * a * t * t }
+}

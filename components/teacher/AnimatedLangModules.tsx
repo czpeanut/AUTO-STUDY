@@ -4,6 +4,7 @@
 // 1. AnimatedGrammar（英文 S+V+O 句構拆解、修飾箭頭、被動／疑問／文言倒裝移位還原）
 // 2. AnimatedTimeline（英文時態時間軸 Past→Now→Future / 國文朝代與起承轉合脈絡）
 // 3. AnimatedCompare（國文古今異義與修辭對照 / 英文易混淆字詞與字根拼合）
+import MathText from '@/components/Tex'
 import { BOARD_COLORS } from '@/components/teacher/AnimatedVisual'
 import type { BoardOp } from '@/lib/board'
 
@@ -189,9 +190,9 @@ export function AnimatedCompare({ op, ms }: { op: Extract<BoardOp, { op: 'compar
   return (
     <div className="w-full border border-sky-400/20 bg-[#0d1f1c]/70 p-3">
       <div className="mb-2 grid grid-cols-[1fr_24px_1fr] items-center gap-1 border-b border-white/15 pb-1.5 text-center font-hud text-xs font-bold tracking-wider text-sky-200">
-        <span>{op.leftTitle}</span>
+        <span><MathText>{op.leftTitle}</MathText></span>
         <span className="text-slate-400">↔</span>
-        <span>{op.rightTitle}</span>
+        <span><MathText>{op.rightTitle}</MathText></span>
       </div>
       <div className="space-y-2">
         {op.pairs.map((p, i) => {
@@ -200,16 +201,16 @@ export function AnimatedCompare({ op, ms }: { op: Extract<BoardOp, { op: 'compar
             <div key={i} className="board-fade space-y-0.5" style={fadeStyle(i * stepMs, 280)}>
               <div className="grid grid-cols-[1fr_24px_1fr] items-center gap-1">
                 <div className="border px-2 py-1 text-center text-xs font-bold" style={{ borderColor: `${c}66`, backgroundColor: `${c}16`, color: c }}>
-                  {p.left}
+                  <MathText>{p.left}</MathText>
                 </div>
                 <span className="text-center text-xs font-bold text-slate-300">→</span>
                 <div className="border border-white/20 bg-white/[0.04] px-2 py-1 text-center text-xs font-bold text-slate-100">
-                  {p.right}
+                  <MathText>{p.right}</MathText>
                 </div>
               </div>
               {p.note && (
                 <div className="text-center text-[11px] text-emerald-300/90">
-                  ↳ {p.note}
+                  ↳ <MathText>{p.note}</MathText>
                 </div>
               )}
             </div>

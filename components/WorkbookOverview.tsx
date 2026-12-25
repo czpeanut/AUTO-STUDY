@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Printer, Truck, GitBranch, Target, Radio, Check, X, Minus, PlayCircle } from 'lucide-react'
+import { Printer, Truck, GitBranch, Target, Radio, Check, X, Minus, PlayCircle, BookOpen } from 'lucide-react'
 import { HudButton, HudCard, HudDivider, HudLabel, HudPanel } from '@/components/hud'
 import WorkbookScan from '@/components/WorkbookScan'
 import MathText from '@/components/Tex'
@@ -131,6 +131,7 @@ function SectionCard({ s, wbId, onChange }: { s: Sec; wbId: string; onChange: ()
           {r.prereq && step?.prereqLabel && <div className="font-bold text-violet-700">↺ 前置缺口：{step.prereqLabel}</div>}
         </div>
       )}
+      <Link href={`/lesson/${wbId}/${s.key.no}?mode=concept`} className="mr-3 mt-1.5 inline-flex items-center gap-1 font-hud text-[10px] font-bold tracking-wider text-violet-700 hover:text-violet-900"><BookOpen className="h-3.5 w-3.5" />觀念課</Link>
       <Link href={`/lesson/${wbId}/${s.key.no}`} className="mt-1.5 inline-flex items-center gap-1 font-hud text-[10px] font-bold tracking-wider text-sky-700 hover:text-sky-900"><PlayCircle className="h-3.5 w-3.5" />沂彥講解</Link>
       {edit && (
         <div className="mt-2 flex flex-wrap gap-1">

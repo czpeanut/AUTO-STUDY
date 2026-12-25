@@ -5,7 +5,7 @@ import { errorResponse } from '@/lib/api-util'
 import { allow, clientIp } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
-export const maxDuration = 60
+export const maxDuration = 150
 const Body = z.object({ sessionId: z.string().uuid(), text: z.string().max(300).optional(), beat: z.number().int().min(0).max(20).optional() })
 
 // 「我不懂」或發問 → 換教法重講
