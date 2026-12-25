@@ -63,7 +63,7 @@ function poolFor(subject: string) {
     return pools.get(b)!
   }
 }
-const usable = (q: PoolQuestion, used: Set<string>) => q.kind === 'choice' && !q.groupId && !used.has(q.id) && typeof q.answer === 'number'
+const usable = (q: PoolQuestion, used: Set<string>) => !q.hold && q.kind === 'choice' && !q.groupId && !used.has(q.id) && typeof q.answer === 'number'
 
 /** 推進：沒有待答題就出下一題；出不了題就結束 */
 function advance(st: DiagState): { st: DiagState; done: boolean } {

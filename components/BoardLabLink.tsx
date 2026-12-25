@@ -18,7 +18,7 @@ export default function BoardLabLink() {
       }`}
     >
       <Presentation className={`h-3.5 w-3.5 ${active ? 'text-white' : 'text-sky-600'}`} />
-      BOARD LAB // 板書實測
+      ASK // 問沂彥
     </Link>
   )
 }

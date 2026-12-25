@@ -1,6 +1,7 @@
 import 'server-only'
 import { boardSpecFor, cleanScript, SAY_MAX, type LessonKind, type Script, type Strategy } from '@/lib/board'
 import { dropDangling, droppedOps, fillCues, keepQuizzes, reviewScript } from '@/lib/board-check'
+import HOLD from '@/data/overlay/hold.json'
 import CUBES from '@/lib/data/cube-figures.json'
 import { VISUAL_SPEC } from '@/lib/concept'
 import { generateWithRetry } from '@/lib/gemini'
@@ -188,9 +189,9 @@ export type ScriptContext = {
 export async function lessonScript(strategy: Strategy, ctx: ScriptContext): Promise<{ script: Script; solution: Solution; clean: boolean } | null> {
   const deadline = Date.now() + BUDGET_MS
   const images = await imageParts(ctx.q)
-  const figure = (CUBES as Record<string, { rows: number[][]; where?: string; doubt?: string }>)[ctx.q.qid]
+  const figure = (CUBES as Record<string, { rows: number[][]; where?: string }>)[ctx.q.qid]
   // 題庫答案跟圖形對不上的題目：AI 會為了湊答案講錯，不講
-  if (figure?.doubt) { console.error(`[lesson] 題庫答案待查：${ctx.q.qid} ${figure.doubt}`); return null }
+  if (Object.hasOwn(HOLD, ctx.q.qid)) { console.error(`[lesson] 題庫答案待查：${ctx.q.qid}`); return null }
   const cubes = figure ? figure.rows : ctx.q.images?.length && /積木|正方體[^。]*(堆|組成)/.test(ctx.q.stem) ? null : undefined
   const cubeNote = cubes ? `附圖的積木（已核對，照這個算，不要自己重看圖）：每格疊幾個＝${JSON.stringify(cubes)}，由後排到前排、每排由左到右；「前」是圖上箭頭或「前面」那一側。
 前視圖每行的高度由左到右是 ${JSON.stringify(cubes[0].map((_, c) => Math.max(...cubes.map(r => r[c]))))}，右視圖由左到右是 ${JSON.stringify([...cubes].reverse().map(r => Math.max(...r)))}，上視圖就是有積木的格子（上方是後排）。${figure?.where ? `\n記號的位置：${figure.where}。` : ''}\n` : ''

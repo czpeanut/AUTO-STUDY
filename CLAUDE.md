@@ -7,7 +7,7 @@
 - **一律用中文回覆**。介面文字要短。
 - 技術棧：Next.js 15 App Router＋React 19＋TypeScript＋Tailwind（同 student-app）。Next 15 route handler 的 `params` 是 Promise。
 - **參考 repo 全部唯讀**：OLE-QS、Self-learning-sys、student-app、Teacher-manage、test-output-sys 只複製、不修改、不推送。
-- 題庫：`npm run bank` 讀 OLE-QS `data/export/` → `data/pool/`（不進版控）＋ `lib/data/*.json`（只有統計，進版控）。發現題目有錯，記下題目 id 告訴使用者，不改 OLE-QS。
+- 題庫：`npm run bank` 讀 OLE-QS `data/export/` → `data/pool/`（不進版控）＋ `lib/data/*.json`（只有統計，進版控）。發現題目有錯，記下題目 id 告訴使用者，不改 OLE-QS；使用者同意停用的加進 `data/overlay/hold.json`（不抽、不講）。
 - 題庫題每題必須顯示出處（`cite`，OLE-QS 授權條件）。
 - **資料庫與 student-app 共用**：AUTO-STUDY 的資料表、函式、bucket 一律 `as_` 前綴；不改、不刪 student-app 的任何資料表。DDL 寫在 `supabase/migrations/`，由使用者在 SQL Editor 執行。不加任何指向 student-app 表的外鍵；建登入帳號一律標 `app_metadata.app = 'auto-study'`（規則與搬遷步驟見 `docs/DATA-SEPARATION.md`）。
 - 金鑰只放 `.env.local`（已 gitignore），不印出、不 commit，不請使用者貼到對話裡。
@@ -20,7 +20,7 @@
 - 檢測（v2，`docs/DIAGNOSIS.md`）：`lib/exam-routing.ts`（時間軸路由）、`lib/diagnosis.ts`（DINA＋KST＋信心度，純函式）、`lib/diag-graph.ts`（建診斷圖；數學節點 `lib/data/diag-math.json` 由 `scripts/import-diag-pack.py` 產生）、`lib/diag-placement.ts`（狀態與轉舊格式）、`lib/placement-server.ts`（流程）。模擬驗證 `npx tsx scripts/simulate-diagnosis.ts 200`；參數改了要重跑並更新文件數字。
 - 拍照批改：`lib/scan.ts`（快照，前端影像處理）→ `/api/workbooks/[id]/scan` → `lib/grade-server.ts`（AI 判讀步驟）＋`lib/grading.ts`（判分、前置缺口、推薦，純函式）。學生端即時更新用 Realtime broadcast（頻道 `feedTopic(studentId)`，只送 refresh，資料仍經 API）。
 - 虛擬老師沂彥：`components/teacher/yiyan-engine.js` 是 suit_dialogue 引擎的移植（保持原樣，只包成工廠函式）、`Teacher.tsx`、`Chalkboard.tsx`、`components/LessonPlayer.tsx`；腳本 `lib/board.ts`、伺服器 `lib/tutor-server.ts`、換教法 `lib/tutor-policy.ts`、語音 `lib/tts-server.ts`（模型可用 `AS_TTS_MODEL`／`AS_TTS_VOICE` 覆寫）、變速 `lib/time-stretch.ts`。
-- 講解產生（`docs/LESSON.md`）：`lib/lesson-script.ts`（先解題比對題庫答案 → 寫稿 → 檢查 → 修一次 → 小考盲解）、`lib/board-check.ts`（數學與結構檢查，純函式）、`components/LessonExtras.tsx`（章節列、隨堂小考、課本筆記）、`components/teacher/BoardDiagram.tsx`（動作 → 動畫元件）。人體、細胞、天氣、地形模型（`model` 動作）：目錄 `lib/board-models.ts`、圖 `components/teacher/AnimatedModels.tsx`，構造由程式畫、AI 只選模型與部位。可轉動的立體圖形（`solid` 動作）：幾何 `lib/solid.ts`、畫面 `components/teacher/AnimatedSolid.tsx`；積木附圖用核對過的 `lib/data/cube-figures.json`，不採信 AI 讀圖。新增板書動作要同時改 `lib/board.ts`、`BoardDiagram.tsx`、`tools/board-pregen/`；規格大改就換 `SCRIPT_KEY`。
+- 講解產生（`docs/LESSON.md`）：`lib/lesson-script.ts`（先解題比對題庫答案 → 寫稿 → 檢查 → 修一次 → 小考盲解）、`lib/board-check.ts`（數學與結構檢查，純函式）、`components/LessonExtras.tsx`（章節列、隨堂小考、課本筆記）、`components/teacher/BoardDiagram.tsx`（動作 → 動畫元件）。人體、細胞、天氣、地形模型（`model` 動作）：目錄 `lib/board-models.ts`、圖 `components/teacher/AnimatedModels.tsx`，構造由程式畫、AI 只選模型與部位。可轉動的立體圖形（`solid` 動作）：幾何 `lib/solid.ts`、畫面 `components/teacher/AnimatedSolid.tsx`；積木附圖用核對過的 `lib/data/cube-figures.json`，不採信 AI 讀圖。新增板書動作要同時改 `lib/board.ts`、`BoardDiagram.tsx`、`tools/board-pregen/`；規格大改就換 `SCRIPT_KEY`。測試站 `/board-lab`（`components/BoardLab.tsx`）：上傳題目、直接問兩個入口在最上面，示範模組與腳本編輯收在選單。
 - 快照（不要單邊改）：`components/MathText.tsx`、`GeometryFigure.tsx`、`lib/gemini.ts`、`lib/latex-repair.ts`（student-app）；`components/ConceptCard.tsx`、`lib/concept.ts`、`lib/json.ts`、`lib/prereq.ts`、`lib/scan.ts`（Self-learning-sys）。
 - 純函式放 `lib/`，改了跑 `npm test`。
 
