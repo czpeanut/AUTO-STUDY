@@ -4,6 +4,7 @@ import { PlacementError } from '@/lib/placement-server'
 import { ownedStudentIds } from '@/lib/owner'
 import { AI_MODEL, loadWorkbook, skillLabel } from '@/lib/workbook-server'
 import { findSkill, loadPool } from '@/lib/pool-server'
+import { markSegments } from '@/lib/segments'
 import { assetUrl } from '@/lib/bank-sign'
 import { freeScript, lessonScript, type Solution } from '@/lib/lesson-script'
 import { pickQuestion, rng } from '@/lib/placement'
@@ -100,6 +101,7 @@ export async function startLesson(workbookId: string, no: number, mode: LessonMo
     script = out.script
     await saveBoard(q.qid, { [SOLUTION_KEY]: out.solution, ...(out.clean ? { [SCRIPT_KEY[kind]]: out.script } : {}) })
   }
+  if (w.subject === '數學') script = markSegments(script, q.stem)   // 舊快取沒有線段記號
   const step = r?.firstWrongStep ? s.key.guide[r.firstWrongStep - 1] : undefined
   const prereqLabel = skillLabel(w.subject, r?.prereq ?? null)
   if (mode === 'section' && r && r.status !== 'correct') script = { ...script, beats: [introBeat(r.note, step?.label ?? null, prereqLabel), ...script.beats] }

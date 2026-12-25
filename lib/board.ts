@@ -7,6 +7,8 @@ import { defaultMode, isModelKind, modelDef, modelParts, modelSpec, type ModelKi
 import { cleanSolid, type Solid } from './solid'
 import { bindParam, PARAM_RE, sampleFunctionPath } from './board-plot'
 import { clipMath, wrapLatexRuns } from './mathify'
+import { answerAt, clauseOf, normalize, spokenAt, type Norm } from './cue-match'
+import { charWeights, squeeze, timeAt, type Anchor } from './speech-align'
 
 export const EMOTIONS = ['smile', 'happy', 'surprised', 'explain', 'think', 'shy', 'sad'] as const
 export type Emotion = (typeof EMOTIONS)[number]
@@ -143,7 +145,7 @@ export type BoardOp =
   /** 課本方框：定義、性質、公式、重點、易錯 */
   | { op: 'card'; id?: string; zone?: BoardZone; kind: CardKind; head: string; lines: string[] }
   /** 逐步推導：一行一步，右邊寫理由，跟著旁白一行一行長出來 */
-  | { op: 'derive'; id?: string; zone?: BoardZone; steps: { tex: string; why?: string }[] }
+  | { op: 'derive'; /** 每一步開始寫的時間（毫秒，排程時依旁白算出來） */ stepAt?: number[]; id?: string; zone?: BoardZone; steps: { tex: string; why?: string }[] }
   /** 等加速度直線運動：小車與 v–t 圖同步，學生可以拖時間 */
   | { op: 'motion'; id?: string; zone?: BoardZone; v0: number; a: number; duration: number; label?: string }
   /** 動態因果／流程／循環鏈（生物機制、地科循環、解題步驟） */
@@ -273,12 +275,14 @@ export function speakable(s: string): string {
 /** 常見 LaTeX → 中文唸法（只求唸得出來，不求完整） */
 export function latexToSpeech(m: string): string {
   return m
+    .replace(/\\(?:overline|overleftrightarrow|overrightarrow|overparen)\s*\{([^{}]*)\}/g, '$1')   // 線段記號不唸，也免得擋到外層的分數、根號
     .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$2分之$1')
     .replace(/\\sqrt\{([^}]*)\}/g, '根號$1')
     .replace(/\^\{?2\}?/g, '平方').replace(/\^\{?3\}?/g, '立方').replace(/\^\{([^}]*)\}/g, '的$1次方').replace(/\^(\w)/g, '的$1次方')
+    .replace(/\\(?:long)?(?:left|right|leftright|up|down)arrow|\\(?:to|implies|iff)(?![a-z])/gi, '，')   // 箭頭不唸，停一下
     .replace(/\\times/g, '乘').replace(/\\div/g, '除以').replace(/\\cdot/g, '乘').replace(/\\pm/g, '正負')
     .replace(/\\neq/g, '不等於').replace(/\\le(q)?/g, '小於等於').replace(/\\ge(q)?/g, '大於等於').replace(/</g, '小於').replace(/>/g, '大於')
-    .replace(/=/g, '等於').replace(/\+/g, '加').replace(/(?<=[\w)}])-(?=[\w({\\])/g, '減').replace(/-/g, '負')
+    .replace(/=/g, '等於').replace(/\+/g, '加').replace(/(?<=[\w)}方])-(?=[\w({\\])/g, '減').replace(/-/g, '負')
     .replace(/\\left|\\right|\\[a-zA-Z]+/g, '').replace(/[{}]/g, '')
 }
 
@@ -297,7 +301,7 @@ function speechWeight(chunk: string): number {
 export function extractCues(say: string): {
   displaySay: string
   speechText: string
-  cues: { id: string; ratio: number }[]
+  cues: { id: string; ratio: number; pos: number }[]
 } {
   const chunks: string[] = []
   const ids: string[] = []
@@ -316,7 +320,7 @@ export function extractCues(say: string): {
 
   const weights = chunks.map(speechWeight)
   const total = weights.reduce((a, b) => a + b, 0)
-  const cues: { id: string; ratio: number }[] = []
+  const cues: { id: string; ratio: number; pos: number }[] = []
   let cum = 0
   let prevRatio = -0.02
   for (let i = 0; i < ids.length; i++) {
@@ -324,7 +328,8 @@ export function extractCues(say: string): {
     let ratio = total > 0 ? Math.min(0.95, Math.max(0, cum / total)) : 0
     if (ratio <= prevRatio + 0.005) ratio = Math.min(0.95, prevRatio + 0.015)
     prevRatio = ratio
-    cues.push({ id: ids[i], ratio })
+    // pos：錨點在去掉空白的唸稿裡是第幾個字，給語音對齊用
+    cues.push({ id: ids[i], ratio, pos: Array.from(squeeze(speakable(chunks.slice(0, i + 1).join('')))).length })
   }
   return { displaySay, speechText, cues }
 }
@@ -352,29 +357,77 @@ export const isDiagramOp = (op: BoardOp) =>
   op.op === 'timeline' ||
   op.op === 'compare'
 
-/** 依旁白時長與 [[@id]] 錨點排程本段板書的精準動畫時間點 */
-export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
+/** 推導的每一步在旁白唸到它的時候才寫；沒唸到的平均插在前後兩步中間 */
+function deriveStepAt(op: Extract<BoardOp, { op: 'derive' }>, spoken: Norm, startPos: number, startMs: number, endMs: number, at: (pos: number) => number): number[] {
+  let pos = startPos
+  const hit = op.steps.map((s, i) => {
+    if (!i) return startMs
+    const text = speakable(`$${s.tex}$`), m = spokenAt(spoken, text, pos, 3) ?? (s.why ? spokenAt(spoken, speakable(s.why), pos, 2) : null)
+    if (!m) return null
+    pos = m.end
+    return Math.max(startMs, at(m.pos))
+  })
+  const out: number[] = []
+  for (let i = 0; i < hit.length; i++) {
+    let v = hit[i]
+    if (v == null) {
+      const j = hit.findIndex((x, k) => k > i && x != null), next = j < 0 ? endMs : hit[j]!, left = (j < 0 ? hit.length : j) - i + 1
+      v = out[i - 1] + (next - out[i - 1]) / left
+    }
+    out.push(Math.max(v, i ? out[i - 1] + 250 : v))
+  }
+  return out.map(v => Math.round(v - startMs))
+}
+
+/** 依旁白時長與 [[@id]] 錨點排程本段板書的精準動畫時間點；有 anchors（跟語音波形對過）就用真正唸到的時間 */
+export function scheduleBeatOps(beat: Beat, durationMs: number, anchors?: Anchor[]): ScheduledOp[] {
   const dur = Math.max(400, durationMs)
   const n = beat.board.length
   if (!n) return []
-  const { cues } = extractCues(beat.say)
+  const { cues, speechText } = extractCues(beat.say)
+  const spoken = squeeze(speechText), weights = charWeights(spoken), sum = (n: number) => weights.slice(0, n).reduce((a, b) => a + b, 0), whole = sum(weights.length) || 1
+  const at = (pos: number) => (anchors ? timeAt(spoken, anchors, pos) : (sum(pos) / whole) * dur)
   const cueMap = new Map<string, number>()
-  for (const c of cues) if (!cueMap.has(c.id)) cueMap.set(c.id, c.ratio)
+  for (const c of cues) if (!cueMap.has(c.id)) cueMap.set(c.id, anchors ? Math.min(0.97, at(c.pos) / dur) : c.ratio)
+  const cuePos = new Map(cues.map(c => [c.id, c.pos]))
 
   const slot = dur / n
-  const defaultSpan = dur * 0.82
-  let fallbackCount = 0
-  const fallbackIndices = new Set<number>()
   const producedIds = new Set<string>()
   for (const op of beat.board) if ('id' in op && op.id) producedIds.add(op.id)
 
-  beat.board.forEach((op, idx) => {
-    const ownId = 'id' in op ? op.id : undefined
-    const hasOwn = ownId ? cueMap.has(ownId) : false
-    const hasTarget = (op.op === 'mark' || op.op === 'point') && cueMap.has(op.target)
-    if (!hasOwn && !hasTarget) fallbackIndices.add(idx)
+  // 沒標錨點的：標題和圖跟著前一個內容出現，文字找旁白講到它的那一句，都找不到就平均插在前後之間
+  const norm = normalize(spoken)
+  const plain = (op: BoardOp) => (op.op === 'card' ? [op.head, ...(op.lines ?? [])].join('，')
+    : op.op === 'derive' ? op.steps.slice(0, 1).map(x => `$${x.tex}$${x.why ?? ''}`).join('')
+      : 'text' in op && typeof op.text === 'string' ? op.text : '')
+  const want: (number | null)[] = []
+  let seen = 0, known = 0
+  beat.board.forEach(op => {
+    const id = 'id' in op ? op.id : undefined
+    const pointing = op.op === 'mark' || op.op === 'point'
+    let ms: number | null = null
+    if (id && cueMap.has(id)) {
+      ms = cueMap.get(id)! * dur
+      seen = Math.max(seen, cuePos.get(id)!)
+    } else if (op.op === 'mark' || op.op === 'point') {
+      ms = cueMap.has(op.target) ? cueMap.get(op.target)! * dur : null
+    } else if (op.op === 'clear' || op.op === 'title' || isDiagramOp(op)) {
+      ms = known
+    } else {
+      const pos = clauseOf(norm, speakable(plain(op)), seen) ?? (op.op === 'answer' ? Math.max(seen, answerAt(norm)) : null)
+      if (pos != null) { ms = at(pos); seen = pos }
+    }
+    if (ms != null && !pointing) known = Math.max(known, ms)
+    want.push(ms)
   })
-  const fbTotal = Math.max(1, fallbackIndices.size)
+  for (let i = 0; i < n; i++) {
+    if (want[i] != null) continue
+    let j = i
+    while (j < n && want[j] == null) j++
+    const lead = i === 0, a = lead ? 0 : want[i - 1]!
+    const b = Math.max(a, j < n ? want[j]! : dur * (lead ? 0.82 : 0.9)), gaps = j - i + (lead ? 0 : 1)
+    for (let k = i; k < j; k++) want[k] = a + ((b - a) * (k - i + (lead ? 0 : 1))) / gaps
+  }
 
   let lastContentAtMs = 0
   const out: { item: ScheduledOp; order: number }[] = []
@@ -395,17 +448,9 @@ export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
 
     const ownId = 'id' in op ? op.id : undefined
     const isContent = op.op !== 'mark' && op.op !== 'point' && op.op !== 'clear' && op.op !== 'tip'
-    let atMs: number
-    if (ownId && cueMap.has(ownId)) {
-      atMs = cueMap.get(ownId)! * dur
-    } else if ((op.op === 'mark' || op.op === 'point') && cueMap.has(op.target)) {
-      const base = cueMap.get(op.target)! * dur
-      // 若同一段先寫出 target 再標註它，讓標註稍後於寫字啟動
-      atMs = producedIds.has(op.target) ? Math.min(dur * 0.96, base + Math.min(450, drawMs * 0.65)) : base
-    } else {
-      const rawFb = (fallbackCount++ * defaultSpan) / fbTotal
-      atMs = isContent ? Math.max(rawFb, lastContentAtMs) : rawFb
-    }
+    let atMs = want[idx]!
+    // 若同一段先寫出 target 再標註它，讓標註稍後於寫字啟動
+    if ((op.op === 'mark' || op.op === 'point') && !(ownId && cueMap.has(ownId)) && cueMap.has(op.target) && producedIds.has(op.target)) atMs = Math.min(dur * 0.96, atMs + Math.min(450, drawMs * 0.65))
 
     // 內容型板書（含 1. 2. 3. 條列與算式）嚴格維持 board[] 陣列順序，避免因語音錨點順序或漏標而錯亂倒置
     if (op.op === 'clear') {
@@ -419,6 +464,16 @@ export function scheduleBeatOps(beat: Beat, durationMs: number): ScheduledOp[] {
   })
 
   out.sort((a, b) => a.item.atMs - b.item.atMs || a.order - b.order)
+  // 畫的時間不能超過語音剩下的時間，不然會越拖越後面
+  for (const { item } of out) {
+    const left = dur - item.atMs
+    if (item.op.op === 'derive') {
+      const end = Math.max(item.atMs + item.op.steps.length * 450, dur - 500)
+      const stepAt = deriveStepAt(item.op, norm, cuePos.get(item.op.id ?? '') ?? 0, item.atMs, end, at)
+      item.op = { ...item.op, stepAt }
+      item.drawMs = Math.round(Math.max(1200, stepAt[stepAt.length - 1] + 900))
+    } else if (item.op.op === 'eq' || isDiagramOp(item.op)) item.drawMs = Math.round(Math.min(item.drawMs, Math.max(1800, left)))
+  }
   return out.map(x => x.item)
 }
 
@@ -1131,7 +1186,7 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - {"op":"energy","id":"en1","zone":"left","items":[{"label":"位能 U","from":90,"to":20,"color":"sky"},{"label":"動能 K","from":10,"to":80,"color":"yellow"}],"totalLabel":"總力學能守恆 E"}　能量消長轉換動態柱狀圖
 - {"op":"solid","id":"so1","zone":"left","kind":"cuboid","size":[6,2,3],"labels":["E","F","G","H","A","B","C","D"],"segs":[{"id":"d1","from":"A","to":"G","label":"7","color":"yellow"}],"faces":[{"id":"fa1","of":["A","B","C","D"],"color":"emerald"}]}　可以自由轉的立體圖；題目有柱體、錐體、展開圖、三視圖、積木一定要用，尺寸照題目給：
   · kind 與尺寸：cuboid size=[寬,深,高]；prism n+side（正多邊形）或 base=[[x,y],…]（底面頂點，從左前方逆時針）、h；pyramid n+side，加 h、slant（斜高）或 edge（側稜）擇一；cylinder r、h；cone r，加 h 或 slant（母線）；cubes rows=[[2,1],[1,0]]（每格疊幾個，由後排到前排、每排由左到右）
-  · labels 頂點名稱：底面從左前方逆時針（左前、右前、右後、左後），再來頂面同樣順序；角錐最後一個是錐頂，底面中心是 O。圓柱固定叫 O（底心）T（頂心）A（底圓周）B（頂圓周），圓錐叫 O、V（錐頂）A。對照題目附圖命名
+  · labels 頂點名稱：底面從左前方逆時針（左前、右前、右後、左後），再來頂面同樣順序；角錐再來是錐頂，最後可以多寫一個底面中心（垂足）的名稱，沒寫就是 O（題目叫 H 就寫 H）。圓柱固定叫 O（底心）T（頂心）A（底圓周）B（頂圓周），圓錐叫 O、V（錐頂）A。對照題目附圖命名
   · segs 可以連任兩點（對角線、錐高、斜高），label 寫長度；要指邊的中點先加 "points":[{"id":"M","on":["A","B"],"at":0.5}]。faces 塗面。旁白 [[@d1]] 講到時那條線會自己變亮
   · "unfold":true 會攤成展開圖（側面積、展開圖題用）；"path":"around"（柱、圓錐側面繞一圈）或 "corner"（長方體左前下到右後上）畫表面最短路徑，要搭配 unfold，起點和終點用 "ends":["A","B"] 命名（圓錐繞一圈是 ["P","P'"]），不要另外用 labels 標這兩點；names=["甲","乙",…] 在面上寫字（側面從正面逆時針，再頂面、底面）；"hole":{"r":2} 或 {"side":4} 是上下挖空；"view":"front|right|top" 從三視圖角度開始
 - {"op":"model","id":"md1","zone":"left","kind":"…","mode":"…","focus":["部位"]}　畫好的構造模型，會流動、可以點、可以拖。講到清單裡的主題一定要用（但要跟題目的情況相符，不符就不要用），不要用 flow 或 visual 代替。旁白用 [[@md1-部位]] 搭配 {"op":"mark","target":"md1-部位","style":"circle"} 圈出講到的部位（例 md1-lv）；focus 只在整段都講同一個部位時才填。kind 有：

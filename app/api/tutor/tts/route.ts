@@ -5,7 +5,7 @@ import { ownedStudentIds } from '@/lib/owner'
 import { allow, clientIp } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
-export const maxDuration = 30
+export const maxDuration = 60
 const Body = z.object({ text: z.string().trim().min(1).max(200) })
 
 // 沂彥唸一句（只給已留資料的學生用，避免被拿去當免費 TTS）

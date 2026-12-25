@@ -153,17 +153,18 @@ export function BoardCard({ op, ms }: { op: Extract<BoardOp, { op: 'card' }>; ms
 
 /** 逐步推導：一行一步，理由寫在右邊，最後一行標成結果 */
 export function AnimatedDerive({ op, ms }: { op: Extract<BoardOp, { op: 'derive' }>; ms: number }) {
-  const step = ms / op.steps.length
+  // 瞬間重建（跳段）時 ms 很小，全部一起出現
+  const at = op.steps.map((_, i) => op.stepAt?.[i] ?? (i * ms) / op.steps.length), step = Math.min(1100, ms / op.steps.length)
   return (
     <div className="space-y-1 border-l-2 border-[#38bdf8]/60 pl-3">
       {op.steps.map((s, i) => {
         const last = i === op.steps.length - 1
         return (
           <div key={i} className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
-            <div className={`board-wipe overflow-x-auto py-0.5 text-lg ${last ? 'font-bold text-[#fcd34d]' : 'text-[#f1f5f9]'}`} style={delayStyle(i * step, Math.min(900, step * 0.8))}>
+            <div className={`board-wipe overflow-x-auto py-0.5 text-lg ${last ? 'font-bold text-[#fcd34d]' : 'text-[#f1f5f9]'}`} style={delayStyle(at[i], Math.min(900, step * 0.8))}>
               <MathText>{`$${s.tex}$`}</MathText>
             </div>
-            {s.why && <div className="board-fade text-sm text-[#7dd3fc]" style={delayStyle(i * step + Math.min(600, step * 0.5))}>← <MathText>{s.why}</MathText></div>}
+            {s.why && <div className="board-fade text-sm text-[#7dd3fc]" style={delayStyle(at[i] + Math.min(600, step * 0.5))}>← <MathText>{s.why}</MathText></div>}
           </div>
         )
       })}

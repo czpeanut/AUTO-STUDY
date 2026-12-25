@@ -9,6 +9,7 @@ import { BOOK_NAME, examLabel } from '@/lib/exam-calendar'
 import { generateWithRetry } from '@/lib/gemini'
 import { safeJsonParse } from '@/lib/json'
 import { protectLatexInJson } from '@/lib/mathify'
+import { markSegments } from '@/lib/segments'
 import { prereqUnits } from '@/lib/prereq'
 import { VISUAL_SPEC, plainCard } from '@/lib/concept'
 import { cleanGuide, cleanLesson, cleanWorked, fixLesson, fixWorked, type Lesson } from '@/lib/lesson'
@@ -189,7 +190,7 @@ const optText = (q: WbQuestion) => q.options.map((o, i) => `(${LETTERS[i]})${o}`
 
 async function aiBatch(subject: string, secs: Section[], needLesson: Set<string>, needWorked: Set<number>, needGuide: Set<number>) {
   const { table, bySection } = prereqCandidates(subject, secs)
-  const prompt = `你是台灣國中${subject}名師，要替學生的紙本專屬教材寫內容，品質要像市售自修書：精準、簡潔、步驟清楚。數學式一律用 $…$（LaTeX）。
+  const prompt = `你是台灣國中${subject}名師，要替學生的紙本專屬教材寫內容，品質要像市售自修書：精準、簡潔、步驟清楚。數學式一律用 $…$（LaTeX）；線段長度寫 $\\overline{AB}$。
 
 每一節輸出：
 A. lesson（只有標「要講解」的節才寫）：這個題型的核心觀念，盡量圖形化
@@ -272,8 +273,9 @@ export async function prepareWorkbook(id: string): Promise<{ remaining: number }
 
   const sections = w.sections.map(s => {
     if (!todo.includes(s)) return s
-    const lesson = lessons.get(s.skill)
-    const worked = s.example ? solved.get(s.example.qid)?.worked : undefined
+    const mark = <T,>(v: T, stem = '') => (v && w.subject === '數學' ? markSegments(v, stem) : v)
+    const lesson = mark(lessons.get(s.skill), s.name)
+    const worked = mark(s.example ? solved.get(s.example.qid)?.worked : undefined, s.example?.stem)
     const guide = solved.get(s.key.qid)?.guide
     return {
       ...s,
