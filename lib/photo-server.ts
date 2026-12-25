@@ -1,4 +1,5 @@
 import 'server-only'
+import { SchemaType, type ResponseSchema } from '@google/generative-ai'
 import { generateWithRetry } from '@/lib/gemini'
 import { safeJsonParse } from '@/lib/json'
 import { cleanSplit, type PhotoSplit } from '@/lib/photo-split'
@@ -18,14 +19,36 @@ const PROMPT = `這是台灣國中生拍的考卷、講義或課本。找出照�
 
 只輸出 JSON：{"shared":[{"box_2d":[0,0,0,0]}],"questions":[{"no":"1","box_2d":[0,0,0,0],"shared":[],"state":"ok","brief":""}]}`
 
+const BOX = { type: SchemaType.ARRAY, items: { type: SchemaType.INTEGER } }
+const STR = { type: SchemaType.STRING }
+const SCHEMA = {
+  type: SchemaType.OBJECT, required: ['shared', 'questions'],
+  properties: {
+    shared: { type: SchemaType.ARRAY, items: { type: SchemaType.OBJECT, required: ['box_2d'], properties: { box_2d: BOX } } },
+    questions: {
+      type: SchemaType.ARRAY,
+      items: {
+        type: SchemaType.OBJECT, required: ['no', 'box_2d', 'shared', 'state', 'brief'],
+        properties: { no: STR, box_2d: BOX, shared: { type: SchemaType.ARRAY, items: { type: SchemaType.INTEGER } }, state: STR, brief: STR },
+      },
+    },
+  },
+} as ResponseSchema
+
 /** 找出照片裡有哪些題目（只框位置） */
 export async function splitPhoto(image: { data: string; mimeType: string }): Promise<PhotoSplit> {
   if (!process.env.GEMINI_API_KEY) throw new PlacementError('AI 尚未設定', 503)
-  const raw = await generateWithRetry([PROMPT, { inlineData: image }], {
-    model: AI_MODEL, timeoutMs: 50_000, totalBudgetMs: 55_000, thinkingBudget: 0,
-    generationConfig: { responseMimeType: 'application/json', temperature: 0 },
-  })
-  const parsed = safeJsonParse(raw)
-  if (!parsed) throw new PlacementError('沒找到題目，請再拍一次', 502)
+  // AI 偶爾會在 JSON 中間多吐幾個字，整份解析不了：用固定格式約束，還是壞掉就自己重試，不叫學生重拍
+  const end = Date.now() + 55_000
+  let parsed: unknown = null
+  for (let i = 0; i < 2 && !parsed && end - Date.now() > 12_000; i++) {
+    const left = end - Date.now()
+    const raw = await generateWithRetry([PROMPT, { inlineData: image }], {
+      model: AI_MODEL, timeoutMs: Math.min(50_000, left), totalBudgetMs: left, thinkingBudget: 0,
+      generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: i ? 0.3 : 0 },
+    })
+    parsed = safeJsonParse(raw)
+  }
+  if (!parsed) throw new PlacementError('系統忙碌，請再試一次', 502)
   return cleanSplit(parsed)
 }
