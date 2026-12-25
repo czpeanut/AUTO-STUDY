@@ -6,16 +6,16 @@
   "type": "object",
   "required": ["title", "beats"],
   "properties": {
-    "title": { "type": "string", "minLength": 1, "maxLength": 24 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 40 },
     "beats": {
       "type": "array",
       "minItems": 2,
-      "maxItems": 8,
+      "maxItems": 10,
       "items": {
         "type": "object",
         "required": ["say", "board"],
         "properties": {
-          "say": { "type": "string", "minLength": 1, "maxLength": 180 },
+          "say": { "type": "string", "minLength": 1, "maxLength": 240 },
           "emo": {
             "type": "string",
             "enum": ["smile", "happy", "surprised", "explain", "think", "shy", "sad"]
@@ -42,6 +42,7 @@
           "enum": [
             "title", "line", "note", "answer", "tip",
             "mark", "point", "clear",
+            "card", "derive", "motion", "model", "solid",
             "eq", "plot", "cross", "vector", "visual",
             "flow", "wave", "circuit", "reaction",
             "optics", "balance", "energy", "thermo",

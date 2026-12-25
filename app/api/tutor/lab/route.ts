@@ -6,9 +6,10 @@ import { errorResponse } from '@/lib/api-util'
 import { allow, clientIp } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
-export const maxDuration = 60
+export const maxDuration = 150
 
 const Body = z.object({
+  kind: z.enum(['concept', 'solve']).optional(),
   subject: z.string().trim().max(20).optional(),
   topic: z.string().trim().max(400).optional(),
   previous: z.string().max(1000).optional(),

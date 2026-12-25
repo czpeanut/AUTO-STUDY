@@ -10,17 +10,18 @@ const COLORS = new Set(['white', 'yellow', 'sky', 'red', 'emerald'])
 const DIAGRAM_OPS = new Set([
   'visual', 'cross', 'plot', 'vector',
   'flow', 'wave', 'circuit', 'reaction',
-  'optics', 'balance', 'energy', 'thermo',
+  'optics', 'balance', 'energy', 'thermo', 'motion', 'model', 'solid',
   'grammar', 'timeline', 'compare',
 ])
 const ALL_OPS = new Set([
-  'title', 'line', 'note', 'answer', 'tip', 'mark', 'point', 'clear', 'eq',
+  'title', 'line', 'note', 'answer', 'tip', 'mark', 'point', 'clear', 'eq', 'card', 'derive',
   ...DIAGRAM_OPS,
 ])
 
 const opCost = op => {
   if (op.op === 'mark' || op.op === 'point' || op.op === 'clear') return 0
-  if (op.op === 'eq') return 2
+  if (op.op === 'eq' || op.op === 'card') return 2
+  if (op.op === 'derive') return 3
   return DIAGRAM_OPS.has(op.op) ? 4 : 1
 }
 
@@ -41,8 +42,8 @@ function validateScript(entry, label) {
     errors.push('缺少 title')
   }
   const beats = Array.isArray(raw.beats) ? raw.beats : []
-  if (beats.length < 2 || beats.length > 8) {
-    errors.push(`beats 數量須為 2–8 段（目前 ${beats.length} 段）`)
+  if (beats.length < 2 || beats.length > 10) {
+    errors.push(`beats 數量須為 2–10 段（目前 ${beats.length} 段）`)
   } else if (beats.length < 3) {
     warnings.push('建議至少 3 段 beats，節奏會更完整（-5 分）')
     score -= 5
@@ -60,8 +61,8 @@ function validateScript(entry, label) {
     const say = typeof b?.say === 'string' ? b.say : ''
     const plain = stripCues(say)
     if (!plain) errors.push(`${prefix}: say 不可為空`)
-    if (say.length > 180) errors.push(`${prefix}: say 含錨點超過 180 字（目前 ${say.length}）`)
-    if (plain.length > 120) warnings.push(`${prefix}: 純旁白超過 120 字可能被截斷（目前 ${plain.length}）`)
+    if (say.length > 240) errors.push(`${prefix}: say 含錨點超過 240 字（目前 ${say.length}）`)
+    if (plain.length > 160) warnings.push(`${prefix}: 純旁白超過 160 字可能被截斷（目前 ${plain.length}）`)
     if (/各位同學|同學們|大家|你們/.test(plain)) {
       warnings.push(`${prefix}: 旁白出現團班用語（請改用一對一「你」）（-5 分）`)
       score -= 5

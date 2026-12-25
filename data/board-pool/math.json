@@ -1,5 +1,318 @@
 [
   {
+    "id": "math-linear-ab-lesson",
+    "subject": "數學",
+    "label": "觀念課：一次函數的 a 和 b",
+    "summary": "完整觀念課，圖可以拖、有隨堂小考",
+    "raw": {
+      "title": "一次函數 y=ax+b 的圖形特徵",
+      "kind": "concept",
+      "beats": [
+        {
+          "say": "你有沒有搭過計程車？一上車跳表就從 $85$ 元起跳，之後每公里再加收 $5$ 元。如果把行駛公里數當成 $x$，車資當成 $y$，這就是標準的[[@t1]]一次函數。我們來看看式子裡的 $a$ 和 $b$ 到底如何操控整條直線！",
+          "emo": "smile",
+          "board": [
+            {
+              "op": "title",
+              "text": "一次函數 y = ax + b 的圖形",
+              "id": "t1"
+            },
+            {
+              "op": "line",
+              "text": "車資例：$y = 5x + 85$",
+              "color": "white",
+              "id": "l_taxi"
+            }
+          ],
+          "part": "hook"
+        },
+        {
+          "say": "我們先看常數項 $b$。如果令 $x=0$，算出來的 $y$ 就剛好等於 $b$，這代表直線一定會通過 $y$ 軸上的點 [[@c_b]]$(0, b)$。換句話說，$b$ 就是直線在垂直方向的基準高度，我們叫它 $y$ 截距。",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "card",
+              "kind": "definition",
+              "head": "常數項 b 的意義",
+              "lines": [
+                "當 $x=0$ 時，$y=b$",
+                "直線必通過 $y$ 軸交點 $(0, b)$",
+                "$b > 0$ 交於上半軸；$b < 0$ 交於下半軸"
+              ],
+              "id": "c_b"
+            }
+          ],
+          "part": "concept"
+        },
+        {
+          "say": "那 $x$ 前面的係數 $a$ 呢？你看左邊這張動態圖，當 [[@p1]]參數 $a$ 是正數時，直線由左下往右上爬升；當 $a$ 變成負數時，直線就變成由左上往右下俯衝。而且 $|a|$ 越大的時候，整條線就越陡峭！",
+          "emo": "surprised",
+          "board": [
+            {
+              "op": "plot",
+              "xDomain": [
+                -4,
+                4
+              ],
+              "yDomain": [
+                -4,
+                4
+              ],
+              "showGrid": true,
+              "funcs": [
+                {
+                  "id": "fa",
+                  "expr": "a*x+1",
+                  "label": "y = ax + 1",
+                  "color": "sky"
+                }
+              ],
+              "marks": [
+                {
+                  "id": "ptB",
+                  "x": 0,
+                  "y": 1,
+                  "label": "(0,1)",
+                  "color": "red",
+                  "projectAxes": true
+                }
+              ],
+              "param": {
+                "name": "a",
+                "from": 2,
+                "to": -2,
+                "label": "a"
+              },
+              "id": "p1",
+              "zone": "left"
+            },
+            {
+              "op": "card",
+              "kind": "theorem",
+              "head": "係數 a（斜率）的意義",
+              "lines": [
+                "$a > 0$：由左下往右上傾斜（遞增）",
+                "$a < 0$：由左上往右下傾斜（遞減）",
+                "$|a|$ 越大，直線越陡（靠近 y 軸）"
+              ],
+              "id": "c_a"
+            }
+          ],
+          "part": "explore",
+          "quiz": {
+            "q": "若直線 y = ax + b 的圖形由「左上往右下」傾斜，則 a 的正負為何？",
+            "options": [
+              "a > 0",
+              "a < 0",
+              "a = 0"
+            ],
+            "answer": "B",
+            "why": "直線往右走數值下降，代表 a < 0。"
+          }
+        },
+        {
+          "say": "接著我們固定傾斜度，只改變 [[@p2]]$b$。你看，當 $b$ 增加時，整條直線像搭電梯一樣等速往上平移；$b$ 減少時就往下平移。所以 $a$ 決定方向與傾斜度，而 $b$ 決定上下平移的位置！",
+          "emo": "smile",
+          "board": [
+            {
+              "op": "clear",
+              "keep": [
+                "t1"
+              ]
+            },
+            {
+              "op": "plot",
+              "xDomain": [
+                -4,
+                4
+              ],
+              "yDomain": [
+                -4,
+                4
+              ],
+              "showGrid": true,
+              "funcs": [
+                {
+                  "id": "fb",
+                  "expr": "x+b",
+                  "label": "y = x + b",
+                  "color": "yellow"
+                }
+              ],
+              "marks": [
+                {
+                  "id": "ptY",
+                  "x": 0,
+                  "y": 3,
+                  "label": "(0,3)",
+                  "color": "red",
+                  "projectAxes": true
+                }
+              ],
+              "param": {
+                "name": "b",
+                "from": -2,
+                "to": 3,
+                "label": "b"
+              },
+              "id": "p2",
+              "zone": "left"
+            },
+            {
+              "op": "line",
+              "text": "$b$ 的變化即為鉛直上下平移",
+              "color": "emerald",
+              "id": "l_shift"
+            }
+          ],
+          "part": "explore"
+        },
+        {
+          "say": "我們來試一題：[[@ex_q]]若直線通過第一、二、四象限，求 $a$ 與 $b$ 的正負符號。我們先找與 $y$ 軸交點，直線通過一、二象限交在上方，所以 [[@dv1]]$b > 0$；再看走向是由左上往右下，因此 $a < 0$。兩秒就能精準判斷！",
+          "emo": "explain",
+          "board": [
+            {
+              "op": "clear",
+              "keep": [
+                "t1"
+              ]
+            },
+            {
+              "op": "line",
+              "text": "例題：直線通過第一、二、四象限，求 $a, b$ 正負",
+              "color": "yellow",
+              "id": "ex_q"
+            },
+            {
+              "op": "visual",
+              "visual": {
+                "type": "figure",
+                "figure": {
+                  "points": [
+                    {
+                      "name": "A",
+                      "x": -3,
+                      "y": 3
+                    },
+                    {
+                      "name": "B",
+                      "x": 3,
+                      "y": -1
+                    },
+                    {
+                      "name": "O",
+                      "x": 0,
+                      "y": 0,
+                      "showCoord": false
+                    }
+                  ],
+                  "segments": [
+                    {
+                      "from": "A",
+                      "to": "B"
+                    }
+                  ],
+                  "segLabels": [
+                    {
+                      "on": "A-B",
+                      "text": "L"
+                    }
+                  ],
+                  "showAxes": true
+                }
+              },
+              "zone": "left"
+            },
+            {
+              "op": "derive",
+              "steps": [
+                {
+                  "tex": "y 軸交點 (0,b) 在原點上方",
+                  "why": "通過一、二象限"
+                },
+                {
+                  "tex": "b > 0",
+                  "why": "交於 y 軸正向"
+                },
+                {
+                  "tex": "直線走勢由左上往右下",
+                  "why": "傾斜方向"
+                },
+                {
+                  "tex": "a < 0",
+                  "why": "斜率為負"
+                }
+              ],
+              "id": "dv1"
+            },
+            {
+              "op": "answer",
+              "text": "$a<0$，$b>0$",
+              "id": "ans1"
+            }
+          ],
+          "part": "example"
+        },
+        {
+          "say": "這裡最容易粗心的地方，就是把 [[@c_mis]]$b$ 誤以為是和 $x$ 軸的交點。請記住，與 $x$ 軸交點是令 $y=0$，算出來是 $(-\\frac{b}{a}, 0)$，而不是 $(b, 0)$。另外，判斷 $a$ 時一定要從「左邊往右邊看」，才不會把上下坡搞混喔！",
+          "emo": "think",
+          "board": [
+            {
+              "op": "card",
+              "kind": "mistake",
+              "head": "常見迷思與陷阱",
+              "lines": [
+                "誤把 $(0,b)$ 當成與 $x$ 軸的交點",
+                "看走向時沒有「由左向右」觀察，導致正負判斷顛倒"
+              ],
+              "id": "c_mis"
+            }
+          ],
+          "part": "mistake"
+        },
+        {
+          "say": "最後我們把結論收進大腦：[[@kp]]看走向定 $a$ 的正負，看陡峭定 $|a|$；看 $y$ 軸交點高度定 $b$。掌握這兩把鑰匙，一次函數的所有圖形題就難不倒你了！",
+          "emo": "smile",
+          "board": [
+            {
+              "op": "clear",
+              "keep": [
+                "t1"
+              ]
+            },
+            {
+              "op": "card",
+              "kind": "keypoint",
+              "head": "一次函數圖形速記",
+              "lines": [
+                "$a > 0$ 往右上升；$a < 0$ 往右下降",
+                "$|a|$ 越大幅度越陡峭",
+                "$b$ 決定與 y 軸交點 $(0, b)$ 的高度"
+              ],
+              "id": "kp"
+            },
+            {
+              "op": "tip",
+              "text": "左看右定a，y軸交點定b"
+            }
+          ],
+          "part": "summary",
+          "quiz": {
+            "q": "若直線 y = 3x - 5，則此直線與 y 軸交點坐標為何？",
+            "options": [
+              "(3, 0)",
+              "(0, 3)",
+              "(0, -5)",
+              "(-5, 0)"
+            ],
+            "answer": "C",
+            "why": "令 x = 0 代入可得 y = -5，交點為 (0, -5)。"
+          }
+        }
+      ]
+    }
+  },
+  {
     "id": "math-balance-linear",
     "subject": "數學",
     "label": "等量公理與移項變號",
@@ -566,6 +879,7 @@
                   "tex": "+8"
                 }
               ],
+              "rel": ">",
               "note": "加減移項方向不變",
               "result": "$-3x > 12$"
             },
@@ -1007,6 +1321,279 @@
             {
               "op": "tip",
               "text": "令絕對值為零，秒找 V 字折點"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-solid-cuboid",
+    "subject": "數學",
+    "label": "長方體：平行、垂直與歪斜",
+    "summary": "可以自由轉的長方體，看對角線與歪斜的稜",
+    "raw": {
+      "title": "長方體的線與面",
+      "kind": "solve",
+      "beats": [
+        {
+          "say": "你看這個長方體，寬 $6$、深 $2$、高 $3$。平面圖上的虛線是被擋住的稜，你可以[[@so1]]拖著它轉，轉到後面就看得到了。",
+          "emo": "explain",
+          "part": "analyze",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "長方體的線與面"
+            },
+            {
+              "op": "solid",
+              "id": "so1",
+              "zone": "left",
+              "kind": "cuboid",
+              "size": [
+                6,
+                2,
+                3
+              ],
+              "labels": [
+                "E",
+                "F",
+                "G",
+                "H",
+                "A",
+                "B",
+                "C",
+                "D"
+              ],
+              "segs": [
+                {
+                  "id": "e1",
+                  "from": "A",
+                  "to": "B",
+                  "label": "6",
+                  "color": "sky"
+                },
+                {
+                  "id": "e2",
+                  "from": "F",
+                  "to": "G",
+                  "label": "2",
+                  "color": "emerald"
+                },
+                {
+                  "id": "e3",
+                  "from": "A",
+                  "to": "E",
+                  "label": "3",
+                  "color": "white"
+                },
+                {
+                  "id": "d1",
+                  "from": "A",
+                  "to": "G",
+                  "label": "7",
+                  "color": "yellow"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "say": "先看[[@e1]]$AB$ 和[[@e2]]$FG$。它們不會相交，也不平行，因為不在同一個平面上，這種關係叫做[[@c1]]歪斜。",
+          "emo": "explain",
+          "part": "concept",
+          "board": [
+            {
+              "op": "card",
+              "id": "c1",
+              "kind": "definition",
+              "head": "歪斜",
+              "lines": [
+                "不相交、也不平行的兩條直線",
+                "兩條線不在同一個平面上"
+              ]
+            }
+          ]
+        },
+        {
+          "say": "再看[[@d1]]對角線 $AG$。先算底面對角線，再跟高用一次畢氏定理，就得到[[@v1]]長度是 $7$。",
+          "emo": "explain",
+          "part": "solve",
+          "board": [
+            {
+              "op": "derive",
+              "id": "v1",
+              "steps": [
+                {
+                  "tex": "EG^2=6^2+2^2=40",
+                  "why": "底面是長方形"
+                },
+                {
+                  "tex": "AG^2=40+3^2=49",
+                  "why": "高垂直底面"
+                },
+                {
+                  "tex": "AG=7"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "say": "所以看立體圖時，不要只靠平面上的樣子判斷，轉一轉、想想在不在同一個平面，就不會看錯。",
+          "emo": "explain",
+          "part": "summary",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$AG=7$"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-solid-cone",
+    "subject": "數學",
+    "label": "圓錐展開圖與最短路徑",
+    "summary": "圓錐慢慢攤成扇形，看繞一圈的最短路徑變成直線",
+    "raw": {
+      "title": "圓錐側面最短路徑",
+      "kind": "solve",
+      "beats": [
+        {
+          "say": "一個圓錐，底面半徑 $4$、母線長 $12$。螞蟻從底圓上一點出發，沿側面繞一圈回到原點，最短要走多遠？你看[[@so1]]圓錐攤開以後，側面是一個扇形。",
+          "emo": "explain",
+          "part": "analyze",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "圓錐側面最短路徑"
+            },
+            {
+              "op": "solid",
+              "id": "so1",
+              "zone": "left",
+              "kind": "cone",
+              "r": 4,
+              "slant": 12,
+              "path": "around",
+              "ends": ["P", "P'"],
+              "unfold": true
+            }
+          ]
+        },
+        {
+          "say": "扇形的弧長就是底圓的周長，所以可以算出[[@v1]]圓心角是 $120$ 度。",
+          "emo": "explain",
+          "part": "solve",
+          "board": [
+            {
+              "op": "derive",
+              "id": "v1",
+              "steps": [
+                {
+                  "tex": "2\\pi\\times 12\\times\\frac{x}{360}=2\\pi\\times 4",
+                  "why": "弧長＝底圓周長"
+                },
+                {
+                  "tex": "x=120"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "say": "攤平以後，兩點之間直線最短，就是圓心角 $120$ 度所對的弦。從圓心作垂線分成兩個 $30$、$60$、$90$ 度的三角形，[[@ans]]長度是 $12\\sqrt{3}$。",
+          "emo": "explain",
+          "part": "solve",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$12\\sqrt{3}$"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-solid-cubes",
+    "subject": "數學",
+    "label": "積木三視圖",
+    "summary": "自己轉積木，切換前、右、上視圖",
+    "raw": {
+      "title": "積木的三視圖",
+      "kind": "solve",
+      "beats": [
+        {
+          "say": "這是 $9$ 個積木堆成的立體。你可以[[@so1]]拖著它轉，也可以按上面的按鈕，直接看前視圖、右視圖和上視圖。",
+          "emo": "explain",
+          "part": "analyze",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "積木的三視圖"
+            },
+            {
+              "op": "solid",
+              "id": "so1",
+              "zone": "left",
+              "kind": "cubes",
+              "rows": [
+                [
+                  3,
+                  1,
+                  2
+                ],
+                [
+                  1,
+                  0,
+                  2
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "say": "前視圖看每一行最高疊幾個，由左到右是[[@s1]]$3$、$1$、$2$。右視圖看每一排最高疊幾個，從右邊看，左手邊是前排，所以是[[@s2]]$2$、$3$。",
+          "emo": "explain",
+          "part": "solve",
+          "board": [
+            {
+              "op": "line",
+              "id": "s1",
+              "text": "前視圖：3、1、2",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "s2",
+              "text": "右視圖：2、3",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "上視圖只看哪些格子有積木，不管疊多高，所以[[@s3]]有 $5$ 格。",
+          "emo": "explain",
+          "part": "summary",
+          "board": [
+            {
+              "op": "line",
+              "id": "s3",
+              "text": "上視圖：5 格",
+              "color": "emerald"
+            },
+            {
+              "op": "tip",
+              "text": "前、右看最高，上面看有沒有"
             }
           ]
         }

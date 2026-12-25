@@ -353,10 +353,15 @@ type VectorOp = Extract<BoardOp, { op: 'vector' }>
 
 export function AnimatedPlot({ op, ms }: { op: PlotOp; ms: number }) {
   const clipId = useMaskPrefix()
-  const W = 380, H = 248, pad = 34
-  const plotW = W - pad * 2, plotH = H - pad * 2
+  const pad = 34
   const [xMin, xMax] = op.xDomain
   const [yMin, yMax] = op.yDomain
+  const xSpan = xMax - xMin, ySpan = yMax - yMin
+  // 兩軸範圍差不多時用同樣的單位長：圓才是圓的，斜率 1 才是 45 度
+  const equal = ySpan / xSpan >= 0.5 && ySpan / xSpan <= 2
+  const unit = Math.min(312 / xSpan, 264 / ySpan)
+  const plotW = equal ? r2(unit * xSpan) : 312, plotH = equal ? r2(unit * ySpan) : 180
+  const W = r2(plotW + pad * 2), H = r2(plotH + pad * 2)
   const sx = (x: number) => r2(pad + ((x - xMin) / (xMax - xMin)) * plotW)
   const sy = (y: number) => r2(pad + ((yMax - y) / (yMax - yMin)) * plotH)
   const mb = { x: -20, y: -20, w: W + 40, h: H + 40 }
@@ -432,7 +437,7 @@ export function AnimatedPlot({ op, ms }: { op: PlotOp; ms: number }) {
   const labelMap = new Map(labelNodes.map(n => [n.key, n]))
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full max-w-[440px] select-none overflow-visible">
+    <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto w-full select-none overflow-visible" style={{ maxWidth: Math.round(W * 1.16) }}>
       <defs>
         <clipPath id={clipId}>
           <rect x={pad - 2} y={pad - 2} width={plotW + 4} height={plotH + 4} />

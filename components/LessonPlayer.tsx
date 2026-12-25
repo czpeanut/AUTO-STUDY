@@ -9,10 +9,11 @@ import Teacher, { type TeacherHandle } from '@/components/teacher/Teacher'
 import Chalkboard from '@/components/teacher/Chalkboard'
 import { useBoardPlayer, type AudioData, type PlaybackRate } from '@/components/teacher/useBoardPlayer'
 import MathText from '@/components/Tex'
+import { LessonNotes, PartBar, QuizCard } from '@/components/LessonExtras'
 import { HudButton, HudPanel } from '@/components/hud'
 import { STRATEGY_LABEL, stripCues, type Script } from '@/lib/board'
 import { autoMath } from '@/lib/mathify'
-import type { LessonView } from '@/lib/tutor-server'
+import type { LessonMode, LessonView } from '@/lib/tutor-server'
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E']
 const RATES: PlaybackRate[] = [1, 1.25, 1.5]
@@ -24,7 +25,7 @@ async function api<T>(url: string, body: unknown): Promise<T> {
   return j as T
 }
 
-export default function LessonPlayer({ workbookId, no, mode }: { workbookId: string; no: number; mode: 'section' | 'prereq' }) {
+export default function LessonPlayer({ workbookId, no, mode }: { workbookId: string; no: number; mode: LessonMode }) {
   const teacher = useRef<TeacherHandle>(null)
   const [lesson, setLesson] = useState<LessonView | null>(null)
   const [script, setScript] = useState<Script | null>(null)
@@ -72,6 +73,8 @@ export default function LessonPlayer({ workbookId, no, mode }: { workbookId: str
 
   const cur = script && player.beat >= 0 ? script.beats[player.beat] : null
 
+  const quiz = script && player.quizBeat != null ? script.beats[player.quizBeat].quiz : undefined
+
   return (
     <HudPanel
       index="06" title="LESSON" sub="沂彥講解"
@@ -97,7 +100,7 @@ export default function LessonPlayer({ workbookId, no, mode }: { workbookId: str
                 <span className="font-mono-num text-[10px] text-slate-400">{Math.round(player.progress * 100)}%</span>
               )}
             </div>
-            {busy || (cur ? <MathText>{stripCues(cur.say)}</MathText> : lesson ? '準備好了就按開始。' : '沂彥正在備課…')}
+            {busy || (cur ? <MathText>{stripCues(cur.say)}</MathText> : lesson ? '準備好了就按開始。' : err ? '這題先跳過。' : '沂彥正在備課，第一次約一分鐘…')}
           </div>
         </div>
 
@@ -114,11 +117,20 @@ export default function LessonPlayer({ workbookId, no, mode }: { workbookId: str
                   <MathText>{lesson.question.stem}</MathText>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {lesson.question.images.map(src => <img key={src} src={src} alt="附圖" className="max-h-40 border border-slate-200 bg-white" />)}
-                  <div className="grid gap-x-4 sm:grid-cols-2">{lesson.question.options.map((o, i) => <span key={i}>({LETTERS[i]}) <MathText>{autoMath(o)}</MathText></span>)}</div>
+                  <div className="grid gap-x-4 sm:grid-cols-2">
+                    {lesson.question.options.map((o, i) => (
+                      <span key={i}>
+                        ({LETTERS[i]}) <MathText>{autoMath(o)}</MathText>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {lesson.question.optionImages?.[i] && <img src={lesson.question.optionImages[i]!} alt={`選項 ${LETTERS[i]}`} className="mt-1 max-h-32 border border-slate-200 bg-white" />}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
           )}
+          {script && <PartBar script={script} beat={player.beat} onJump={player.jumpToBeat} />}
           <div className="flex-1">
             <Chalkboard
               ops={player.ops}
@@ -129,6 +141,7 @@ export default function LessonPlayer({ workbookId, no, mode }: { workbookId: str
               onSelectBeat={b => player.jumpToBeat(b)}
             />
           </div>
+          {quiz && <QuizCard key={player.quizBeat} quiz={quiz} onContinue={player.continueQuiz} onConfused={busy ? undefined : () => reteach({ beat: player.quizBeat ?? 0 })} />}
         </div>
       </div>
 
@@ -136,7 +149,7 @@ export default function LessonPlayer({ workbookId, no, mode }: { workbookId: str
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {player.playing ? (
           <HudButton tone="slate" onClick={player.pause} className="flex items-center gap-1.5"><Pause className="h-3.5 w-3.5" />暫停</HudButton>
-        ) : player.paused ? (
+        ) : quiz ? null : player.paused ? (
           <HudButton tone="sky" onClick={player.resume} className="flex items-center gap-1.5"><Play className="h-3.5 w-3.5" />繼續</HudButton>
         ) : (
           <HudButton tone="sky" disabled={!script || Boolean(busy)} onClick={() => { setFeedback(''); void player.play(0) }} className="flex items-center gap-1.5">
@@ -180,6 +193,7 @@ export default function LessonPlayer({ workbookId, no, mode }: { workbookId: str
             </>}
         </div>
       )}
+      {script && <LessonNotes key={script.title + script.strategy} script={script} />}
     </HudPanel>
   )
 }

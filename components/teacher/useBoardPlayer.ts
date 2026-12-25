@@ -24,6 +24,8 @@ type BeatCtrl = {
   lastTs: number
   rafId: number
   paused: boolean
+  /** 語音真的開始播了（onStart 來過） */
+  started: boolean
   audioDone: boolean
   waitingNextTimer: ReturnType<typeof setTimeout> | null
 }
@@ -83,12 +85,16 @@ export function useBoardPlayer({
   const [playing, setPlaying] = useState(false)
   const [paused, setPaused] = useState(false)
   const [ended, setEnded] = useState(false)
+  /** 停下來等學生回答的隨堂小考所在段落 */
+  const [quizBeat, setQuizBeat] = useState<number | null>(null)
   const [progress, setProgress] = useState(0)
   const [activeTargetId, setActiveTargetId] = useState<string | null>(null)
   const [rate, setRateState] = useState<PlaybackRate>(1)
 
   const runRef = useRef(0)
   const ctrlRef = useRef<BeatCtrl | null>(null)
+  // 載入語音時按暫停：先記著，載好了停在這裡等「繼續」
+  const holdRef = useRef<{ release?: () => void } | null>(null)
   const exitTimersRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const rateRef = useRef<PlaybackRate>(1)
   const voiceModeRef = useRef<VoiceMode>(voiceMode)
@@ -122,6 +128,8 @@ export function useBoardPlayer({
     clearCtrlTimers(ctrlRef.current)
     clearExitTimers()
     ctrlRef.current = null
+    holdRef.current = null
+    setQuizBeat(null)
     cancelBrowserSpeech()
     teacherRef.current?.stop()
     setPlaying(false)
@@ -232,6 +240,16 @@ export function useBoardPlayer({
     ctrl.rafId = requestAnimationFrame(tick)
   }, [triggerBoardOp])
 
+  /** 這段有隨堂小考就停下來等作答，回 true */
+  const askQuiz = useCallback((ctrl: BeatCtrl): boolean => {
+    if (!ctrl.script.beats[ctrl.beatIdx].quiz) return false
+    ctrlRef.current = null
+    setPlaying(false)
+    setQuizBeat(ctrl.beatIdx)
+    teacherRef.current?.setEmotion('think')
+    return true
+  }, [teacherRef])
+
   const startBeat = useCallback(async (runId: number, s: Script, idx: number) => {
     if (runRef.current !== runId) return
     if (idx >= s.beats.length) {
@@ -246,6 +264,7 @@ export function useBoardPlayer({
     }
 
     const b = s.beats[idx]
+    ctrlRef.current = null
     setBeat(idx)
     setProgress(0)
     teacherRef.current?.setEmotion(b.emo)
@@ -253,6 +272,11 @@ export function useBoardPlayer({
     const speechText = speakable(b.say)
     const audio = await loadAudio(speechText)
     if (runRef.current !== runId) return
+    const hold = holdRef.current
+    if (hold) {
+      await new Promise<void>(res => { hold.release = res })
+      if (runRef.current !== runId) return
+    }
     if (s.beats[idx + 1]) void loadAudio(speakable(s.beats[idx + 1].say))
 
     const estMs = Math.max(2100, Array.from(speechText).length * 220)
@@ -269,6 +293,7 @@ export function useBoardPlayer({
       lastTs: performance.now(),
       rafId: 0,
       paused: false,
+      started: !audio,
       audioDone: !audio,
       waitingNextTimer: null,
     }
@@ -276,6 +301,7 @@ export function useBoardPlayer({
 
     const advance = () => {
       if (runRef.current !== runId || ctrl.paused) return
+      if (askQuiz(ctrl)) return
       const effRate = ctrl.hasAudioBuffer ? 1 : rateRef.current
       const hasClearNext = Boolean(s.beats[idx + 1]?.board.some(o => o.op === 'clear'))
       // 換幕前留更充裕的停頓讓學生消化畫面，一般段落之間也增加停頓節奏
@@ -291,12 +317,13 @@ export function useBoardPlayer({
         if (runRef.current !== runId) return
         ctrl.durationMs = Math.max(800, sec * 1000)
         ctrl.scheduled = scheduleBeatOps(b, ctrl.durationMs)
+        ctrl.started = true
         if (ctrl.paused) {
           teacherRef.current?.pauseAudio()
           return
         }
         runLoop(ctrl, advance)
-      })
+      }, rateRef.current)
       void sayPromise.then(() => {
         ctrl.audioDone = true
         if (runRef.current === runId && !ctrl.paused && !ctrl.rafId && !ctrl.waitingNextTimer) {
@@ -315,7 +342,7 @@ export function useBoardPlayer({
     if (voiceModeRef.current === 'browser') speakBrowser(speechText, rateRef.current)
     void teacherRef.current?.say(speechText, null)
     runLoop(ctrl, advance)
-  }, [loadAudio, runLoop, teacherRef, triggerBoardOp])
+  }, [askQuiz, loadAudio, runLoop, teacherRef, triggerBoardOp])
 
   const play = useCallback(async (fromBeat = 0, customScript?: Script) => {
     const targetScript = customScript ?? script
@@ -324,6 +351,8 @@ export function useBoardPlayer({
     clearCtrlTimers(ctrlRef.current)
     clearExitTimers()
     ctrlRef.current = null
+    holdRef.current = null
+    setQuizBeat(null)
     cancelBrowserSpeech()
     teacherRef.current?.stop()
     teacherRef.current?.unlock()
@@ -340,7 +369,13 @@ export function useBoardPlayer({
 
   const pause = useCallback(() => {
     const ctrl = ctrlRef.current
-    if (!ctrl || ctrl.paused) return
+    if (!ctrl) {
+      holdRef.current ??= {}
+      setPlaying(false)
+      setPaused(true)
+      return
+    }
+    if (ctrl.paused) return
     ctrl.paused = true
     if (ctrl.waitingNextTimer) {
       clearTimeout(ctrl.waitingNextTimer)
@@ -362,6 +397,14 @@ export function useBoardPlayer({
   }, [teacherRef])
 
   const resume = useCallback(() => {
+    if (holdRef.current) {
+      const { release } = holdRef.current
+      holdRef.current = null
+      setPlaying(true)
+      setPaused(false)
+      release?.()
+      return
+    }
     const ctrl = ctrlRef.current
     if (!ctrl || !ctrl.paused || runRef.current !== ctrl.runId) {
       if (script) void play(beat >= 0 ? beat : 0)
@@ -371,8 +414,12 @@ export function useBoardPlayer({
     setPlaying(true)
     setPaused(false)
 
+    // 語音還沒開始播：放開就好，onStart 會自己接著跑
+    if (!ctrl.started) { teacherRef.current?.resumeAudio(); return }
+
     const advance = () => {
       if (runRef.current !== ctrl.runId || ctrl.paused) return
+      if (askQuiz(ctrl)) return
       ctrl.waitingNextTimer = setTimeout(() => {
         ctrl.waitingNextTimer = null
         if (runRef.current === ctrl.runId && !ctrl.paused) void startBeat(ctrl.runId, ctrl.script, ctrl.beatIdx + 1)
@@ -380,6 +427,7 @@ export function useBoardPlayer({
     }
 
     if (ctrl.elapsedMs >= ctrl.durationMs && (!ctrl.hasAudioBuffer || ctrl.audioDone)) {
+      if (askQuiz(ctrl)) return
       void startBeat(ctrl.runId, ctrl.script, ctrl.beatIdx + 1)
       return
     }
@@ -396,7 +444,15 @@ export function useBoardPlayer({
       }
     }
     runLoop(ctrl, advance)
-  }, [beat, play, runLoop, script, startBeat, teacherRef])
+  }, [askQuiz, beat, play, runLoop, script, startBeat, teacherRef])
+
+  /** 小考答完，接著講下一段 */
+  const continueQuiz = useCallback(() => {
+    if (quizBeat == null || !script) return
+    setQuizBeat(null)
+    setPlaying(true)
+    void startBeat(runRef.current, script, quizBeat + 1)
+  }, [quizBeat, script, startBeat])
 
   const jumpToBeat = useCallback((idx: number) => {
     void play(idx)
@@ -408,6 +464,8 @@ export function useBoardPlayer({
     playing,
     paused,
     ended,
+    quizBeat,
+    continueQuiz,
     progress,
     activeTargetId,
     rate,

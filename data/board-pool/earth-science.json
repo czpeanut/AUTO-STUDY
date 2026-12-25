@@ -765,7 +765,8 @@
               "zone": "left",
               "substance": "大氣水氣",
               "meltLabel": "凝固放熱 0°C",
-              "boilLabel": "凝結放巨量潛熱"
+              "boilLabel": "凝結放熱 100°C",
+              "mode": "cooling"
             },
             {
               "op": "line",

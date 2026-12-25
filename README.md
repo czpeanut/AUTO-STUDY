@@ -7,7 +7,7 @@
 | `/` | 選年級、學校 → 推算段考範圍 → 開始檢測 |
 | `/test/[id]` | 自適應檢測、結果、留資料 |
 | `/workbook/[id]`、`/workbook/[id]/print` | 專屬教材總覽（拍照批改、下一步）、A4 列印 |
-| `/lesson/[教材]/[題號]` | 沂彥講解（`?mode=prereq` 先補前置） |
+| `/lesson/[教材]/[題號]` | 沂彥講解（`?mode=concept` 觀念課、`?mode=prereq` 先補前置） |
 | `/me` | 學生主頁 |
 | `/admin/mail` | 館方寄送清單 |
 
