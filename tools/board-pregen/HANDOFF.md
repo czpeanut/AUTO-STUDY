@@ -61,6 +61,7 @@ tools/board-pregen/
 | `balance` | 4 | **天平／槓桿力矩平衡** | `leftLabel`, `rightLabel`, `leftArm`, `rightArm`, `tilt` |
 | `energy` | 4 | **動能／位能消長與守恆柱狀圖** | `items` (`label`, `from`, `to`, `color`), `totalLabel` |
 | `model` | 4 | **人體、細胞、天氣、地形模型**（清單與部位在 `lib/board-models.ts`） | `kind`, `mode`, `focus`；部位用 `mark`／`point` 指 `<id>-<部位>` |
+| `solid` | 4 | **可自由轉動的立體圖形**：長方體、角柱、角錐、圓柱、圓錐、積木；可攤成展開圖（`lib/solid.ts`） | `kind` 與尺寸, `labels`, `segs`, `faces`, `unfold`, `path`, `ends` |
 | `thermo` | 4 | **相變化溫度-時間曲線**（含潛熱平台） | `mode` (`heating`/`cooling`), `substance`, `meltLabel`, `boilLabel` |
 
 ### D. 國文／英文專用動態模組（預設 `zone: "left"`）

@@ -4,6 +4,7 @@
 
 import { cleanVisual, type Visual } from './concept'
 import { defaultMode, isModelKind, modelDef, modelParts, modelSpec, type ModelKind } from './board-models'
+import { cleanSolid, type Solid } from './solid'
 import { bindParam, PARAM_RE, sampleFunctionPath } from './board-plot'
 import { clipMath, wrapLatexRuns } from './mathify'
 
@@ -162,6 +163,8 @@ export type BoardOp =
   /** 動態相變化加熱曲線（固→液→氣 潛熱平台攀升） */
   /** 人體、細胞、天氣、地形模型；部位 id 是 `<id>-<部位>`，可以用 mark／point 指 */
   | { op: 'model'; id?: string; zone?: BoardZone; kind: ModelKind; mode?: string; focus?: string[] }
+  /** 立體圖形：學生可以自由轉、看三視圖、攤成展開圖（lib/solid.ts） */
+  | ({ op: 'solid'; id?: string; zone?: BoardZone } & Solid)
   | { op: 'thermo'; id?: string; zone?: BoardZone; meltLabel?: string; boilLabel?: string; substance?: string; mode?: 'heating' | 'cooling' }
   /** 動態語法與句構拆解（英文 S+V+O 修飾箭頭 / 文言倒裝移位還原） */
   | {
@@ -344,6 +347,7 @@ export const isDiagramOp = (op: BoardOp) =>
   op.op === 'energy' ||
   op.op === 'thermo' ||
   op.op === 'model' ||
+  op.op === 'solid' ||
   op.op === 'grammar' ||
   op.op === 'timeline' ||
   op.op === 'compare'
@@ -982,6 +986,7 @@ export function cleanOp(raw: unknown): BoardOp | null {
     case 'energy': return cleanEnergy(o)
     case 'thermo': return cleanThermo(o)
     case 'model': return cleanModel(o)
+    case 'solid': { const s = cleanSolid(o); return s && withMeta({ op: 'solid' as const, ...s }, o) }
     case 'grammar': return cleanGrammar(o)
     case 'timeline': return cleanTimeline(o)
     case 'compare': return cleanCompare(o)
@@ -1124,6 +1129,11 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - {"op":"optics","id":"op1","zone":"left","kind":"convex|concave","objDist":90,"focal":45,"objLabel":"物體"}　透鏡成像光路圖（convex＝凸透鏡、concave＝凹透鏡；像的位置、大小與名稱由程式算，只要給對物距與焦距）
 - {"op":"balance","id":"bl1","zone":"left","leftLabel":"2x + 3","rightLabel":"11","leftArm":"d₁","rightArm":"d₂","tilt":"level|left|right"}　等式天平／槓桿力矩平衡動態圖
 - {"op":"energy","id":"en1","zone":"left","items":[{"label":"位能 U","from":90,"to":20,"color":"sky"},{"label":"動能 K","from":10,"to":80,"color":"yellow"}],"totalLabel":"總力學能守恆 E"}　能量消長轉換動態柱狀圖
+- {"op":"solid","id":"so1","zone":"left","kind":"cuboid","size":[6,2,3],"labels":["E","F","G","H","A","B","C","D"],"segs":[{"id":"d1","from":"A","to":"G","label":"7","color":"yellow"}],"faces":[{"id":"fa1","of":["A","B","C","D"],"color":"emerald"}]}　可以自由轉的立體圖；題目有柱體、錐體、展開圖、三視圖、積木一定要用，尺寸照題目給：
+  · kind 與尺寸：cuboid size=[寬,深,高]；prism n+side（正多邊形）或 base=[[x,y],…]（底面頂點，從左前方逆時針）、h；pyramid n+side，加 h、slant（斜高）或 edge（側稜）擇一；cylinder r、h；cone r，加 h 或 slant（母線）；cubes rows=[[2,1],[1,0]]（每格疊幾個，由後排到前排、每排由左到右）
+  · labels 頂點名稱：底面從左前方逆時針（左前、右前、右後、左後），再來頂面同樣順序；角錐最後一個是錐頂，底面中心是 O。圓柱固定叫 O（底心）T（頂心）A（底圓周）B（頂圓周），圓錐叫 O、V（錐頂）A。對照題目附圖命名
+  · segs 可以連任兩點（對角線、錐高、斜高），label 寫長度；要指邊的中點先加 "points":[{"id":"M","on":["A","B"],"at":0.5}]。faces 塗面。旁白 [[@d1]] 講到時那條線會自己變亮
+  · "unfold":true 會攤成展開圖（側面積、展開圖題用）；"path":"around"（柱、圓錐側面繞一圈）或 "corner"（長方體左前下到右後上）畫表面最短路徑，要搭配 unfold，起點和終點用 "ends":["A","B"] 命名（圓錐繞一圈是 ["P","P'"]），不要另外用 labels 標這兩點；names=["甲","乙",…] 在面上寫字（側面從正面逆時針，再頂面、底面）；"hole":{"r":2} 或 {"side":4} 是上下挖空；"view":"front|right|top" 從三視圖角度開始
 - {"op":"model","id":"md1","zone":"left","kind":"…","mode":"…","focus":["部位"]}　畫好的構造模型，會流動、可以點、可以拖。講到清單裡的主題一定要用（但要跟題目的情況相符，不符就不要用），不要用 flow 或 visual 代替。旁白用 [[@md1-部位]] 搭配 {"op":"mark","target":"md1-部位","style":"circle"} 圈出講到的部位（例 md1-lv）；focus 只在整段都講同一個部位時才填。kind 有：
 <<MODELS>>
 - {"op":"thermo","id":"th1","zone":"left","substance":"水","meltLabel":"熔點 0°C","boilLabel":"沸點 100°C","mode":"heating|cooling"}　相變化溫度-時間曲線（含潛熱平台）；講凝結、凝固放熱用 cooling
@@ -1131,11 +1141,11 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - {"op":"timeline","id":"tl1","zone":"left","nowPos":68,"span":{"from":28,"to":68,"label":"have + p.p. 持續至今","color":"emerald"},"events":[{"label":"Past 過去","sub":"3 years ago","pos":28,"color":"sky"},{"label":"Now 現在","pos":68,"color":"yellow"}]}　英文時態時間軸（Past/Now/Future 區間延伸）或國文朝代／起承轉合脈絡軸
 - {"op":"compare","id":"cp1","zone":"left","leftTitle":"古義（文言）","rightTitle":"今義（白話）","pairs":[{"left":"走（快跑）","right":"步行","note":"兩腳交替快奔","color":"sky"},{"left":"湯（熱水）","right":"菜湯","color":"yellow"}]}　國文古今異義／修辭對比／一詞多義，或英文易混淆字詞與字根拆解動態對照表
 - {"op":"cross","left":["3x","x"],"right":["+5","-2"],"check":"3x\\cdot(-2)+x\\cdot 5=-x","result":"(3x+5)(x-2)"}　十字交乘圖（因式分解一定要畫）
-能用動畫講的就不要只寫字（每份 2–3 個）：數學用 eq/derive/plot/cross、理化用 motion/vector/wave/circuit/optics/balance/energy/thermo、生物、地科、地理先看 model 有沒有，沒有再用 flow/reaction、國文英文用 grammar/timeline/compare`
+能用動畫講的就不要只寫字（每份 2–3 個）：數學用 eq/derive/plot/cross/solid、理化用 motion/vector/wave/circuit/optics/balance/energy/thermo、生物、地科、地理先看 model 有沒有，沒有再用 flow/reaction、國文英文用 grammar/timeline/compare`
 
 /** 各科用不到的模組先拿掉，AI 比較不會選錯圖 */
 const SUBJECT_OPS: Record<string, string[]> = {
-  數學: ['visual', 'plot', 'cross', 'eq', 'derive', 'balance', 'compare'],
+  數學: ['solid', 'visual', 'plot', 'cross', 'eq', 'derive', 'balance', 'compare'],
   理化: ['visual', 'plot', 'motion', 'vector', 'wave', 'circuit', 'reaction', 'optics', 'balance', 'energy', 'thermo', 'flow', 'derive', 'eq', 'compare'],
   生物: ['model', 'visual', 'flow', 'reaction', 'compare', 'timeline'],
   地科: ['model', 'visual', 'flow', 'wave', 'thermo', 'compare', 'timeline', 'plot'],
@@ -1154,6 +1164,7 @@ export function boardSpecFor(subject?: string): string {
   const ok = new Set([...COMMON_OPS, ...allow])
   return BOARD_SPEC.split('\n').filter(line => {
     if (line.startsWith('- plot ')) return ok.has('plot')
+    if (/^ {2}· (kind 與尺寸|labels|segs|"unfold")/.test(line)) return ok.has('solid')
     const m = /^- \{"op":"(\w+)"/.exec(line)
     return (!m || ok.has(m[1])) && (line !== '<<MODELS>>' || ok.has('model'))
   }).join('\n').replace('<<MODELS>>', modelSpec(key)).replace(/：數學用 eq.*$/, `：這科可用 ${allow.join('、')}`)

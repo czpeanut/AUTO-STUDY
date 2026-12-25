@@ -1326,5 +1326,278 @@
         }
       ]
     }
+  },
+  {
+    "id": "math-solid-cuboid",
+    "subject": "數學",
+    "label": "長方體：平行、垂直與歪斜",
+    "summary": "可以自由轉的長方體，看對角線與歪斜的稜",
+    "raw": {
+      "title": "長方體的線與面",
+      "kind": "solve",
+      "beats": [
+        {
+          "say": "你看這個長方體，寬 $6$、深 $2$、高 $3$。平面圖上的虛線是被擋住的稜，你可以[[@so1]]拖著它轉，轉到後面就看得到了。",
+          "emo": "explain",
+          "part": "analyze",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "長方體的線與面"
+            },
+            {
+              "op": "solid",
+              "id": "so1",
+              "zone": "left",
+              "kind": "cuboid",
+              "size": [
+                6,
+                2,
+                3
+              ],
+              "labels": [
+                "E",
+                "F",
+                "G",
+                "H",
+                "A",
+                "B",
+                "C",
+                "D"
+              ],
+              "segs": [
+                {
+                  "id": "e1",
+                  "from": "A",
+                  "to": "B",
+                  "label": "6",
+                  "color": "sky"
+                },
+                {
+                  "id": "e2",
+                  "from": "F",
+                  "to": "G",
+                  "label": "2",
+                  "color": "emerald"
+                },
+                {
+                  "id": "e3",
+                  "from": "A",
+                  "to": "E",
+                  "label": "3",
+                  "color": "white"
+                },
+                {
+                  "id": "d1",
+                  "from": "A",
+                  "to": "G",
+                  "label": "7",
+                  "color": "yellow"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "say": "先看[[@e1]]$AB$ 和[[@e2]]$FG$。它們不會相交，也不平行，因為不在同一個平面上，這種關係叫做[[@c1]]歪斜。",
+          "emo": "explain",
+          "part": "concept",
+          "board": [
+            {
+              "op": "card",
+              "id": "c1",
+              "kind": "definition",
+              "head": "歪斜",
+              "lines": [
+                "不相交、也不平行的兩條直線",
+                "兩條線不在同一個平面上"
+              ]
+            }
+          ]
+        },
+        {
+          "say": "再看[[@d1]]對角線 $AG$。先算底面對角線，再跟高用一次畢氏定理，就得到[[@v1]]長度是 $7$。",
+          "emo": "explain",
+          "part": "solve",
+          "board": [
+            {
+              "op": "derive",
+              "id": "v1",
+              "steps": [
+                {
+                  "tex": "EG^2=6^2+2^2=40",
+                  "why": "底面是長方形"
+                },
+                {
+                  "tex": "AG^2=40+3^2=49",
+                  "why": "高垂直底面"
+                },
+                {
+                  "tex": "AG=7"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "say": "所以看立體圖時，不要只靠平面上的樣子判斷，轉一轉、想想在不在同一個平面，就不會看錯。",
+          "emo": "explain",
+          "part": "summary",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$AG=7$"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-solid-cone",
+    "subject": "數學",
+    "label": "圓錐展開圖與最短路徑",
+    "summary": "圓錐慢慢攤成扇形，看繞一圈的最短路徑變成直線",
+    "raw": {
+      "title": "圓錐側面最短路徑",
+      "kind": "solve",
+      "beats": [
+        {
+          "say": "一個圓錐，底面半徑 $4$、母線長 $12$。螞蟻從底圓上一點出發，沿側面繞一圈回到原點，最短要走多遠？你看[[@so1]]圓錐攤開以後，側面是一個扇形。",
+          "emo": "explain",
+          "part": "analyze",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "圓錐側面最短路徑"
+            },
+            {
+              "op": "solid",
+              "id": "so1",
+              "zone": "left",
+              "kind": "cone",
+              "r": 4,
+              "slant": 12,
+              "path": "around",
+              "ends": ["P", "P'"],
+              "unfold": true
+            }
+          ]
+        },
+        {
+          "say": "扇形的弧長就是底圓的周長，所以可以算出[[@v1]]圓心角是 $120$ 度。",
+          "emo": "explain",
+          "part": "solve",
+          "board": [
+            {
+              "op": "derive",
+              "id": "v1",
+              "steps": [
+                {
+                  "tex": "2\\pi\\times 12\\times\\frac{x}{360}=2\\pi\\times 4",
+                  "why": "弧長＝底圓周長"
+                },
+                {
+                  "tex": "x=120"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "say": "攤平以後，兩點之間直線最短，就是圓心角 $120$ 度所對的弦。從圓心作垂線分成兩個 $30$、$60$、$90$ 度的三角形，[[@ans]]長度是 $12\\sqrt{3}$。",
+          "emo": "explain",
+          "part": "solve",
+          "board": [
+            {
+              "op": "answer",
+              "id": "ans",
+              "text": "$12\\sqrt{3}$"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "math-solid-cubes",
+    "subject": "數學",
+    "label": "積木三視圖",
+    "summary": "自己轉積木，切換前、右、上視圖",
+    "raw": {
+      "title": "積木的三視圖",
+      "kind": "solve",
+      "beats": [
+        {
+          "say": "這是 $9$ 個積木堆成的立體。你可以[[@so1]]拖著它轉，也可以按上面的按鈕，直接看前視圖、右視圖和上視圖。",
+          "emo": "explain",
+          "part": "analyze",
+          "board": [
+            {
+              "op": "title",
+              "id": "t1",
+              "text": "積木的三視圖"
+            },
+            {
+              "op": "solid",
+              "id": "so1",
+              "zone": "left",
+              "kind": "cubes",
+              "rows": [
+                [
+                  3,
+                  1,
+                  2
+                ],
+                [
+                  1,
+                  0,
+                  2
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "say": "前視圖看每一行最高疊幾個，由左到右是[[@s1]]$3$、$1$、$2$。右視圖看每一排最高疊幾個，從右邊看，左手邊是前排，所以是[[@s2]]$2$、$3$。",
+          "emo": "explain",
+          "part": "solve",
+          "board": [
+            {
+              "op": "line",
+              "id": "s1",
+              "text": "前視圖：3、1、2",
+              "color": "yellow"
+            },
+            {
+              "op": "line",
+              "id": "s2",
+              "text": "右視圖：2、3",
+              "color": "sky"
+            }
+          ]
+        },
+        {
+          "say": "上視圖只看哪些格子有積木，不管疊多高，所以[[@s3]]有 $5$ 格。",
+          "emo": "explain",
+          "part": "summary",
+          "board": [
+            {
+              "op": "line",
+              "id": "s3",
+              "text": "上視圖：5 格",
+              "color": "emerald"
+            },
+            {
+              "op": "tip",
+              "text": "前、右看最高，上面看有沒有"
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

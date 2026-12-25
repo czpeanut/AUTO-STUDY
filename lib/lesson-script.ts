@@ -1,6 +1,7 @@
 import 'server-only'
 import { boardSpecFor, cleanScript, SAY_MAX, type LessonKind, type Script, type Strategy } from '@/lib/board'
 import { dropDangling, droppedOps, fillCues, keepQuizzes, reviewScript } from '@/lib/board-check'
+import CUBES from '@/lib/data/cube-figures.json'
 import { VISUAL_SPEC } from '@/lib/concept'
 import { generateWithRetry } from '@/lib/gemini'
 import { safeJsonParse } from '@/lib/json'
@@ -54,11 +55,12 @@ async function imageParts(q: LessonQuestion): Promise<Part[]> {
 }
 
 /** 先把題目解對：最多兩次，答案跟題庫不同就不用 */
-async function solve(subject: string, q: LessonQuestion, images: Part[], deadline: number): Promise<Solution | null> {
+async function solve(subject: string, q: LessonQuestion, images: Part[], deadline: number, note = ''): Promise<Solution | null> {
   const prompt = `你是台灣國中${subject}老師。請仔細解這題，每一步都驗算，最後才決定答案。
 
 題目：${q.stem.slice(0, 1200)}
 選項：${optText(q)}
+${note}
 
 數學式用 $…$。只輸出 JSON，欄位順序照下面：
 {"given":"已知條件","goal":"要求什麼","idea":"用哪個觀念、為什麼想到它","steps":[{"do":"這一步做什麼（含完整算式）","why":"理由"}],"check":"怎麼驗算（代回去或換方法）","trap":"這題最容易錯在哪","answer":"選項字母"}`
@@ -103,8 +105,18 @@ const RULES = (subject: string | undefined) => `規則：
 
 const JSON_SHAPE = '{"title":"…","beats":[{"part":"…","say":"…","emo":"explain","board":[{"op":"title","id":"t1","text":"…"}],"quiz":{…}}]}'
 
+const SOLID_RE = /正方體|角柱|圓柱|柱體|角錐|圓錐|錐體|四面體|三視圖|[上前右]視圖|立體圖/
+
+/** 積木圖 AI 常看錯：核對過的題目（lib/data/cube-figures.json）直接套用正確排法，沒核對過的附圖不畫 */
+export function fixCubes(raw: Record<string, unknown>, rows: number[][] | null) {
+  for (const b of Array.isArray(raw.beats) ? raw.beats : []) {
+    if (!Array.isArray(b?.board)) continue
+    b.board = b.board.flatMap((o: Record<string, unknown> | null) => (o?.op !== 'solid' || o.kind !== 'cubes' ? [o] : rows ? [{ ...o, rows }] : []))
+  }
+}
+
 /** 寫腳本 → 檢查 → 有問題改一次；回傳問題最少的一份。clean＝數學檢查全過，可以進快取 */
-async function write(prompt: string, images: Part[], opt: { kind?: LessonKind; strategy: Strategy; strict: boolean; q?: LessonQuestion; deadline: number }): Promise<{ script: Script; clean: boolean } | null> {
+async function write(prompt: string, images: Part[], opt: { kind?: LessonKind; strategy: Strategy; strict: boolean; q?: LessonQuestion; solid?: boolean; cubes?: number[][] | null; deadline: number }): Promise<{ script: Script; clean: boolean } | null> {
   const expect = opt.q ? { answer: opt.q.answer, n: opt.q.options.length } : undefined
   let best: { script: Script; math: number; score: number } | null = null
   let parts: Part[] = [prompt, ...images]
@@ -115,12 +127,14 @@ async function write(prompt: string, images: Part[], opt: { kind?: LessonKind; s
       text = await ask(parts, opt.deadline, { max: 80_000, think: 3072, temperature: opt.strategy === 'standard' ? 0.4 : 0.7 })
     } catch (e) { if (best) break; throw e }
     const raw = (parse(text) ?? {}) as Record<string, unknown>
+    if (opt.cubes !== undefined) fixCubes(raw, opt.cubes)
     const kind = opt.kind ?? (raw.kind === 'concept' ? 'concept' : 'solve')
     const cleaned = cleanScript({ ...raw, kind, ...(opt.q ? { answer: LETTERS[opt.q.answer] } : {}) }, opt.strategy, expect)
     if (!cleaned) { console.error(`[lesson] 腳本格式不對（第 ${attempt + 1} 次，${text.length} 字）：${text.slice(-80).replace(/\s+/g, ' ')}`); continue }
     const script = fillCues(dropDangling(cleaned))
     const review = reviewScript(script, kind)
     const form = [...droppedOps(raw, script), ...(opt.strict ? review.form : [])]
+    if (opt.solid && !script.beats.some(b => b.board.some(o => o.op === 'solid'))) form.push('這是立體圖形題，要用 solid 畫出可以轉的立體圖，尺寸照題目')
     const score = review.math.length * 10 + form.length
     if (!best || score < best.score) best = { script, math: review.math.length, score }
     if (!score) break
@@ -174,7 +188,13 @@ export type ScriptContext = {
 export async function lessonScript(strategy: Strategy, ctx: ScriptContext): Promise<{ script: Script; solution: Solution; clean: boolean } | null> {
   const deadline = Date.now() + BUDGET_MS
   const images = await imageParts(ctx.q)
-  const solution = ctx.solution ?? await solve(ctx.subject, ctx.q, images, deadline)
+  const figure = (CUBES as Record<string, { rows: number[][]; where?: string; doubt?: string }>)[ctx.q.qid]
+  // 題庫答案跟圖形對不上的題目：AI 會為了湊答案講錯，不講
+  if (figure?.doubt) { console.error(`[lesson] 題庫答案待查：${ctx.q.qid} ${figure.doubt}`); return null }
+  const cubes = figure ? figure.rows : ctx.q.images?.length && /積木|正方體[^。]*(堆|組成)/.test(ctx.q.stem) ? null : undefined
+  const cubeNote = cubes ? `附圖的積木（已核對，照這個算，不要自己重看圖）：每格疊幾個＝${JSON.stringify(cubes)}，由後排到前排、每排由左到右；「前」是圖上箭頭或「前面」那一側。
+前視圖每行的高度由左到右是 ${JSON.stringify(cubes[0].map((_, c) => Math.max(...cubes.map(r => r[c]))))}，右視圖由左到右是 ${JSON.stringify([...cubes].reverse().map(r => Math.max(...r)))}，上視圖就是有積木的格子（上方是後排）。${figure?.where ? `\n記號的位置：${figure.where}。` : ''}\n` : ''
+  const solution = ctx.solution ?? await solve(ctx.subject, ctx.q, images, deadline, cubeNote)
   if (!solution) { console.error(`[lesson] AI 解題答案跟題庫不同：${ctx.q.qid}`); return null }
   const how: Record<Strategy, string> = {
     standard: '',
@@ -195,11 +215,11 @@ ${RULES(ctx.subject)}
 ${ctx.kind === 'concept' ? '例題（用在 example）' : '題目'}：${ctx.q.stem.slice(0, 1200)}
 選項：${optText(ctx.q)}
 ${solutionText(solution)}
-答案是 (${LETTERS[ctx.q.answer]})，解完用 answer 動作寫在黑板上。
+${cubes ? `${cubeNote}板書用 solid 的 cubes，rows 照上面。\n` : cubes === null ? '附圖的積木不要自己用 solid 的 cubes 畫。\n' : ''}答案是 (${LETTERS[ctx.q.answer]})，解完用 answer 動作寫在黑板上。
 ${ctx.guide?.length ? `教材上的分段步驟：${ctx.guide.map((g, i) => `${i + 1}.${g}`).join('、')}（解題盡量對齊這些步驟）` : ''}
 
 只輸出 JSON：${JSON_SHAPE}`
-  const out = await write(prompt, images, { kind: ctx.kind, strategy, strict: strategy === 'standard', q: ctx.q, deadline })
+  const out = await write(prompt, images, { kind: ctx.kind, strategy, strict: strategy === 'standard', q: ctx.q, cubes, solid: cubes !== null && ctx.subject === '數學' && SOLID_RE.test(ctx.skillName + ctx.q.stem), deadline })
   return out && { script: await verifyQuizzes(out.script, deadline), solution, clean: out.clean }
 }
 
@@ -221,6 +241,6 @@ ${RULES(input.subject)}
 ${input.previous ? `剛才黑板上講的內容：\n${input.previous}\n` : ''}${input.image ? '他附了一張題目圖片，先仔細讀出文字、數學式、圖形和選項。\n' : ''}他的問題：${input.topic}
 
 只輸出 JSON，先在 work 把題目完整算過並驗算，再寫腳本：{"work":"…","kind":"solve","title":"…","beats":${JSON_SHAPE.slice(JSON_SHAPE.indexOf('['))}`
-  const out = await write(prompt, input.image ? [{ inlineData: input.image }] : [], { kind: input.kind, strategy: 'standard', strict: !input.previous, deadline })
+  const out = await write(prompt, input.image ? [{ inlineData: input.image }] : [], { kind: input.kind, strategy: 'standard', strict: !input.previous, cubes: input.image ? null : undefined, deadline })
   return out && verifyQuizzes(out.script, deadline)
 }

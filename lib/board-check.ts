@@ -1,5 +1,6 @@
 // 板書內容的機械檢查（純函式）：AI 寫的數學式能算的就算一遍，算錯、圖和點對不上、缺章節都列出來，交給 AI 重寫。
 import { modelParts, partId } from './board-models'
+import { dist3, namedPoints } from './solid'
 import { bindParam, evalMathExpr } from './board-plot'
 import { isDiagramOp, PART_ORDER, type Beat, type BoardOp, type LessonKind, type Script } from './board'
 
@@ -63,6 +64,16 @@ function opProblems(op: BoardOp): string[] {
   }
   if (op.op === 'cross' && op.check) texts.push(op.check.replace(/\$/g, ''))
   for (const t of texts) if (wrongEquality(t)) out.push(`算式兩邊不相等：${t}`)
+  if (op.op === 'solid') {
+    // 標在線上的長度要跟照尺寸畫出來的一樣
+    const at = namedPoints(op)
+    for (const s of op.segs ?? []) {
+      const expr = s.label && texToExpr(s.label.replace(/\$/g, '').replace(/√(\d+)/g, '\\sqrt{$1}').split('=').pop()!.replace(/公分|cm/g, ''))
+      const v = expr && !/[a-z]/i.test(expr.replace(/sqrt|pi/g, '')) ? evalMathExpr(expr, 0) : NaN
+      const real = dist3(at[s.from], at[s.to])
+      if (Number.isFinite(v) && Math.abs(v - real) > real * 0.01) out.push(`立體圖的 ${s.from}${s.to} 標 ${s.label}，但照給的尺寸是 ${Math.round(real * 100) / 100}（檢查尺寸或頂點順序）`)
+    }
+  }
   if (op.op === 'plot' && op.funcs.length && op.funcs.every(f => f.expr)) {
     for (const m of op.marks ?? []) {
       const tol = (op.yDomain[1] - op.yDomain[0]) * 0.02
@@ -77,18 +88,18 @@ function opProblems(op: BoardOp): string[] {
 const ids = (op: BoardOp): string[] => {
   const o = op as unknown as Record<string, unknown>
   const own = typeof o.id === 'string' ? [o.id] : []
-  const inner = ['funcs', 'marks', 'bodies', 'arrows', 'trajectories'].flatMap(k => (Array.isArray(o[k]) ? (o[k] as { id?: string }[]).map(x => x.id).filter((x): x is string => !!x) : []))
+  const inner = ['funcs', 'marks', 'bodies', 'arrows', 'trajectories', ...(op.op === 'solid' ? ['segs', 'faces'] : [])].flatMap(k => (Array.isArray(o[k]) ? (o[k] as { id?: string }[]).map(x => x.id).filter((x): x is string => !!x) : []))
   const parts = op.op === 'model' && op.id ? modelParts(op.kind, op.mode).map(p => partId(op.id!, p.id)) : []
   return [...own, ...inner, ...parts]
 }
-const MOVING = new Set<BoardOp['op']>(['eq', 'derive', 'cross', 'visual', 'plot', 'motion', 'vector', 'flow', 'wave', 'circuit', 'reaction', 'optics', 'balance', 'energy', 'thermo', 'model', 'grammar', 'timeline', 'compare'])
+const MOVING = new Set<BoardOp['op']>(['eq', 'derive', 'cross', 'visual', 'plot', 'motion', 'vector', 'flow', 'wave', 'circuit', 'reaction', 'optics', 'balance', 'energy', 'thermo', 'model', 'solid', 'grammar', 'timeline', 'compare'])
 
 /** 只留能對到板書元素的時間錨點，拿掉指向不存在元素的 mark／point */
 const CUE = /\[\[@([\w-]+)\]\]/g
 export function dropDangling(script: Script): Script {
   const all = script.beats.flatMap(b => b.board)
   const known = new Set(all.flatMap(ids))
-  const models = new Set(all.flatMap(o => (o.op === 'model' ? ids(o).filter(i => i !== o.id) : [])))
+  const models = new Set(all.flatMap(o => (o.op === 'model' || o.op === 'solid' ? ids(o).filter(i => i !== o.id) : [])))
   // 旁白提到模型的某個部位、卻沒寫標註動作：補一個光筆指過去
   const points = (b: Beat): BoardOp[] => [...new Set([...b.say.matchAll(CUE)].map(m => m[1]))]
     .filter(id => models.has(id) && !b.board.some(o => (o.op === 'mark' || o.op === 'point') && o.target === id))

@@ -10,7 +10,7 @@ const COLORS = new Set(['white', 'yellow', 'sky', 'red', 'emerald'])
 const DIAGRAM_OPS = new Set([
   'visual', 'cross', 'plot', 'vector',
   'flow', 'wave', 'circuit', 'reaction',
-  'optics', 'balance', 'energy', 'thermo', 'motion', 'model',
+  'optics', 'balance', 'energy', 'thermo', 'motion', 'model', 'solid',
   'grammar', 'timeline', 'compare',
 ])
 const ALL_OPS = new Set([

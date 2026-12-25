@@ -9,7 +9,7 @@
   ],
   "subjects": {
     "數學": {
-      "recommendedOps": ["eq", "derive", "plot", "cross", "balance"],
+      "recommendedOps": ["eq", "derive", "plot", "cross", "balance", "solid"],
       "promptGuidance": "解方程式與多項式移項必用 eq（不同移項用 sky/yellow/red 區分並設定 moveTo 與 flippedTex）；函數交點與圖形必用 plot（加 showGrid 與 marks.projectAxes）；因式分解必用 cross；等式概念入門可用 balance。",
       "specSubset": [
         "{\"op\":\"eq\",\"id\":\"eq1\",\"lhs\":[{\"tex\":\"2x^2\"},{\"tex\":\"+3x\"},{\"tex\":\"-5\"}],\"rhs\":[{\"tex\":\"x^2\",\"color\":\"sky\",\"moveTo\":\"left\",\"flippedTex\":\"-x^2\"}],\"note\":\"移項變號\"}",

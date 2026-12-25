@@ -9,6 +9,8 @@ import { CARD_KINDS, type BoardOp, type CardKind } from '@/lib/board'
 
 /** 黑板暫停時，用 JS 跑的動畫也要停 */
 export const BoardPaused = createContext(false)
+/** 旁白正在講、被圈選或指到的 id；會轉動的立體圖自己把那條線變亮，不用黑板上固定位置的圈 */
+export const BoardLit = createContext<string[]>([])
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 const delayStyle = (delay: number, dur = 320) => ({ ['--dur' as string]: `${Math.round(dur)}ms`, ['--delay' as string]: `${Math.round(delay)}ms` }) as React.CSSProperties

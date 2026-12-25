@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MathText from '@/components/Tex'
 import { BOARD_COLORS } from '@/components/teacher/AnimatedVisual'
-import { BoardPaused } from '@/components/teacher/AnimatedDynamics'
+import { BoardLit, BoardPaused } from '@/components/teacher/AnimatedDynamics'
 import BoardDiagram, { BoardStyles } from '@/components/teacher/BoardDiagram'
 import { isDiagramOp, type BoardColor, type BoardOp } from '@/lib/board'
 
@@ -60,6 +60,7 @@ export default function Chalkboard({
 
   const tips = useMemo(() => ops.filter((o): o is Extract<Placed, { op: 'tip' }> => o.op === 'tip'), [ops])
   const marks = useMemo(() => ops.filter((o): o is Extract<Placed, { op: 'mark' }> => o.op === 'mark'), [ops])
+  const lit = useMemo(() => ops.flatMap(o => (o.op === 'mark' || o.op === 'point' ? [o.target] : [])), [ops])
   const content = useMemo(
     () => ops.filter(o => o.op !== 'tip' && o.op !== 'mark' && o.op !== 'point' && o.op !== 'clear'),
     [ops],
@@ -218,6 +219,7 @@ export default function Chalkboard({
 
   return (
     <BoardPaused.Provider value={paused}>
+    <BoardLit.Provider value={lit}>
     <div
       ref={boardRef}
       className={`chalkboard relative flex h-full min-h-[340px] flex-col overflow-hidden border-2 border-sky-600/40 p-5 text-[#f1f5f9] ${paused ? 'board-paused' : ''}`}
@@ -423,6 +425,7 @@ export default function Chalkboard({
         </div>
       ))}
     </div>
+    </BoardLit.Provider>
     </BoardPaused.Provider>
   )
 }
