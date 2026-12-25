@@ -1,4 +1,5 @@
 // /board-lab 動態板書實測專頁的跨科預設腳本（免 API Key 即時實測所有向量動畫與標註能力）
+import { markSegments } from './segments'
 import { cleanScript, type Script } from '@/lib/board'
 import poolBiology from '@/data/board-pool/biology.json'
 import poolChinese from '@/data/board-pool/chinese.json'
@@ -598,5 +599,5 @@ export function getPoolScripts(): (BoardPreset & { script: Script })[] {
 export function getAllLabScripts(): (BoardPreset & { script: Script; isPool?: boolean })[] {
   const core = getPresetScripts()
   const pool = getPoolScripts().map(p => ({ ...p, isPool: true }))
-  return [...core, ...pool]
+  return [...core, ...pool].map(p => (p.subject === '數學' ? { ...p, script: markSegments(p.script) } : p))
 }

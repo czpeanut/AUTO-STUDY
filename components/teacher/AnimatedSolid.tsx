@@ -112,7 +112,7 @@ export function AnimatedSolid({ op, ms }: { op: Extract<BoardOp, { op: 'solid' }
           return (
             <g key={i} data-seg={s.from + s.to}>
               {splitLine(a, b, 16, scene.hiddenAt).map((p, j) => <path key={j} d={line(p.pts)} fill="none" stroke={color} strokeWidth={hot ? 5 : 2.8} strokeOpacity={p.hidden ? 0.85 : 1} strokeDasharray={p.hidden ? '6 4' : undefined} strokeLinecap="round" />)}
-              {s.label && l > 14 && <text x={r1(mx + nx * side * 14)} y={r1(my + ny * side * 14 + 4)} textAnchor="middle" fill={color} fontSize={14} fontWeight={700} stroke="#0e201d" strokeWidth={3.5} paintOrder="stroke">{plain(s.label)}</text>}
+              {s.label && l > 14 && <text x={r1(mx + nx * side * 14)} y={r1(my + ny * side * 14 + 4)} textAnchor="middle" fill={color} fontSize={14} fontWeight={700} stroke="#0e201d" strokeWidth={3.5} paintOrder="stroke">{plain(s.label).split(/(?<![A-Za-z])([A-Z]{2})(?![A-Za-z])/).map((w, j) => (j % 2 ? <tspan key={j} textDecoration="overline">{w}</tspan> : w))}</text>}
             </g>
           )
         })}

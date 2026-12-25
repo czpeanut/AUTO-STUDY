@@ -138,6 +138,14 @@ describe('最短路徑的起點、終點', () => {
   })
 })
 
+it('角錐底面中心照題目命名（垂足 H），線段名稱有橫線', () => {
+  const s = cleanSolid({ kind: 'pyramid', n: 3, side: 6, edge: 6, labels: ['B', 'C', 'D', 'A', 'H'], segs: [{ from: 'A', to: 'H', label: 'AH' }] })!
+  expect(namedPoints(s).H).toEqual([0, 0, 0])
+  const html = renderToStaticMarkup(createElement(AnimatedSolid, { op: { op: 'solid', ...s }, ms: 100 }))
+  expect(html).toContain('data-vertex="H"')
+  expect(html).toMatch(/text-decoration="overline"[^>]*>AH</)
+})
+
 it('錐高給四捨五入的小數，最短路徑還是寫成根號', () => {
   const s = cleanSolid({ kind: 'cone', r: 4, h: 11.31, path: 'around', unfold: true })!
   expect(niceLen(buildSolid(s, 1).pathLen!)).toBe('12√3')

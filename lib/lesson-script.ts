@@ -8,6 +8,7 @@ import { generateWithRetry } from '@/lib/gemini'
 import { safeJsonParse } from '@/lib/json'
 import { protectLatexInJson } from '@/lib/mathify'
 import { fetchAsset, oleqsConfigured } from '@/lib/oleqs'
+import { markSegments } from '@/lib/segments'
 import { LETTERS } from '@/lib/workbook'
 import { AI_MODEL } from '@/lib/workbook-server'
 
@@ -99,6 +100,7 @@ const RULES = (subject: string | undefined) => `規則：
 - 旁白要說出理由和想法，不要只唸黑板上的字
 - emo 從 smile／happy／surprised／explain／think／shy／sad 擇一
 - 每一段都要有板書動作；板書跟著旁白走，同一個東西不要重畫，換主題用 clear
+- 幾何記號照課本：線段（長度）寫 $\\overline{AB}$，直線 $\\overleftrightarrow{AB}$，射線 $\\overrightarrow{AB}$，弧 $\\overparen{AB}$，三角形 $\\triangle ABC$，角 $\\angle ABC$；derive 的 tex 也一樣
 - 每個算式都要算對；函數圖上標的點要真的在圖形上
 - quiz（隨堂小考，寫在 beat 裡，整份 1–2 個）：講完這段停下來問他一題，要用剛講的觀念才答得出來，不能直接問例題的答案。格式 "quiz":{"q":"…","options":["…","…","…"],"answer":"B","why":"為什麼"}，2–4 個選項、只有一個對
 - 板書規格：${boardSpecFor(subject)}
@@ -117,9 +119,9 @@ export function fixCubes(raw: Record<string, unknown>, rows: number[][] | null) 
 }
 
 /** 寫腳本 → 檢查 → 有問題改一次；回傳問題最少的一份。clean＝數學檢查全過，可以進快取 */
-async function write(prompt: string, images: Part[], opt: { kind?: LessonKind; strategy: Strategy; strict: boolean; q?: LessonQuestion; solid?: boolean; cubes?: number[][] | null; deadline: number }): Promise<{ script: Script; clean: boolean } | null> {
+async function write(prompt: string, images: Part[], opt: { kind?: LessonKind; strategy: Strategy; strict: boolean; q?: LessonQuestion; solid?: boolean; cubes?: number[][] | null; math?: boolean; deadline: number }): Promise<{ script: Script; clean: boolean } | null> {
   const expect = opt.q ? { answer: opt.q.answer, n: opt.q.options.length } : undefined
-  let best: { script: Script; math: number; score: number } | null = null
+  let best: { script: Script; math: number; score: number } | null = null, math = opt.math
   let parts: Part[] = [prompt, ...images]
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt > 0 && opt.deadline - Date.now() < 40_000) break
@@ -129,6 +131,7 @@ async function write(prompt: string, images: Part[], opt: { kind?: LessonKind; s
     } catch (e) { if (best) break; throw e }
     const raw = (parse(text) ?? {}) as Record<string, unknown>
     if (opt.cubes !== undefined) fixCubes(raw, opt.cubes)
+    math = opt.math ?? raw.subject === '數學'
     const kind = opt.kind ?? (raw.kind === 'concept' ? 'concept' : 'solve')
     const cleaned = cleanScript({ ...raw, kind, ...(opt.q ? { answer: LETTERS[opt.q.answer] } : {}) }, opt.strategy, expect)
     if (!cleaned) { console.error(`[lesson] 腳本格式不對（第 ${attempt + 1} 次，${text.length} 字）：${text.slice(-80).replace(/\s+/g, ' ')}`); continue }
@@ -141,7 +144,7 @@ async function write(prompt: string, images: Part[], opt: { kind?: LessonKind; s
     if (!score) break
     parts = [`${prompt}\n\n你剛才寫的腳本：\n${text.slice(0, 14_000)}\n\n檢查後要改的地方：\n${[...review.math, ...form].map(p => `- ${p}`).join('\n')}\n請修正後重新輸出完整的 JSON，其他寫得好的部分保留。`, ...images]
   }
-  return best && { script: best.script, clean: best.math === 0 }
+  return best && { script: math ? markSegments(best.script, opt.q?.stem) : best.script, clean: best.math === 0 }
 }
 
 /** 小考另外盲解一次（不給答案），答案對不上或沒空驗證的小考拿掉 */
@@ -220,7 +223,7 @@ ${cubes ? `${cubeNote}板書用 solid 的 cubes，rows 照上面。\n` : cubes =
 ${ctx.guide?.length ? `教材上的分段步驟：${ctx.guide.map((g, i) => `${i + 1}.${g}`).join('、')}（解題盡量對齊這些步驟）` : ''}
 
 只輸出 JSON：${JSON_SHAPE}`
-  const out = await write(prompt, images, { kind: ctx.kind, strategy, strict: strategy === 'standard', q: ctx.q, cubes, solid: cubes !== null && ctx.subject === '數學' && SOLID_RE.test(ctx.skillName + ctx.q.stem), deadline })
+  const out = await write(prompt, images, { kind: ctx.kind, strategy, strict: strategy === 'standard', q: ctx.q, cubes, math: ctx.subject === '數學', solid: cubes !== null && ctx.subject === '數學' && SOLID_RE.test(ctx.skillName + ctx.q.stem), deadline })
   return out && { script: await verifyQuizzes(out.script, deadline), solution, clean: out.clean }
 }
 
@@ -241,7 +244,7 @@ ${RULES(input.subject)}
 科目：${input.subject ?? '自己判斷（國文／英語／數學／理化／生物／地科／歷史／地理／公民）'}
 ${input.previous ? `剛才黑板上講的內容：\n${input.previous}\n` : ''}${input.image ? '他附了一張題目圖片，先仔細讀出文字、數學式、圖形和選項。\n' : ''}他的問題：${input.topic}
 
-只輸出 JSON，先在 work 把題目完整算過並驗算，再寫腳本：{"work":"…","kind":"solve","title":"…","beats":${JSON_SHAPE.slice(JSON_SHAPE.indexOf('['))}`
-  const out = await write(prompt, input.image ? [{ inlineData: input.image }] : [], { kind: input.kind, strategy: 'standard', strict: !input.previous, cubes: input.image ? null : undefined, deadline })
+只輸出 JSON，先在 work 把題目完整算過並驗算，再寫腳本：{"work":"…","subject":"數學","kind":"solve","title":"…","beats":${JSON_SHAPE.slice(JSON_SHAPE.indexOf('['))}`
+  const out = await write(prompt, input.image ? [{ inlineData: input.image }] : [], { kind: input.kind, strategy: 'standard', strict: !input.previous, cubes: input.image ? null : undefined, math: input.subject ? input.subject === '數學' : undefined, deadline })
   return out && verifyQuizzes(out.script, deadline)
 }

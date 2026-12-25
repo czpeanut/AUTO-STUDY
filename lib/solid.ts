@@ -146,7 +146,7 @@ export function cleanSolid(o: O): Solid | null {
 export const canUnfold = (s: Solid) => s.kind !== 'cubes' && !s.hole
 const ringOf = (s: Solid): P2[] => s.base ?? regular(N, 2 * s.r! * Math.sin(Math.PI / N))
 
-/** 有名字的點。角柱：底面一圈再頂面一圈；角錐：底面一圈再頂點，O 是底面中心；圓柱：O、T 上下圓心，A、B 是右側上下圓周上的點；圓錐：O、V 頂點、A */
+/** 有名字的點。角柱：底面一圈再頂面一圈；角錐：底面一圈再頂點，O 是底面中心（labels 多給一個可以改名）；圓柱：O、T 上下圓心，A、B 是右側上下圓周上的點；圓錐：O、V 頂點、A */
 export function namedPoints(s: Solid): Record<string, V3> {
   const out: Record<string, V3> = {}
   if (s.kind === 'cubes') return out
@@ -154,7 +154,7 @@ export function namedPoints(s: Solid): Record<string, V3> {
   if (s.base) {
     const n = s.base.length, L = 'ABCDEFGHIJKLMNPQRSUVWXYZ'
     s.base.forEach((p, i) => put(L[i], i, [p[0], p[1], 0]))
-    if (s.kind === 'pyramid') { put(L[n], n, [0, 0, h]); out.O ??= [0, 0, 0] }
+    if (s.kind === 'pyramid') { put(L[n], n, [0, 0, h]); if (s.labels?.[n + 1]) put('O', n + 1, [0, 0, 0]); out.O ??= [0, 0, 0] }
     else s.base.forEach((p, i) => put(L[n + i] ?? `T${i}`, n + i, [p[0], p[1], h]))
   } else if (s.kind === 'cylinder') {
     put('O', 0, [0, 0, 0]); put('T', 1, [0, 0, h]); put('A', 2, [s.r!, 0, 0]); put('B', 3, [s.r!, 0, h])

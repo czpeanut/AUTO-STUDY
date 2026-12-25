@@ -6,7 +6,7 @@ import { isDiagramOp, PART_ORDER, type Beat, type BoardOp, type LessonKind, type
 
 /** 簡單 LaTeX → 可以算的算式；看不懂的（文字、單位、幾何符號）回 null */
 export function texToExpr(raw: string): string | null {
-  let s = raw.replace(/\\left|\\right|\\[,;!: ]|\$/g, '').replace(/\\(times|cdot)/g, '*').replace(/\\div/g, '/').replace(/\\pi/g, 'pi')
+  let s = raw.replace(/\\overline\s*\{([^{}]*)\}/g, '$1').replace(/\\left|\\right|\\[,;!: ]|\$/g, '').replace(/\\(times|cdot)/g, '*').replace(/\\div/g, '/').replace(/\\pi/g, 'pi')
   for (let i = 0; i < 6; i++) {
     const n = s
       .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '(($1)/($2))')

@@ -273,12 +273,13 @@ export function speakable(s: string): string {
 /** 常見 LaTeX → 中文唸法（只求唸得出來，不求完整） */
 export function latexToSpeech(m: string): string {
   return m
+    .replace(/\\(?:overline|overleftrightarrow|overrightarrow|overparen)\s*\{([^{}]*)\}/g, '$1')   // 線段記號不唸，也免得擋到外層的分數、根號
     .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$2分之$1')
     .replace(/\\sqrt\{([^}]*)\}/g, '根號$1')
     .replace(/\^\{?2\}?/g, '平方').replace(/\^\{?3\}?/g, '立方').replace(/\^\{([^}]*)\}/g, '的$1次方').replace(/\^(\w)/g, '的$1次方')
     .replace(/\\times/g, '乘').replace(/\\div/g, '除以').replace(/\\cdot/g, '乘').replace(/\\pm/g, '正負')
     .replace(/\\neq/g, '不等於').replace(/\\le(q)?/g, '小於等於').replace(/\\ge(q)?/g, '大於等於').replace(/</g, '小於').replace(/>/g, '大於')
-    .replace(/=/g, '等於').replace(/\+/g, '加').replace(/(?<=[\w)}])-(?=[\w({\\])/g, '減').replace(/-/g, '負')
+    .replace(/=/g, '等於').replace(/\+/g, '加').replace(/(?<=[\w)}方])-(?=[\w({\\])/g, '減').replace(/-/g, '負')
     .replace(/\\left|\\right|\\[a-zA-Z]+/g, '').replace(/[{}]/g, '')
 }
 
@@ -1131,7 +1132,7 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - {"op":"energy","id":"en1","zone":"left","items":[{"label":"位能 U","from":90,"to":20,"color":"sky"},{"label":"動能 K","from":10,"to":80,"color":"yellow"}],"totalLabel":"總力學能守恆 E"}　能量消長轉換動態柱狀圖
 - {"op":"solid","id":"so1","zone":"left","kind":"cuboid","size":[6,2,3],"labels":["E","F","G","H","A","B","C","D"],"segs":[{"id":"d1","from":"A","to":"G","label":"7","color":"yellow"}],"faces":[{"id":"fa1","of":["A","B","C","D"],"color":"emerald"}]}　可以自由轉的立體圖；題目有柱體、錐體、展開圖、三視圖、積木一定要用，尺寸照題目給：
   · kind 與尺寸：cuboid size=[寬,深,高]；prism n+side（正多邊形）或 base=[[x,y],…]（底面頂點，從左前方逆時針）、h；pyramid n+side，加 h、slant（斜高）或 edge（側稜）擇一；cylinder r、h；cone r，加 h 或 slant（母線）；cubes rows=[[2,1],[1,0]]（每格疊幾個，由後排到前排、每排由左到右）
-  · labels 頂點名稱：底面從左前方逆時針（左前、右前、右後、左後），再來頂面同樣順序；角錐最後一個是錐頂，底面中心是 O。圓柱固定叫 O（底心）T（頂心）A（底圓周）B（頂圓周），圓錐叫 O、V（錐頂）A。對照題目附圖命名
+  · labels 頂點名稱：底面從左前方逆時針（左前、右前、右後、左後），再來頂面同樣順序；角錐再來是錐頂，最後可以多寫一個底面中心（垂足）的名稱，沒寫就是 O（題目叫 H 就寫 H）。圓柱固定叫 O（底心）T（頂心）A（底圓周）B（頂圓周），圓錐叫 O、V（錐頂）A。對照題目附圖命名
   · segs 可以連任兩點（對角線、錐高、斜高），label 寫長度；要指邊的中點先加 "points":[{"id":"M","on":["A","B"],"at":0.5}]。faces 塗面。旁白 [[@d1]] 講到時那條線會自己變亮
   · "unfold":true 會攤成展開圖（側面積、展開圖題用）；"path":"around"（柱、圓錐側面繞一圈）或 "corner"（長方體左前下到右後上）畫表面最短路徑，要搭配 unfold，起點和終點用 "ends":["A","B"] 命名（圓錐繞一圈是 ["P","P'"]），不要另外用 labels 標這兩點；names=["甲","乙",…] 在面上寫字（側面從正面逆時針，再頂面、底面）；"hole":{"r":2} 或 {"side":4} 是上下挖空；"view":"front|right|top" 從三視圖角度開始
 - {"op":"model","id":"md1","zone":"left","kind":"…","mode":"…","focus":["部位"]}　畫好的構造模型，會流動、可以點、可以拖。講到清單裡的主題一定要用（但要跟題目的情況相符，不符就不要用），不要用 flow 或 visual 代替。旁白用 [[@md1-部位]] 搭配 {"op":"mark","target":"md1-部位","style":"circle"} 圈出講到的部位（例 md1-lv）；focus 只在整段都講同一個部位時才填。kind 有：
