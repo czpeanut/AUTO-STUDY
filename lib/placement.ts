@@ -17,6 +17,7 @@ export type PoolQuestion = {
   difficulty: number | null; stem: string; options: string[]; answer: number | string[]
   answerStatus: 'verified' | 'ai_generated'; cite: string
   images?: string[]; optionImages?: (string | null)[]; groupId?: string
+  hold?: boolean           // 答案待查（data/overlay/hold.json）：不再抽到
 }
 
 export type Target = { skill: string; book: string; unit: string; unitTitle: string; name: string; weight: number }
@@ -87,7 +88,7 @@ export function rng(seed: number) {
 
 /** 挑一題：單選、不是題組、沒出過；數學偏好難度 target（預設 2），原卷答案優先 */
 export function pickQuestion(pool: PoolQuestion[], skill: string, used: Set<string>, rand: () => number, math: boolean, target = 2): PoolQuestion | null {
-  const cands = pool.filter(q => q.skill === skill && q.kind === 'choice' && !q.groupId && !used.has(q.id) && typeof q.answer === 'number')
+  const cands = pool.filter(q => q.skill === skill && !q.hold && q.kind === 'choice' && !q.groupId && !used.has(q.id) && typeof q.answer === 'number')
   if (!cands.length) return null
   const score = (q: PoolQuestion) => (math ? Math.abs((q.difficulty ?? 2) - target) * 2 : 0) + (q.answerStatus === 'verified' ? 0 : 0.5)
   const best = Math.min(...cands.map(score))

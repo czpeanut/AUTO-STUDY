@@ -32,6 +32,9 @@ describe('pickQuestion', () => {
     expect(pickQuestion(pool, 'S', new Set(['a']), rng(1), true)?.id).toBe('b')
     expect(pickQuestion(pool, 'S', new Set(['a', 'b']), rng(1), true)).toBeNull()
   })
+  it('答案待查的題目不出', () => {
+    expect(pickQuestion([q('x', 'S', 0, { hold: true })], 'S', new Set(), rng(1), true)).toBeNull()
+  })
 })
 
 describe('自適應流程', () => {

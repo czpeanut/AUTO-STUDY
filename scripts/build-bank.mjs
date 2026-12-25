@@ -18,6 +18,7 @@
 // 先用單元 `<冊>_<單元>:U`；國文、社會各版本課次不同，單元前面再加版本 `<冊>_<版本>/<單元>:U`。
 //
 // 補標（data/overlay/，docs/BACKLOG.md A4／A5，scripts/import-overlay.py 產生）：
+//   hold.json               答案待查的題目（人工加）：不再抽到、不產生講解
 //   english-publisher.json  英語卷的版本 → 段考範圍可以分版本統計（英語單元是文法主題，各版本共用，單元不加版本）
 //   chinese-units.json      國文缺單元的題目補上「版本＋課次」→ 只進題目池，不算進段考範圍統計
 //                           （常是別版本課文當課外閱讀，算進去會讓範圍推算混進別的版本）
@@ -107,6 +108,7 @@ async function main() {
   const source = `czpeanut/OLE-QS data/export @ ${manifest.exported_at}`
   const readOverlay = f => { const p = path.join(OVERLAY, f); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {} }
   const enPub = readOverlay('english-publisher.json').papers ?? {}
+  const hold = readOverlay('hold.json')
   const zhUnit = readOverlay('chinese-units.json').questions ?? {}
   const titleOf = new Map()   // 國文 `版本|冊|課次` → 課名（從題庫裡有標的題目來）
   const pending = []          // 補標的國文題，等課名收齊再處理
@@ -195,6 +197,8 @@ async function main() {
     if (images.length) rec.images = images
     if (opts.some(o => o.image)) rec.optionImages = opts.map(o => o.image ?? null)
     if (q.group_id) { rec.groupId = q.group_id; rec.groupStem = q.group_stem ?? ''; if (shared.length) rec.sharedImages = shared; if (q.shared_text) rec.sharedText = q.shared_text }
+    // 答案待查：留在題目池（進行中的檢測、舊教材還查得到），但不再抽到
+    if (Object.hasOwn(hold, q.id)) { rec.hold = true; pool.get(key).push(rec); skip('答案待查，暫停使用'); continue }
     pool.get(key).push(rec)
     inc(skillN, skill)
   }
