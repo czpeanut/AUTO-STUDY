@@ -3,6 +3,7 @@
 // 數學程式精算函數圖 plot、物理受力向量圖 vector，並完全向下相容既有板書動作與單元測試。
 
 import { cleanVisual, type Visual } from './concept'
+import { defaultMode, isModelKind, modelDef, modelParts, modelSpec, type ModelKind } from './board-models'
 import { bindParam, PARAM_RE, sampleFunctionPath } from './board-plot'
 import { clipMath, wrapLatexRuns } from './mathify'
 
@@ -159,6 +160,8 @@ export type BoardOp =
   /** 動態能量轉換柱狀圖（動能 K / 位能 U / 總能 E 消長守恆） */
   | { op: 'energy'; id?: string; zone?: BoardZone; items: { label: string; from: number; to: number; color?: BoardColor }[]; totalLabel?: string }
   /** 動態相變化加熱曲線（固→液→氣 潛熱平台攀升） */
+  /** 人體、細胞、天氣、地形模型；部位 id 是 `<id>-<部位>`，可以用 mark／point 指 */
+  | { op: 'model'; id?: string; zone?: BoardZone; kind: ModelKind; mode?: string; focus?: string[] }
   | { op: 'thermo'; id?: string; zone?: BoardZone; meltLabel?: string; boilLabel?: string; substance?: string; mode?: 'heating' | 'cooling' }
   /** 動態語法與句構拆解（英文 S+V+O 修飾箭頭 / 文言倒裝移位還原） */
   | {
@@ -340,6 +343,7 @@ export const isDiagramOp = (op: BoardOp) =>
   op.op === 'balance' ||
   op.op === 'energy' ||
   op.op === 'thermo' ||
+  op.op === 'model' ||
   op.op === 'grammar' ||
   op.op === 'timeline' ||
   op.op === 'compare'
@@ -827,6 +831,17 @@ function cleanEnergy(o: O): BoardOp | null {
   }, o)
 }
 
+function cleanModel(o: O): BoardOp | null {
+  if (!isModelKind(o.kind)) return null
+  const kind = o.kind
+  const mode = Object.keys(modelDef(kind).modes ?? {}).find(m => m === o.mode) ?? defaultMode(kind)
+  const ok = new Set(modelParts(kind, mode).map(p => p.id))
+  const focus = arr(o.focus).filter((x): x is string => typeof x === 'string' && ok.has(x)).slice(0, 4)
+  // 部位 id 接在後面，總長不能超過 24
+  const op = withMeta({ op: 'model' as const, kind, ...(mode ? { mode } : {}), ...(focus.length ? { focus } : {}) }, o)
+  return { ...op, id: (op.id ?? kind).slice(0, 12) }
+}
+
 function cleanThermo(o: O): BoardOp | null {
   const meltLabel = str(o.meltLabel, 16)
   const boilLabel = str(o.boilLabel, 16)
@@ -966,6 +981,7 @@ export function cleanOp(raw: unknown): BoardOp | null {
     case 'balance': return cleanBalance(o)
     case 'energy': return cleanEnergy(o)
     case 'thermo': return cleanThermo(o)
+    case 'model': return cleanModel(o)
     case 'grammar': return cleanGrammar(o)
     case 'timeline': return cleanTimeline(o)
     case 'compare': return cleanCompare(o)
@@ -1108,34 +1124,37 @@ export const BOARD_SPEC = `board 動作（每段內容型 0–4 個，搭配標�
 - {"op":"optics","id":"op1","zone":"left","kind":"convex|concave","objDist":90,"focal":45,"objLabel":"物體"}　透鏡成像光路圖（convex＝凸透鏡、concave＝凹透鏡；像的位置、大小與名稱由程式算，只要給對物距與焦距）
 - {"op":"balance","id":"bl1","zone":"left","leftLabel":"2x + 3","rightLabel":"11","leftArm":"d₁","rightArm":"d₂","tilt":"level|left|right"}　等式天平／槓桿力矩平衡動態圖
 - {"op":"energy","id":"en1","zone":"left","items":[{"label":"位能 U","from":90,"to":20,"color":"sky"},{"label":"動能 K","from":10,"to":80,"color":"yellow"}],"totalLabel":"總力學能守恆 E"}　能量消長轉換動態柱狀圖
+- {"op":"model","id":"md1","zone":"left","kind":"…","mode":"…","focus":["部位"]}　畫好的構造模型，會流動、可以點、可以拖。講到清單裡的主題一定要用（但要跟題目的情況相符，不符就不要用），不要用 flow 或 visual 代替。旁白用 [[@md1-部位]] 搭配 {"op":"mark","target":"md1-部位","style":"circle"} 圈出講到的部位（例 md1-lv）；focus 只在整段都講同一個部位時才填。kind 有：
+<<MODELS>>
 - {"op":"thermo","id":"th1","zone":"left","substance":"水","meltLabel":"熔點 0°C","boilLabel":"沸點 100°C","mode":"heating|cooling"}　相變化溫度-時間曲線（含潛熱平台）；講凝結、凝固放熱用 cooling
 - {"op":"grammar","id":"gr1","zone":"left","tokens":[{"text":"何陋","role":"賓語(提前)","color":"yellow","moveTo":2},{"text":"之","role":"助詞","color":"white"},{"text":"有","role":"謂語","color":"sky"}],"note":"賓語提前倒裝","result":"有何陋？"}　國文文言倒裝移位／英文 S+V+O 句構拆解與修飾箭頭（modTarget 指向被修飾詞索引，moveTo 指向移位後索引）
 - {"op":"timeline","id":"tl1","zone":"left","nowPos":68,"span":{"from":28,"to":68,"label":"have + p.p. 持續至今","color":"emerald"},"events":[{"label":"Past 過去","sub":"3 years ago","pos":28,"color":"sky"},{"label":"Now 現在","pos":68,"color":"yellow"}]}　英文時態時間軸（Past/Now/Future 區間延伸）或國文朝代／起承轉合脈絡軸
 - {"op":"compare","id":"cp1","zone":"left","leftTitle":"古義（文言）","rightTitle":"今義（白話）","pairs":[{"left":"走（快跑）","right":"步行","note":"兩腳交替快奔","color":"sky"},{"left":"湯（熱水）","right":"菜湯","color":"yellow"}]}　國文古今異義／修辭對比／一詞多義，或英文易混淆字詞與字根拆解動態對照表
 - {"op":"cross","left":["3x","x"],"right":["+5","-2"],"check":"3x\\cdot(-2)+x\\cdot 5=-x","result":"(3x+5)(x-2)"}　十字交乘圖（因式分解一定要畫）
-能用動畫講的就不要只寫字（每份 2–3 個）：數學用 eq/derive/plot/cross、理化用 motion/vector/wave/circuit/optics/balance/energy/thermo、生物化學用 flow/reaction、國文英文用 grammar/timeline/compare`
+能用動畫講的就不要只寫字（每份 2–3 個）：數學用 eq/derive/plot/cross、理化用 motion/vector/wave/circuit/optics/balance/energy/thermo、生物、地科、地理先看 model 有沒有，沒有再用 flow/reaction、國文英文用 grammar/timeline/compare`
 
 /** 各科用不到的模組先拿掉，AI 比較不會選錯圖 */
 const SUBJECT_OPS: Record<string, string[]> = {
   數學: ['visual', 'plot', 'cross', 'eq', 'derive', 'balance', 'compare'],
   理化: ['visual', 'plot', 'motion', 'vector', 'wave', 'circuit', 'reaction', 'optics', 'balance', 'energy', 'thermo', 'flow', 'derive', 'eq', 'compare'],
-  生物: ['visual', 'flow', 'reaction', 'compare', 'timeline'],
-  地科: ['visual', 'flow', 'wave', 'thermo', 'compare', 'timeline', 'plot'],
+  生物: ['model', 'visual', 'flow', 'reaction', 'compare', 'timeline'],
+  地科: ['model', 'visual', 'flow', 'wave', 'thermo', 'compare', 'timeline', 'plot'],
   英語: ['visual', 'grammar', 'timeline', 'compare', 'flow'],
   國文: ['visual', 'grammar', 'timeline', 'compare', 'flow'],
+  地理: ['model', 'visual', 'flow', 'timeline', 'compare', 'plot'],
   社會: ['visual', 'flow', 'timeline', 'compare', 'plot'],
 }
-const ALIAS: Record<string, string> = { 英文: '英語', 自然: '理化', 地球科學: '地科', 歷史: '社會', 地理: '社會', 公民: '社會' }
+const ALIAS: Record<string, string> = { 英文: '英語', 自然: '理化', 地球科學: '地科', 歷史: '社會', 公民: '社會' }
 const COMMON_OPS = ['title', 'line', 'note', 'answer', 'tip', 'mark', 'point', 'clear', 'card']
 
 export function boardSpecFor(subject?: string): string {
   const key = subject ? (ALIAS[subject] ?? subject) : ''
   const allow = SUBJECT_OPS[key]
-  if (!allow) return BOARD_SPEC
+  if (!allow) return BOARD_SPEC.replace('<<MODELS>>', modelSpec())
   const ok = new Set([...COMMON_OPS, ...allow])
   return BOARD_SPEC.split('\n').filter(line => {
     if (line.startsWith('- plot ')) return ok.has('plot')
     const m = /^- \{"op":"(\w+)"/.exec(line)
-    return !m || ok.has(m[1])
-  }).join('\n').replace(/：數學用 eq.*$/, `：這科可用 ${allow.join('、')}`)
+    return (!m || ok.has(m[1])) && (line !== '<<MODELS>>' || ok.has('model'))
+  }).join('\n').replace('<<MODELS>>', modelSpec(key)).replace(/：數學用 eq.*$/, `：這科可用 ${allow.join('、')}`)
 }

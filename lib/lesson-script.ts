@@ -1,6 +1,6 @@
 import 'server-only'
 import { boardSpecFor, cleanScript, SAY_MAX, type LessonKind, type Script, type Strategy } from '@/lib/board'
-import { dropDangling, droppedOps, keepQuizzes, reviewScript } from '@/lib/board-check'
+import { dropDangling, droppedOps, fillCues, keepQuizzes, reviewScript } from '@/lib/board-check'
 import { VISUAL_SPEC } from '@/lib/concept'
 import { generateWithRetry } from '@/lib/gemini'
 import { safeJsonParse } from '@/lib/json'
@@ -12,13 +12,13 @@ import { AI_MODEL } from '@/lib/workbook-server'
 // 講解腳本的產生流程：先解題（答案要跟題庫一樣）→ 依詳解寫腳本 → 程式檢查數學、章節、圖 → 有問題請 AI 改一次
 // → 隨堂小考另外盲解一次，答案對不上的小考拿掉。整個流程要在 route 的 maxDuration（150 秒）內結束。
 
-export type LessonQuestion = { qid: string; stem: string; options: string[]; answer: number; images?: string[] }
+export type LessonQuestion = { qid: string; stem: string; options: string[]; answer: number; images?: string[]; optionImages?: (string | null)[] }
 /** 驗證過的詳解：answer 已經跟題庫比對過 */
 export type Solution = { given: string; goal: string; idea: string; steps: { do: string; why: string }[]; check: string; trap: string }
 type Part = string | { inlineData: { data: string; mimeType: string } }
 
 const BUDGET_MS = 135_000
-const optText = (q: LessonQuestion) => q.options.map((o, i) => `(${LETTERS[i]})${o}`).join(' ')
+const optText = (q: LessonQuestion) => q.options.map((o, i) => `(${LETTERS[i]})${o || (q.optionImages?.[i] ? '（見選項圖）' : '')}`).join(' ')
 const parse = (raw: string) => safeJsonParse(protectLatexInJson(raw))
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
@@ -36,17 +36,21 @@ async function ask(parts: Part[], deadline: number, opt: { max: number; think: n
   })
 }
 
-/** 題目附圖（最多 3 張）給 AI 看；抓不到就不附 */
+/** 題目附圖（最多 3 張）和選項圖給 AI 看；抓不到就不附 */
 async function imageParts(q: LessonQuestion): Promise<Part[]> {
-  if (!q.images?.length || !oleqsConfigured()) return []
-  const got = await Promise.all(q.images.slice(0, 3).map(async (f): Promise<Part | null> => {
+  if (!oleqsConfigured()) return []
+  const files = [
+    ...(q.images ?? []).slice(0, 3).map(f => ({ f, name: '題目附圖' })),
+    ...(q.optionImages ?? []).flatMap((f, i) => (f ? [{ f, name: `選項 (${LETTERS[i]}) 的圖` }] : [])),
+  ]
+  const got = await Promise.all(files.map(async ({ f, name }): Promise<Part[]> => {
     try {
       const r = await fetchAsset(f)
-      if (!r.ok) return null
-      return { inlineData: { data: Buffer.from(await r.arrayBuffer()).toString('base64'), mimeType: r.headers.get('content-type')?.split(';')[0] ?? 'image/png' } }
-    } catch { return null }
+      if (!r.ok) return []
+      return [`${name}：`, { inlineData: { data: Buffer.from(await r.arrayBuffer()).toString('base64'), mimeType: r.headers.get('content-type')?.split(';')[0] ?? 'image/png' } }]
+    } catch { return [] }
   }))
-  return got.filter((p): p is Part => p !== null)
+  return got.flat()
 }
 
 /** 先把題目解對：最多兩次，答案跟題庫不同就不用 */
@@ -87,7 +91,8 @@ const SHAPE: Record<LessonKind, string> = {
 }
 
 const RULES = (subject: string | undefined) => `規則：
-- 每段 say 2–4 句、60–${SAY_MAX - 40} 字，口語但用詞精確；不用 Markdown、不條列。數學式用 $…$（會自動轉成唸法）。講到黑板上某個東西時，在那個詞前面插 [[@id]]，畫面會剛好在那時出現
+- 每段 say 2–4 句、60–${SAY_MAX - 40} 字，口語但用詞精確；不用 Markdown、不條列。數學式用 $…$（會自動轉成唸法）。講到黑板上某個東西時，在那個詞前面插 [[@id]]，畫面會剛好在那時出現。[[@id]] 本身不會唸出來，拿掉它句子也要通順（寫「叫做[[@c1]]操縱變因」，不能寫「叫做[[@c1]]，」）
+- 只用國中課本教過的觀念、公式和名詞，不要出現高中以上的公式
 - 旁白要說出理由和想法，不要只唸黑板上的字
 - emo 從 smile／happy／surprised／explain／think／shy／sad 擇一
 - 每一段都要有板書動作；板書跟著旁白走，同一個東西不要重畫，換主題用 clear
@@ -112,8 +117,8 @@ async function write(prompt: string, images: Part[], opt: { kind?: LessonKind; s
     const raw = (parse(text) ?? {}) as Record<string, unknown>
     const kind = opt.kind ?? (raw.kind === 'concept' ? 'concept' : 'solve')
     const cleaned = cleanScript({ ...raw, kind, ...(opt.q ? { answer: LETTERS[opt.q.answer] } : {}) }, opt.strategy, expect)
-    if (!cleaned) continue
-    const script = dropDangling(cleaned)
+    if (!cleaned) { console.error(`[lesson] 腳本格式不對（第 ${attempt + 1} 次，${text.length} 字）：${text.slice(-80).replace(/\s+/g, ' ')}`); continue }
+    const script = fillCues(dropDangling(cleaned))
     const review = reviewScript(script, kind)
     const form = [...droppedOps(raw, script), ...(opt.strict ? review.form : [])]
     const score = review.math.length * 10 + form.length

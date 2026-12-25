@@ -20,6 +20,15 @@
 
 整個流程上限 135 秒（route `maxDuration` 150）。快取在 `as_solutions.board`：`solution_v5`（詳解）、`standard_v5`（解題）、`concept_v5`（觀念課）；數學檢查沒全過的不進快取。
 
+## 構造與地形模型（`model`）
+
+構造圖由程式畫好（`components/teacher/AnimatedModels.tsx`），部位名稱與說明在 `lib/board-models.ts`。AI 只選模型、模式和要圈的部位，不自己畫，避免畫錯。
+
+- 生物：細胞（動物／植物）、心臟與血液循環、消化系統、呼吸運動（可拖）、反射、有意識的反應
+- 地科、地理：冷暖鋒、地形雨與焚風、海陸風、高低氣壓、板塊邊界、等高線與剖面（可拖）、河流地形
+
+要加模型：在 `MODELS` 加目錄、在 `AnimatedModels.tsx` 加場景，部位 id 兩邊要一樣（單元測試會檢查）。
+
 ## 播放
 
 - 章節列點了就跳到那一節；隨堂小考會停下來等作答。

@@ -60,6 +60,7 @@ tools/board-pregen/
 | `optics` | 4 | **透鏡／面鏡三條主光線動態成像** | `kind` (`convex`/`concave`), `objDist`, `focal`, `objLabel`, `imgLabel`（像的名稱由程式算） |
 | `balance` | 4 | **天平／槓桿力矩平衡** | `leftLabel`, `rightLabel`, `leftArm`, `rightArm`, `tilt` |
 | `energy` | 4 | **動能／位能消長與守恆柱狀圖** | `items` (`label`, `from`, `to`, `color`), `totalLabel` |
+| `model` | 4 | **人體、細胞、天氣、地形模型**（清單與部位在 `lib/board-models.ts`） | `kind`, `mode`, `focus`；部位用 `mark`／`point` 指 `<id>-<部位>` |
 | `thermo` | 4 | **相變化溫度-時間曲線**（含潛熱平台） | `mode` (`heating`/`cooling`), `substance`, `meltLabel`, `boilLabel` |
 
 ### D. 國文／英文專用動態模組（預設 `zone: "left"`）

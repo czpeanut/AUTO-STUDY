@@ -15,6 +15,7 @@ export function autoMath(s: string): string {
  * 解析前把「單一反斜線＋兩個以上英文字母」改成雙反斜線（真的換行 \n 後面接英文字的情況極少）。
  */
 export function protectLatexInJson(raw: string): string {
+  raw = firstJson(raw)
   return raw.replace(/(?<!\\)\\(?=[a-zA-Z]{2,})/g, '\\\\')
 }
 
@@ -127,4 +128,37 @@ export function texToPlain(raw: string): string {
     .replace(/\\([a-zA-Z]+)\s?/g, (_, w: string) => PLAIN[w] ?? '')
     .replace(/_\{?(\d+)\}?/g, (_, d: string) => digits(d, SUB)).replace(/\^\{?(\d+)\}?/g, (_, d: string) => digits(d, SUP))
     .replace(/\\[,;!: ]/g, ' ').replace(/[{}]/g, '').trim()
+}
+
+/** 取出 JSON 並修好括號：AI 有時會多吐或漏掉一個 ] 或 }，整份就解析不了。括號都對的不會改到 */
+export function firstJson(raw: string): string {
+  const start = raw.search(/[{[]/)
+  if (start < 0) return raw
+  const stack: string[] = []
+  let out = '', inStr = false
+  for (let i = start; i < raw.length; i++) {
+    const ch = raw[i]
+    if (inStr) {
+      out += ch
+      if (ch === '\\') out += raw[++i] ?? ''
+      else if (ch === '"') inStr = false
+      continue
+    }
+    if (ch === '}' || ch === ']') {
+      if (stack[stack.length - 1] !== ch) {
+        // 後面還有內容：這個括號是多的；已經到結尾：前面漏了，補到對得上為止
+        if (!stack.includes(ch) || !/^[\]}\s`]*$/.test(raw.slice(i))) continue
+        while (stack[stack.length - 1] !== ch) out += stack.pop()
+      }
+      stack.pop()
+      out += ch
+      if (!stack.length) return out
+      continue
+    }
+    if (ch === '"') inStr = true
+    else if (ch === '{') stack.push('}')
+    else if (ch === '[') stack.push(']')
+    out += ch
+  }
+  return inStr ? raw : out + stack.reverse().join('')
 }

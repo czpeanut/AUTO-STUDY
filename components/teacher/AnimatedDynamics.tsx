@@ -15,7 +15,7 @@ const delayStyle = (delay: number, dur = 320) => ({ ['--dur' as string]: `${Math
 const show = (n: number) => String(Math.round(n * 10) / 10).replace('-', '−')
 
 /** 0→1 的進度：先等 delay，再花 dur 跑完；學生一拖就停止自動播放 */
-function useSweep(delay: number, dur: number) {
+export function useSweep(delay: number, dur: number) {
   const paused = useContext(BoardPaused)
   const [t, setT] = useState(0)
   const elapsed = useRef(0)
@@ -37,7 +37,7 @@ function useSweep(delay: number, dur: number) {
   return [t, drag] as const
 }
 
-function Slider({ t, onDrag, label, value }: { t: number; onDrag: (v: number) => void; label: string; value: string }) {
+export function Slider({ t, onDrag, label, value }: { t: number; onDrag: (v: number) => void; label: string; value: string }) {
   return (
     <label className="mt-1.5 flex cursor-default items-center gap-2 border-t border-white/10 pt-1.5 text-xs text-slate-300" onClick={e => e.stopPropagation()}>
       <span className="min-w-[84px] font-mono-num text-sm font-bold text-[#fcd34d]">{label} = {value}</span>

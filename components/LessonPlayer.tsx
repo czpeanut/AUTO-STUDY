@@ -117,7 +117,15 @@ export default function LessonPlayer({ workbookId, no, mode }: { workbookId: str
                   <MathText>{lesson.question.stem}</MathText>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {lesson.question.images.map(src => <img key={src} src={src} alt="附圖" className="max-h-40 border border-slate-200 bg-white" />)}
-                  <div className="grid gap-x-4 sm:grid-cols-2">{lesson.question.options.map((o, i) => <span key={i}>({LETTERS[i]}) <MathText>{autoMath(o)}</MathText></span>)}</div>
+                  <div className="grid gap-x-4 sm:grid-cols-2">
+                    {lesson.question.options.map((o, i) => (
+                      <span key={i}>
+                        ({LETTERS[i]}) <MathText>{autoMath(o)}</MathText>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {lesson.question.optionImages?.[i] && <img src={lesson.question.optionImages[i]!} alt={`選項 ${LETTERS[i]}`} className="mt-1 max-h-32 border border-slate-200 bg-white" />}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

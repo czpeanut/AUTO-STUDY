@@ -1,3 +1,4 @@
+import { firstJson } from '@/lib/mathify'
 import { describe, expect, it } from 'vitest'
 import { boardSpecFor, cleanScript, stripCues, SAY_MAX, type BoardOp, type Script } from '@/lib/board'
 import { dropDangling, droppedOps, keepQuizzes, reviewScript, texToExpr, wrongEquality } from '@/lib/board-check'
@@ -103,5 +104,15 @@ describe('語音變速', () => {
     expect(Math.abs(cross / (fast.length / sr) - hz)).toBeLessThan(6)
     expect(peak).toBeLessThan(0.6)
     expect(timeStretch(tone, sr, 1)).toBe(tone)
+  })
+})
+
+describe('AI 回傳的 JSON', () => {
+  it('結尾多一個括號、外面有說明文字都讀得到；字串裡的括號不算', () => {
+    const ok = '{"a":"x]}\\"","b":[1]}'
+    for (const t of [ok + ']', ok + '}', ok + ']}', '```json\n' + ok + '\n```', ok]) expect(JSON.parse(firstJson(t))).toEqual({ a: 'x]}"', b: [1] })
+    expect(JSON.parse(firstJson('{"b":[{"q":{"x":1}]}'))).toEqual({ b: [{ q: { x: 1 } }] })
+    expect(JSON.parse(firstJson('{"b":[{"q":1}},{"q":2}]}'))).toEqual({ b: [{ q: 1 }, { q: 2 }] })
+    expect(firstJson('{"a":"沒寫完')).toBe('{"a":"沒寫完')
   })
 })

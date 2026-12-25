@@ -26,7 +26,7 @@ export type LessonView = {
   title: string
   skill: string
   skillLabel: string | null
-  question: { stem: string; options: string[]; images: string[]; cite: string }
+  question: { stem: string; options: string[]; images: string[]; optionImages: (string | null)[] | null; cite: string }
   script: Script
   hasPrereq: boolean
 }
@@ -53,7 +53,7 @@ export async function generateLabScript(input: {
 }
 
 function publicQ(q: Q) {
-  return { stem: q.stem, options: q.options, images: (q.images ?? []).map(f => assetUrl(f)), cite: q.cite }
+  return { stem: q.stem, options: q.options, images: (q.images ?? []).map(f => assetUrl(f)), optionImages: q.optionImages?.map(f => (f ? assetUrl(f) : null)) ?? null, cite: q.cite }
 }
 
 /** 個人化開場（不呼叫 AI）：剛才批改卡在哪一步 */
@@ -118,7 +118,7 @@ export async function startLesson(workbookId: string, no: number, mode: LessonMo
 function conceptExample(subject: string, skill: string): Q | null {
   const pool = loadPool(subject, skill.split('_')[0])?.questions ?? []
   const pq = pickQuestion(pool, skill, new Set(), rng(skill.length * 7919 + skill.charCodeAt(skill.length - 1)), subject === '數學', 1)
-  return pq && { qid: pq.id, stem: pq.stem, options: pq.options, cite: pq.cite, difficulty: pq.difficulty, answer: pq.answer as number, ...(pq.images ? { images: pq.images } : {}) }
+  return pq && { qid: pq.id, stem: pq.stem, options: pq.options, cite: pq.cite, difficulty: pq.difficulty, answer: pq.answer as number, ...(pq.images ? { images: pq.images } : {}), ...(pq.optionImages ? { optionImages: pq.optionImages } : {}) }
 }
 
 /** 寫進共用快取；先重讀一次再合併，產生期間別人存的內容才不會被蓋掉 */
@@ -146,7 +146,7 @@ export async function askTutor(sessionId: string, input: { text?: string; beat?:
   const pool = loadPool(subject, ses.skill.split('_')[0])?.questions ?? []
   const pq = pool.find(x => x.id === ses.question_id)
   if (!pq) throw new PlacementError('找不到題目', 404)
-  const q: Q = { qid: pq.id, stem: pq.stem, options: pq.options, cite: pq.cite, difficulty: pq.difficulty, answer: pq.answer as number, ...(pq.images ? { images: pq.images } : {}) }
+  const q: Q = { qid: pq.id, stem: pq.stem, options: pq.options, cite: pq.cite, difficulty: pq.difficulty, answer: pq.answer as number, ...(pq.images ? { images: pq.images } : {}), ...(pq.optionImages ? { optionImages: pq.optionImages } : {}) }
   const [{ data: turns }, { data: prefs }, { data: cached }] = await Promise.all([
     sb.from('as_tutor_turns').select('role, content, board').eq('session_id', sessionId).order('id', { ascending: true }),
     sb.from('as_teaching_prefs').select('strategy, tries, wins').eq('student_id', ses.student_id),

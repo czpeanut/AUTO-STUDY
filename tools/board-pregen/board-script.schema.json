@@ -42,7 +42,7 @@
           "enum": [
             "title", "line", "note", "answer", "tip",
             "mark", "point", "clear",
-            "card", "derive", "motion",
+            "card", "derive", "motion", "model",
             "eq", "plot", "cross", "vector", "visual",
             "flow", "wave", "circuit", "reaction",
             "optics", "balance", "energy", "thermo",

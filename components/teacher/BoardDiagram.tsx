@@ -5,6 +5,7 @@ import MathText from '@/components/Tex'
 import AnimatedEquation from '@/components/teacher/AnimatedEquation'
 import { AnimatedDerive, AnimatedMotion, BoardCard, ParamPlot } from '@/components/teacher/AnimatedDynamics'
 import { AnimatedCompare, AnimatedGrammar, AnimatedTimeline } from '@/components/teacher/AnimatedLangModules'
+import { AnimatedModel } from '@/components/teacher/AnimatedModels'
 import { AnimatedBalance, AnimatedCircuit, AnimatedEnergy, AnimatedFlow, AnimatedOptics, AnimatedReaction, AnimatedThermo, AnimatedWave } from '@/components/teacher/AnimatedModules'
 import AnimatedVisual, { AnimatedPlot, AnimatedVector } from '@/components/teacher/AnimatedVisual'
 import type { BoardOp } from '@/lib/board'
@@ -24,6 +25,7 @@ export default function BoardDiagram({ op, ms }: { op: BoardOp; ms: number }) {
     case 'optics': return <AnimatedOptics op={op} ms={ms} />
     case 'balance': return <AnimatedBalance op={op} ms={ms} />
     case 'energy': return <AnimatedEnergy op={op} ms={ms} />
+    case 'model': return <div className={FRAME}><AnimatedModel op={op} ms={ms} /></div>
     case 'thermo': return <AnimatedThermo op={op} ms={ms} />
     case 'grammar': return <AnimatedGrammar op={op} ms={ms} />
     case 'timeline': return <AnimatedTimeline op={op} ms={ms} />
