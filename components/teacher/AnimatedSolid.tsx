@@ -1,7 +1,7 @@
 'use client'
 
 // 立體圖形：用手指或滑鼠拖著自由轉、切換三視圖、拉桿攤成展開圖。幾何計算在 lib/solid.ts。
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BoardLit, Slider, useSweep } from '@/components/teacher/AnimatedDynamics'
 import { BOARD_COLORS } from '@/components/teacher/AnimatedVisual'
 import type { BoardOp } from '@/lib/board'
@@ -77,6 +77,45 @@ export function AnimatedSolid({ op, ms }: { op: Extract<BoardOp, { op: 'solid' }
   const faces = [...scene.faces].sort((a, b) => a.depth - b.depth)
   const order = cubes ? cubeOrder(faces) : faces
 
+  const facePath = (f: (typeof faces)[number], i: number) => <path key={i} d={poly(f.pts) + (f.hole ? poly(f.hole) : '')} fillRule="evenodd" fill="#38bdf8" fillOpacity={f.src.curved ? 0.07 : 0.1} />
+  const front = cubes ? xy(project([0, -op.rows!.length / 2 - 0.45, 0], now)) : [0, 0]
+
+  // 文字跟著它標的東西分前後，被擋住的退到後面、變淡，不浮在最上層
+  const labels: { back: boolean; el: ReactNode }[] = []
+  const dots: { key: string; x: number; y: number; r: number; color: string; back: boolean }[] = []
+  const point = (key: string, name: string, p: V3, color: string, attr: object) => {
+    const [x, y] = xy(p), dx = x - W / 2, dy = y - H / 2, l = Math.hypot(dx, dy), back = scene.hiddenAt(p)
+    const ux = l > 6 ? dx / l : 0, uy = l > 6 ? dy / l : 1
+    dots.push({ key, x, y, r: color === '#fcd34d' ? 2.8 : 3.6, color, back })
+    labels.push({ back, el: <Label key={key} x={x + ux * 14} y={y + uy * 14 + 5} dim={back ? 0.5 : 1} {...attr}>{name}</Label> })
+  }
+  if (!cubes) {
+    if (folded) for (const [i, s] of (op.segs ?? []).entries()) {
+      const a = at(s.from), b = at(s.to), [x1, y1] = xy(a), [x2, y2] = xy(b), l = Math.hypot(x2 - x1, y2 - y1) || 1
+      if (!s.label || l <= 14) continue
+      // 數字放在線的外側，離其他線遠的那邊
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, nx = -(y2 - y1) / l, ny = (x2 - x1) / l, side = nx * (mx - mid[0]) + ny * (my - mid[1]) < 0 ? -1 : 1
+      // 字越寬、線越直，離線越遠，才不會被線壓到
+      const off = 14 + Math.abs(nx) * Math.max(0, plain(s.label).length * 4 - 5)
+      const back = !on(s.id) && scene.hiddenAt([0, 1, 2].map(j => (a[j] + b[j]) / 2) as V3)
+      labels.push({ back, el: (
+        <Label key={`s${i}`} x={mx + nx * side * off} y={my + ny * side * off + 4} color={col(s.color)} dim={back ? 0.75 : 1}>
+          {plain(s.label).split(/(?<![A-Za-z])([A-Z]{2})(?![A-Za-z])/).map((w, j) => (j % 2 ? <tspan key={j} textDecoration="overline">{w}</tspan> : w))}
+        </Label>
+      ) })
+    }
+    if (folded) for (const n of Object.keys(names)) if (used.has(n) && !op.ends?.includes(n)) point(n, n, at(n), '#fcd34d', { 'data-vertex': n })
+    if (mesh.path) op.ends?.forEach((name, i) => {
+      const ps = mesh.path!, p = project(ps[i ? ps.length - 1 : 0], now), [x, y] = xy(p), [x0, y0] = xy(project(ps[0], now))
+      if (name && !(i && Math.hypot(x - x0, y - y0) < 16)) point(`end${i}`, name, p, '#fb7185', { 'data-end': name })
+    })
+    faces.forEach((f, i) => {
+      if (!f.src.name || !(t > 0.5 ? Math.abs(f.n[2]) > 0.2 : f.n[2] > 0.15)) return
+      const c = [0, 1, 2].map(j => f.pts.reduce((a, p) => a + p[j], 0) / f.pts.length) as V3, [x, y] = xy(c), back = scene.hiddenAt(c)
+      labels.push({ back, el: <Label key={`f${i}`} x={x} y={y + 5} size={15} dim={back ? 0.5 : 1}>{f.src.name}</Label> })
+    })
+  }
+
   return (
     <div onClick={e => e.stopPropagation()}>
       <div className="mb-1 flex flex-wrap items-center gap-1.5">
@@ -93,64 +132,40 @@ export function AnimatedSolid({ op, ms }: { op: Extract<BoardOp, { op: 'solid' }
         onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}
         onKeyDown={e => { const m = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key]; if (m) { e.preventDefault(); nudge(m[0], m[1]) } }}
       >
-        {cubes
-          ? order.map((f, i) => <path key={i} d={poly(f.pts)} fill={shade(f.src.pts)} stroke="#0e201d" strokeWidth={1.6} strokeLinejoin="round" />)
-          : order.map((f, i) => <path key={i} d={poly(f.pts) + (f.hole ? poly(f.hole) : '')} fillRule="evenodd" fill="#38bdf8" fillOpacity={f.src.curved ? 0.07 : 0.1} />)}
-        {folded && op.faces?.map((f, i) => <path key={i} d={poly(f.of.map(at))} fill={col(f.color)} fillOpacity={on(f.id) ? 0.5 : 0.24} />)}
-        {[true, false].flatMap(h => scene.lines.filter(l => l.hidden === h).map((l, i) => (
-          <path key={`${h}${i}`} d={line(l.pts)} fill="none" stroke="#f1f5f9" strokeOpacity={h ? 0.5 : 1} strokeWidth={h ? 1.2 : 2} strokeDasharray={h ? '4 4' : undefined} strokeLinecap="round" />
-        )))}
+        {cubes ? <>
+          {/* 「前」寫在地上，轉到後面會被積木擋住 */}
+          {now.pitch > 5 && <Label x={front[0]} y={front[1] + 5} size={13}>前</Label>}
+          {order.map((f, i) => <path key={i} d={poly(f.pts)} fill={shade(f.src.pts)} stroke="#0e201d" strokeWidth={1.6} strokeLinejoin="round" />)}
+        </> : <>
+          {/* 由遠到近：背面 → 被擋住的字和線 → 正面 → 看得見的字 → 看得見的線 */}
+          {order.filter(f => f.n[2] <= 0).map(facePath)}
+          {labels.filter(l => l.back).map(l => l.el)}
+          {scene.lines.filter(l => l.hidden).map((l, i) => <path key={i} d={line(l.pts)} fill="none" stroke="#f1f5f9" strokeOpacity={0.5} strokeWidth={1.2} strokeDasharray="4 4" strokeLinecap="round" />)}
+          {order.filter(f => f.n[2] > 0).map(facePath)}
+          {folded && op.faces?.map((f, i) => <path key={i} d={poly(f.of.map(at))} fill={col(f.color)} fillOpacity={on(f.id) ? 0.5 : 0.24} />)}
+          {labels.filter(l => !l.back).map(l => l.el)}
+          {scene.lines.filter(l => !l.hidden).map((l, i) => <path key={i} d={line(l.pts)} fill="none" stroke="#f1f5f9" strokeWidth={2} strokeLinecap="round" />)}
+        </>}
         {mesh.path && mesh.path.slice(1).map((p, i) => {
           const a = project(mesh.path![i], now), b = project(p, now)
           return splitLine(a, b, mesh.path!.length > 8 ? 1 : 12, scene.hiddenAt).map((l, j) => <path key={`${i}-${j}`} d={line(l.pts)} fill="none" stroke="#fb7185" strokeOpacity={l.hidden ? 0.45 : 1} strokeWidth={3} strokeDasharray={l.hidden ? '3 4' : undefined} strokeLinecap="round" />)
         })}
-        {folded && op.segs?.map((s, i) => {
-          const a = at(s.from), b = at(s.to), hot = on(s.id), color = col(s.color)
-          const [x1, y1] = xy(a), [x2, y2] = xy(b), l = Math.hypot(x2 - x1, y2 - y1) || 1
-          // 數字放在線的外側，離其他線遠的那邊
-          const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, nx = -(y2 - y1) / l, ny = (x2 - x1) / l, side = nx * (mx - mid[0]) + ny * (my - mid[1]) < 0 ? -1 : 1
-          return (
-            <g key={i} data-seg={s.from + s.to}>
-              {splitLine(a, b, 16, scene.hiddenAt).map((p, j) => <path key={j} d={line(p.pts)} fill="none" stroke={color} strokeWidth={hot ? 5 : 2.8} strokeOpacity={p.hidden ? 0.85 : 1} strokeDasharray={p.hidden ? '6 4' : undefined} strokeLinecap="round" />)}
-              {s.label && l > 14 && <text x={r1(mx + nx * side * 14)} y={r1(my + ny * side * 14 + 4)} textAnchor="middle" fill={color} fontSize={14} fontWeight={700} stroke="#0e201d" strokeWidth={3.5} paintOrder="stroke">{plain(s.label).split(/(?<![A-Za-z])([A-Z]{2})(?![A-Za-z])/).map((w, j) => (j % 2 ? <tspan key={j} textDecoration="overline">{w}</tspan> : w))}</text>}
-            </g>
-          )
-        })}
-        {folded && Object.keys(names).filter(n => used.has(n) && !op.ends?.includes(n)).map(n => {
-          const [x, y] = xy(at(n)), dx = x - W / 2, dy = y - H / 2, l = Math.hypot(dx, dy)
-          const ux = l > 6 ? dx / l : 0, uy = l > 6 ? dy / l : 1
-          return (
-            <g key={n} data-vertex={n}>
-              <circle cx={x} cy={y} r={2.8} fill="#fcd34d" />
-              <text x={r1(x + ux * 14)} y={r1(y + uy * 14 + 5)} textAnchor="middle" fill="#fcd34d" fontSize={14} fontWeight={700} stroke="#0e201d" strokeWidth={3} paintOrder="stroke">{n}</text>
-            </g>
-          )
-        })}
-        {mesh.path && op.ends?.map((name, i) => {
-          const ps = mesh.path!, [x, y] = xy(project(ps[i ? ps.length - 1 : 0], now)), [x0, y0] = xy(project(ps[0], now))
-          if (!name || (i && Math.hypot(x - x0, y - y0) < 16)) return null
-          const dx = x - W / 2, dy = y - H / 2, l = Math.hypot(dx, dy) || 1
-          return (
-            <g key={i} data-end={name}>
-              <circle cx={x} cy={y} r={3.6} fill="#fb7185" />
-              <text x={r1(x + (dx / l) * 14)} y={r1(y + (dy / l) * 14 + 5)} textAnchor="middle" fill="#fcd34d" fontSize={15} fontWeight={700} stroke="#0e201d" strokeWidth={3} paintOrder="stroke">{name}</text>
-            </g>
-          )
-        })}
-        {faces.filter(f => f.src.name && (t > 0.5 ? Math.abs(f.n[2]) > 0.2 : f.n[2] > 0.15)).map((f, i) => {
-          const [x, y] = xy([0, 1, 2].map(j => f.pts.reduce((a, p) => a + p[j], 0) / f.pts.length) as V3)
-          return <text key={i} x={x} y={y + 5} textAnchor="middle" fill="#fcd34d" fontSize={15} fontWeight={700} stroke="#0e201d" strokeWidth={3} paintOrder="stroke">{f.src.name}</text>
-        })}
-        {cubes && (() => {
-          const [x, y] = xy(project([0, -op.rows!.length / 2 - 0.45, 0], now))
-          return now.pitch > 5 && <text x={x} y={y + 5} textAnchor="middle" fill="#fcd34d" fontSize={13} fontWeight={700} stroke="#0e201d" strokeWidth={3} paintOrder="stroke">前</text>
-        })()}
+        {folded && op.segs?.map((s, i) => (
+          <g key={i} data-seg={s.from + s.to}>
+            {splitLine(at(s.from), at(s.to), 16, scene.hiddenAt).map((p, j) => <path key={j} d={line(p.pts)} fill="none" stroke={col(s.color)} strokeWidth={on(s.id) ? 5 : 2.8} strokeOpacity={p.hidden ? 0.85 : 1} strokeDasharray={p.hidden ? '6 4' : undefined} strokeLinecap="round" />)}
+          </g>
+        ))}
+        {dots.map(d => <circle key={d.key} cx={d.x} cy={d.y} r={d.r} fill={d.color} fillOpacity={d.back ? 0.45 : 1} />)}
         {mesh.pathLen != null && t > 0.9 && <text x={W / 2} y={H - 6} textAnchor="middle" fill="#fb7185" fontSize={14} fontWeight={700}>最短 {niceLen(mesh.pathLen)}</text>}
       </svg>
       <p className="text-center text-xs text-slate-400">拖著圖形可以轉</p>
       {canUnfold(op) && <Slider t={t} onDrag={v => { setPulled(v); setFollow(true) }} label="展開" value={`${Math.round(t * 100)}%`} />}
     </div>
   )
+}
+
+function Label({ x, y, color = '#fcd34d', size = 14, dim = 1, children, ...attr }: { x: number; y: number; color?: string; size?: number; dim?: number; children: ReactNode }) {
+  return <text x={r1(x)} y={r1(y)} textAnchor="middle" fill={color} fillOpacity={dim} fontSize={size} fontWeight={700} {...attr}>{children}</text>
 }
 
 /** 積木由遠到近畫：先比整塊積木的前後，背對的面不畫 */

@@ -150,3 +150,16 @@ it('錐高給四捨五入的小數，最短路徑還是寫成根號', () => {
   const s = cleanSolid({ kind: 'cone', r: 4, h: 11.31, path: 'around', unfold: true })!
   expect(niceLen(buildSolid(s, 1).pathLen!)).toBe('12√3')
 })
+
+it('被擋住的頂點文字畫在正面之前而且變淡，看得見的不變淡', () => {
+  const s = cleanSolid({ kind: 'cuboid', size: [6, 4, 3], labels: ['E', 'F', 'G', 'H', 'A', 'B', 'C', 'D'] })!
+  const html = renderToStaticMarkup(createElement(AnimatedSolid, { op: { op: 'solid', ...s }, ms: 5000 }))
+  const label = (n: string) => html.match(new RegExp(`<text[^>]*data-vertex="${n}"[^>]*>`))![0]
+  const opacity = (n: string) => Number(label(n).match(/fill-opacity="([^"]+)"/)![1])
+  // 靜態輸出是進場第一格：從預設角度往左偏 80 度
+  const cam = { ...VIEWS.iso, yaw: VIEWS.iso.yaw - 80 }, scene = viewSolid(buildSolid(s, 0), cam, 6)
+  const hidden = Object.entries(namedPoints(s)).filter(([, p]) => scene.hiddenAt(project(p, cam))).map(([n]) => n)
+  expect(hidden).toEqual(['E'])
+  for (const n of 'ABCDEFGH') expect(opacity(n) < 1, n).toBe(hidden.includes(n))
+  expect(html.indexOf(label('E'))).toBeLessThan(html.lastIndexOf('fill-rule="evenodd"'))
+})
