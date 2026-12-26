@@ -48,13 +48,28 @@ const SUBJECTS = ['數學', '國文', '英語', '理化', '生物', '地科', '�
 const args = process.argv.slice(2)
 const argVal = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined }
 
+/** 下載題庫檔：網路偶爾會斷，最多試 4 次（404 之類重試也沒用的直接報錯） */
+async function download(f) {
+  for (let n = 1; ; n++) {
+    let why, retry = true
+    try {
+      const res = await fetch(`${RAW}/${f}`, { signal: AbortSignal.timeout(60_000) })
+      if (res.ok) return new Response(await res.arrayBuffer())
+      why = `HTTP ${res.status}`
+      retry = res.status === 429 || res.status >= 500
+    } catch (e) { why = e.cause?.code ?? e.message }
+    if (!retry || n >= 4) throw new Error(`下載 ${f} 失敗：${why}`)
+    console.warn(`下載 ${f} 失敗（${why}），重試 ${n}/3`)
+    await new Promise(r => setTimeout(r, 2000 * n))
+  }
+}
+
 async function locateExport() {
   const cand = [argVal('--export'), process.env.OLEQS_EXPORT, path.join(ROOT, '..', 'OLE-QS', 'data', 'export'), CACHE].filter(Boolean)
   for (const d of cand) if (FILES.every(f => fs.existsSync(path.join(d, f)))) return d
   console.log(`找不到 OLE-QS 匯出檔，從 GitHub 下載到 ${path.relative(ROOT, CACHE)}/ …`)
   for (const f of FILES) {
-    const res = await fetch(`${RAW}/${f}`)
-    if (!res.ok) throw new Error(`下載 ${f} 失敗：HTTP ${res.status}`)
+    const res = await download(f)
     fs.mkdirSync(path.dirname(path.join(CACHE, f)), { recursive: true })
     fs.writeFileSync(path.join(CACHE, f), Buffer.from(await res.arrayBuffer()))
   }
