@@ -10,6 +10,7 @@ import { generateWithRetry } from '@/lib/gemini'
 import { safeJsonParse } from '@/lib/json'
 import { protectLatexInJson } from '@/lib/mathify'
 import { markSegments } from '@/lib/segments'
+import { freshCache, questionFp } from '@/lib/question-fp'
 import { prereqUnits } from '@/lib/prereq'
 import { VISUAL_SPEC, plainCard } from '@/lib/concept'
 import { cleanGuide, cleanLesson, cleanWorked, fixLesson, fixWorked, type Lesson } from '@/lib/lesson'
@@ -164,7 +165,7 @@ export async function getWorkbook(id: string): Promise<WorkbookView> {
 const PER_CALL = 6
 const BATCH = 3
 
-type Cached = { worked?: WorkedStep[]; guide?: StepGuide[] }
+type Cached = { fp?: string; worked?: WorkedStep[]; guide?: StepGuide[] }
 
 /** 數學前置候選：這一節單元的前置單元裡的題型（AI 只能從這裡挑，給 P 代號） */
 function prereqCandidates(subject: string, sections: Section[]) {
@@ -243,7 +244,8 @@ export async function prepareWorkbook(id: string): Promise<{ remaining: number }
   const lessons = new Map((cards.data ?? []).map(r => [r.skill as string, fixLesson(r.card as Lesson)]))
   // 舊快取若有被 JSON 吃掉的 LaTeX（控制字元），當作沒有、重新產生
   const broken = (c: Cached) => (c.worked ?? []).some(w => /[\u0000-\u0008\u000b-\u001f]|\n/.test(w.text))
-  const solved = new Map((sols.data ?? []).map(r => [r.question_id as string, r.steps as Cached]).filter(([, c]) => !broken(c as Cached))
+  const qById = new Map(todo.flatMap(s => [s.key, ...(s.example ? [s.example] : [])]).map(q => [q.qid, q]))
+  const solved = new Map((sols.data ?? []).map(r => [r.question_id as string, freshCache(r.steps as Cached, qById.get(r.question_id as string)!)]).filter(([, c]) => c && !broken(c as Cached))
     .map(([q, c]) => [q, { ...(c as Cached), worked: fixWorked((c as Cached).worked) }]) as [string, Cached][])
 
   if (hasAI()) {
@@ -267,7 +269,7 @@ export async function prepareWorkbook(id: string): Promise<{ remaining: number }
     for (const [q, v] of newSols) solved.set(q, v)
     await Promise.all([
       newCards.length ? sb.from('as_concept_cards').upsert(newCards, { onConflict: 'skill' }) : null,
-      newSols.size ? sb.from('as_solutions').upsert(Array.from(newSols.entries()).map(([question_id, steps]) => ({ question_id, steps, model: AI_MODEL })), { onConflict: 'question_id' }) : null,
+      newSols.size ? sb.from('as_solutions').upsert(Array.from(newSols.entries()).map(([question_id, steps]) => ({ question_id, steps: { ...steps, fp: questionFp(qById.get(question_id)!) }, model: AI_MODEL })), { onConflict: 'question_id' }) : null,
     ])
   }
 

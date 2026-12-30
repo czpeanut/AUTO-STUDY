@@ -10,18 +10,15 @@
 //
 // 只讀 OLE-QS，不寫回。題目收錄條件：
 //   - 不是 rejected；有單元；科目是 數學／國文／英語 或 自然、社會的分科
-//   - 答案可靠：原卷答案卷（answer_key_vlm、source_answer_key）或兩模型一致（ai:gemini+qwen），且不是 disputed（答案卷與模型不一致）
+//   - 答案可靠：answer_grade A（原卷答案卷）或 B（兩模型一致），且不是 disputed（答案卷與模型不一致）
 //   - 選擇題：2–5 個選項、單一答案且對得上選項；填充／計算題：有文字答案
 //   - 題幹寫「如圖」卻沒有附圖的排除；題幹＋選項完全相同的只留一題
 //
 // 能力（skill）：數學用題型 `<冊>_<單元>:<題型>`；其他科 OLE-QS 還沒有題型（docs/BACKLOG.md A1），
 // 先用單元 `<冊>_<單元>:U`；國文、社會各版本課次不同，單元前面再加版本 `<冊>_<版本>/<單元>:U`。
 //
-// 補標（data/overlay/，docs/BACKLOG.md A4／A5，scripts/import-overlay.py 產生）：
-//   hold.json               答案待查的題目（人工加）：不再抽到、不產生講解
-//   english-publisher.json  英語卷的版本 → 段考範圍可以分版本統計（英語單元是文法主題，各版本共用，單元不加版本）
-//   chinese-units.json      國文缺單元的題目補上「版本＋課次」→ 只進題目池，不算進段考範圍統計
-//                           （常是別版本課文當課外閱讀，算進去會讓範圍推算混進別的版本）
+// 國文的「綜合」（字音字形、成語等跨課題）與課外選文（unit_extracurricular）可以練，但不算進段考範圍統計（不是課次）。
+// data/overlay/hold.json：答案待查的題目（人工加），不再抽到、不產生講解；OLE-QS 更正後拿掉。
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -39,7 +36,8 @@ const RAW = 'https://raw.githubusercontent.com/czpeanut/OLE-QS/main/data/export'
 const FILES = ['manifest.json', 'questions.jsonl.gz', 'taxonomy/math_patterns.json']
 
 const OVERLAY = path.join(ROOT, 'data', 'overlay')
-const RELIABLE = new Set(['answer_key_vlm', 'source_answer_key', 'ai:gemini+qwen'])
+/** OLE-QS answer_grade：A 原卷答案、B 兩模型一致（或逐題核對更正）；C、D 不拿來計分 */
+const RELIABLE = new Set(['A', 'B'])
 const FIGURE_WORDS = /如圖|下圖|右圖|左圖|附圖|上圖|圖中|圖\s*[(（]?[一二三四五六七八九十\d]/
 /** 各版本節次對齊的科目：單元不分版本 */
 const ALIGNED = new Set(['數學', '理化', '生物', '地科'])
@@ -122,11 +120,7 @@ async function main() {
   const patterns = JSON.parse(fs.readFileSync(path.join(dir, 'taxonomy/math_patterns.json'), 'utf8'))
   const source = `czpeanut/OLE-QS data/export @ ${manifest.exported_at}`
   const readOverlay = f => { const p = path.join(OVERLAY, f); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {} }
-  const enPub = readOverlay('english-publisher.json').papers ?? {}
   const hold = readOverlay('hold.json')
-  const zhUnit = readOverlay('chinese-units.json').questions ?? {}
-  const titleOf = new Map()   // 國文 `版本|冊|課次` → 課名（從題庫裡有標的題目來）
-  const pending = []          // 補標的國文題，等課名收齊再處理
   console.log(`OLE-QS 匯出檔：${manifest.exported_at}，${manifest.questions} 題`)
 
   const papers = new Map()     // paper_id → { subj, city, school, year, grade, sem, seq, units: Map(unitId→n), pubs: Map, total }
@@ -137,34 +131,22 @@ async function main() {
   const skipped = new Map()
   const skip = why => inc(skipped, why)
 
-  let added = 0
-  const all = async function* () { for await (const q of readQuestions(dir)) yield q; for (const q of pending) yield q }
-  for await (const q of all()) {
+  for await (const q of readQuestions(dir)) {
     if (q.status === 'rejected') continue
     const subj = subjOf(q)
     if (!SUBJECTS.includes(subj)) { skip('自然／社會沒有分科'); continue }
-    if (subj === '國文' && q.unit?.code && q.unit.publisher) titleOf.set(`${q.unit.publisher}|${q.grade}-${q.semester}|${q.unit.code}`, q.unit)
-    if (!q.unit?.code && zhUnit[q.id] && !q._overlay) {
-      const [publisher, code] = zhUnit[q.id]
-      pending.push({ ...q, _overlay: true, unit: { publisher, subject: subj, code } })
-      continue
-    }
-    if (q._overlay) {
-      const u = titleOf.get(`${q.unit.publisher}|${q.grade}-${q.semester}|${q.unit.code}`)
-      q.unit = { ...q.unit, title: u?.title ?? '', chapter: u?.chapter ?? '' }
-      added++
-    }
     if (!q.unit?.code) { skip('沒有單元'); continue }
     const book = `${q.grade}-${q.semester}`
     const unitId = unitIdOf(subj, q)
 
-    // 段考範圍統計（所有題目都算，不管能不能進題目池；補標的國文題不算）
-    let p = q._overlay ? { units: new Map(), pubs: new Map(), total: 0 } : papers.get(q.paper_id)
+    // 段考範圍統計（所有題目都算，不管能不能進題目池；跨課綜合與課外選文不算）
+    const offScope = q.unit_extracurricular || q.unit.code === '綜合'
+    let p = offScope ? { units: new Map(), pubs: new Map(), total: 0 } : papers.get(q.paper_id)
     if (!p) {
       p = { subj, city: q.city ?? '', school: `${q.city ?? ''}|${q.school_short ?? q.school ?? ''}`, short: q.school_short ?? '', full: q.school ?? '', year: q.year, grade: q.grade, sem: q.semester, seq: q.exam_seq, units: new Map(), pubs: new Map(), total: 0 }
       papers.set(q.paper_id, p)
     }
-    inc(p.units, unitId); inc(p.pubs, q.unit.publisher ?? (subj === '英語' ? enPub[q.paper_id] : '') ?? ''); p.total++
+    inc(p.units, unitId); inc(p.pubs, q.unit.publisher ?? (subj === '英語' ? q.paper_publisher : '') ?? ''); p.total++
 
     // 能力
     const uk = `${subj}|${book}|${unitId}`
@@ -181,7 +163,7 @@ async function main() {
 
     // 題目池
     if (q.answer_status === 'disputed') { skip('答案有爭議（答案卷與模型不一致）'); continue }
-    if (!RELIABLE.has(q.answer_source)) { skip('答案不夠可靠或沒有答案'); continue }
+    if (!RELIABLE.has(q.answer_grade)) { skip('答案不夠可靠或沒有答案'); continue }
     const stem = (q.stem ?? '').trim()
     const images = (q.images ?? []).map(i => i.file)
     const shared = (q.shared_images ?? []).map(i => i.file)
@@ -206,7 +188,7 @@ async function main() {
     const rec = {
       id: q.id, skill, unit: unitId, kind, difficulty: q.difficulty ?? null, stem,
       options: opts.map(o => String(o.text ?? '').trim()), answer,
-      answerStatus: q.answer_source === 'ai:gemini+qwen' ? 'ai_generated' : 'verified',
+      answerStatus: q.answer_grade === 'A' ? 'verified' : 'ai_generated',
       cite: `[${[q.city, q.school_short, q.year].filter(Boolean).join(' ')}]`,
     }
     if (images.length) rec.images = images
@@ -240,7 +222,6 @@ async function main() {
   }
   const bySubj = new Map()
   for (const [key, qs] of pool) inc(bySubj, key.split('-')[0], qs.length)
-  console.log(`補標：英語 ${Object.keys(enPub).length} 份卷有版本；國文補單元 ${added} 題`)
   console.log(`題目池共 ${total} 題 → ${path.relative(ROOT, POOL_DIR)}/`)
   for (const s of SUBJECTS) console.log(`  ${s}：${bySubj.get(s) ?? 0} 題`)
   for (const [k, v] of [...skipped.entries()].sort((a, b) => b[1] - a[1])) console.log(`  排除 ${v} 題：${k}`)
