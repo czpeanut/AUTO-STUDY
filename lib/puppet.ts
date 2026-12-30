@@ -5,11 +5,12 @@ export type Pt = [number, number]
 export type Params = {
   yaw: number; pitch: number; roll: number        // 頭：左右轉、抬低頭、歪頭（弧度；yaw 正＝朝畫面右，pitch 正＝低頭）
   bodyYaw: number; bodyRoll: number; breath: number; hop: number
+  lean: number; shift: number; shrug: number      // 往前靠、換重心、聳肩（−1–1）
   hair: [number, number, number]                  // 左側、瀏海、右側的擺盪（px）
   tie: number; hem: number                        // 領帶、外套下襬（px）
   jaw: number                                     // 0–1
 }
-export const REST: Params = { yaw: 0, pitch: 0, roll: 0, bodyYaw: 0, bodyRoll: 0, breath: 0, hop: 0, hair: [0, 0, 0], tie: 0, hem: 0, jaw: 0 }
+export const REST: Params = { yaw: 0, pitch: 0, roll: 0, bodyYaw: 0, bodyRoll: 0, breath: 0, hop: 0, lean: 0, shift: 0, shrug: 0, hair: [0, 0, 0], tie: 0, hem: 0, jaw: 0 }
 
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v)
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
@@ -59,12 +60,16 @@ const HIP: Pt = [728, 1180]
 export function bodyPoint(x: number, y: number, p: Params): Pt {
   const up = smooth(1180, 420, y)
   let X = x + (x - 728) * 0.011 * p.breath * gauss(x, y, 728, 640, 190, 170)
-  let Y = y - p.breath * 4.6 * smooth(1080, 470, y)
+  let Y = y - p.breath * 6.5 * smooth(1080, 470, y)
+  // 聳肩：肩膀動、脖子以上少動，看起來才是肩膀在抬
+  Y -= p.shrug * 15 * smooth(900, 480, y) * smooth(60, 165, Math.abs(x - 728)) * smooth(400, 440, y)
+  X += p.shift * 16 * smooth(1300, 700, y)
   X += p.bodyYaw * (18 * up + 14 * gauss(x, y, 715, 640, 150, 260))
   const a = p.bodyRoll * up, c = Math.cos(a), s = Math.sin(a), dx = X - HIP[0], dy = Y - HIP[1]
   X = HIP[0] + dx * c - dy * s
   Y = HIP[1] + dx * s + dy * c
-  return [X, Y - p.hop]
+  const k = 1 + p.lean * 0.028 * up      // 往前靠＝離鏡頭近一點
+  return [HIP[0] + (X - HIP[0]) * k, HIP[1] + (Y - HIP[1]) * k - p.hop + p.lean * 9 * up]
 }
 export const tieSway = (y: number, tie: number) => tie * smooth(465, 640, y)
 /** 下襬：越靠外、越下面擺越多 */
@@ -75,7 +80,7 @@ export type Arm = { S: Pt; E: Pt; W: Pt; T: Pt }
 export const ARMS = {
   armL_down: { S: [540, 492], E: [507, 765], W: [500, 1022], T: [505, 1150] },
   armL_thumb: { S: [540, 492], E: [462, 768], W: [560, 690], T: [600, 590] },
-  armL_out: { S: [540, 492], E: [528, 815], W: [462, 830], T: [380, 800] },
+  armL_out: { S: [540, 492], E: [528, 815], W: [462, 830], T: [405, 750] },
   armL_chin: { S: [540, 492], E: [462, 755], W: [590, 605], T: [690, 500] },
   armR_down: { S: [935, 492], E: [980, 775], W: [968, 1015], T: [955, 1150] },
   armR_palm: { S: [935, 492], E: [992, 770], W: [1082, 590], T: [1160, 465] },
@@ -84,7 +89,7 @@ export const ARMS = {
   armR_tie: { S: [935, 492], E: [985, 772], W: [805, 630], T: [695, 530] },
 } satisfies Record<string, Arm>
 export type ArmName = keyof typeof ARMS
-export type ArmPose = { s: number; e: number; w: number }
+export type ArmPose = { s: number; e: number; w: number; stretch?: Pt }
 
 const segDist = (x: number, y: number, a: Pt, b: Pt) => {
   const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy), 0, 1)
@@ -115,8 +120,18 @@ const rot = (x: number, y: number, o: Pt, a: number): Pt => {
 export function armPoint(x: number, y: number, a: Arm, q: ArmPose, w: [number, number]): Pt {
   let [X, Y] = [x, y]
   if (w[1]) [X, Y] = rot(X, Y, a.W, q.w * w[1])
+  if (q.stretch && w[0]) {                // 前臂越靠手移動越多：袖子稍微拉長，手才搆得到
+    const fx = a.W[0] - a.E[0], fy = a.W[1] - a.E[1], k = w[0] * clamp(((x - a.E[0]) * fx + (y - a.E[1]) * fy) / (fx * fx + fy * fy), 0, 1)
+    X += q.stretch[0] * k; Y += q.stretch[1] * k
+  }
   if (w[0]) [X, Y] = rot(X, Y, a.E, q.e * w[0])
   return rot(X, Y, a.S, q.s)
+}
+/** 手要移動 (dx,dy)：前臂轉過去，長度不夠的部分用 stretch 補；手掌方向大致不變 */
+export function armReach(a: Arm, dx: number, dy: number): Required<Pick<ArmPose, 'e' | 'w' | 'stretch'>> {
+  const v: Pt = [a.W[0] - a.E[0], a.W[1] - a.E[1]], u: Pt = [v[0] + dx, v[1] + dy], l = Math.hypot(...v), k = Math.hypot(...u) / l - 1
+  const e = wrap(Math.atan2(u[1], u[0]) - Math.atan2(v[1], v[0]))
+  return { e, w: -e * 0.8, stretch: [v[0] * k, v[1] * k] }
 }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const foreDir = (a: Arm) => Math.atan2(a.W[1] - a.E[1], a.W[0] - a.E[0])
@@ -154,14 +169,14 @@ export function eyeLids(eye: Eye, x: number, open: number, joy: number): { top: 
 }
 
 // ── 嘴：open 張開、wide −1（ㄨ）…1（ㄧ）、smile 嘴角 ──
-export type Mouth = { open: number; wide: number; smile: number }
+export type Mouth = { open: number; wide: number; smile: number; side?: number; purse?: number }
 export const MOUTH = { x: 728, y: 334.6 }
 /** t＝−1（左嘴角）…1（右嘴角） */
 export function mouthShape(m: Mouth, t: number): { x: number; top: number; low: number } {
   const o = clamp(m.open, 0, 1), k = smooth(0, 0.3, o)
-  const half = lerp(33.5 + 1.5 * m.smile, 33.5 * (0.6 + 0.2 * m.wide + 0.05 * m.smile), k)
-  const lift = (2.2 + 2.4 * m.smile) * (0.35 + 0.65 * (1 - k * 0.5)), a = Math.abs(t)
+  const side = m.side ?? 0, half = lerp((33.5 + 1.8 * m.smile) * (1 - 0.34 * (m.purse ?? 0)), 33.5 * (0.6 + 0.2 * m.wide + 0.05 * m.smile), k)
+  const lift = (1.6 + 3.4 * m.smile) * (0.35 + 0.65 * (1 - k * 0.5)), a = Math.abs(t)
   const bow = 1.6 * Math.exp(-((t / 0.16) ** 2)) * (1 - 0.6 * k)              // 上唇中間的唇珠
-  const top = MOUTH.y + 0.4 - lift * a ** 2.2 + bow - o * 3.2 * (1 - t * t)
-  return { x: MOUTH.x + half * t, top, low: top + o * 21 * Math.max(0, 1 - a ** 2.4) ** 0.62 }
+  const top = MOUTH.y + 0.4 - lift * a ** 2.2 + bow - o * 3.2 * (1 - t * t) - side * t * 2.4
+  return { x: MOUTH.x + half * t + side * 6, top, low: top + o * 21 * Math.max(0, 1 - a ** 2.4) ** 0.62 }
 }

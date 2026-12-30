@@ -76,6 +76,7 @@ def box(x0, y0, x1, y1):
 
 
 
+RAW = ART
 ART = {k: defringe(v) for k, v in ART.items()}
 BASE = ART['explain']
 LAYERS = {}
@@ -147,6 +148,7 @@ face_fill = fill(rgb, good.astype(np.float32))
 # 補的地方跟原圖之間羽化
 mix = cv2.GaussianBlur(unknown.astype(np.float32), (0, 0), 1.0); mix[unknown] = np.maximum(mix[unknown], 0.98)
 mix[:225][~(skin[:225] & (al[:225] > 0.9)) | unknown[:225]] = 1
+mix = np.maximum(mix, cv2.GaussianBlur(poly([(774, 180), (815, 180), (815, 268), (790, 268), (774, 240)]), (0, 0), 6))
 face_rgb = rgb * (1 - mix[..., None]) + face_fill * mix[..., None]
 add('face', face_rgb, face_a)
 lip = poly([(714, 343), (743, 343), (741, 351), (728, 354.5), (716, 351)])
@@ -207,6 +209,7 @@ def arm(name, pose, polys, hand=None, white=None):
         g = cv2.dilate(s, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))).astype(np.float32)
         m = np.maximum(m, cv2.GaussianBlur(g, (0, 0), 0.6))
     if white:                                                # 去背時袖口的白色被挖掉，補回來
+        near_w = poly(white, grow=16) > 0.5; c[near_w] = RAW[pose][..., :3][near_w]   # 白袖口不去白邊
         w = poly(white) > 0.5
         c[w] = c[w] * aa[w][:, None] + np.float32([236, 238, 244]) * (1 - aa[w][:, None]); aa = np.where(w, 1, aa)
     add(name, c, m * aa)

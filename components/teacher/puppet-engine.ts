@@ -1,9 +1,10 @@
 // 沂彥動態立繪引擎（WebGL）：分層網格＋參數＋彈簧物理。變形的數學都在 lib/puppet.ts，圖層由 tools/puppet/build.py 產生。
 // 對外 API 跟 yiyan-engine.js 一樣，Teacher.tsx 可以直接替換。
 import {
-  ARMS, armPoint, armTurn, armWeights, bodyPoint, clamp, curveY, eyeLids, hairSway, headDepth, headPoint, hemSway, jawDrop, lerp, mouthShape, REST, smooth, spring, tieSway,
+  ARMS, armPoint, armReach, armTurn, armWeights, bodyPoint, clamp, curveY, eyeLids, hairSway, headDepth, headPoint, hemSway, jawDrop, lerp, mouthShape, REST, smooth, spring, tieSway,
   type ArmName, type ArmPose, type Eye, type HeadPart, type Params, type Pt, type Spring,
 } from '@/lib/puppet'
+import { moveOffset, NEUTRAL, nextBeat, ROLES, TALK, type Act, type Beat } from '@/lib/puppet-acting'
 import { Voice } from './voice'
 
 type Rect = [number, number, number, number]
@@ -44,22 +45,11 @@ void main(){
  }else{float g=1.-smoothstep(.15,1.,length(v_uv));o=vec4(v_c.rgb,1.)*g*v_c.a;}
  gl_FragColor=o;}`
 
-type Look = { L: ArmName; R: ArmName; pitch: number; roll: number; breath: number; open?: number; joy?: number; brow: number; furrow: number; smile: number; gape?: number; blush?: number }
-const EMO: Record<string, Look> = {
-  smile: { L: 'armL_down', R: 'armR_belly', pitch: 0, roll: 0, breath: 3.8, brow: 0, furrow: 0, smile: 0.8 },
-  explain: { L: 'armL_down', R: 'armR_palm', pitch: 0, roll: 0.02, breath: 3.4, brow: 0.15, furrow: 0, smile: 0.4 },
-  happy: { L: 'armL_thumb', R: 'armR_down', pitch: -0.05, roll: -0.03, breath: 2.8, joy: 1, brow: 0.5, furrow: 0, smile: 1, gape: 0.42 },
-  surprised: { L: 'armL_out', R: 'armR_front', pitch: -0.07, roll: 0, breath: 2.4, open: 1.12, brow: 1, furrow: 0, smile: -0.2, gape: 0.4 },
-  think: { L: 'armL_chin', R: 'armR_down', pitch: 0.05, roll: 0.055, breath: 4.2, open: 0.96, brow: -0.1, furrow: 0.8, smile: -0.35 },
-  shy: { L: 'armL_down', R: 'armR_tie', pitch: 0.08, roll: -0.05, breath: 3.1, open: 0.9, brow: 0.3, furrow: -0.3, smile: 0.5, blush: 1 },
-  sad: { L: 'armL_down', R: 'armR_down', pitch: 0.11, roll: 0.035, breath: 5, open: 0.76, brow: 0.2, furrow: -1, smile: -1.7 },
-}
-/** 長時間講解時輪流換的手勢 */
-const TALK: [ArmName, ArmName][] = [['armL_down', 'armR_palm'], ['armL_out', 'armR_front'], ['armL_down', 'armR_front'], ['armL_down', 'armR_belly']]
 const SWAP = 0.42
 const LASH = [0.17, 0.07, 0.07] as const, LINE = [0.36, 0.13, 0.12] as const
 
 type ArmState = { cur: ArmName; prev: ArmName | null; t: number; s: Spring; e: Spring; w: Spring }
+const CHIN: Pt = [728, 380]
 const sp = (x = 0): Spring => ({ x, v: 0 })
 
 export async function createPuppet(canvas: HTMLCanvasElement, base = '/teacher/live') {
@@ -120,11 +110,11 @@ export async function createPuppet(canvas: HTMLCanvasElement, base = '/teacher/l
     t: 0, emo: 'smile', since: 0,
     yaw: sp(), pitch: sp(), roll: sp(), bodyYaw: sp(), bodyRoll: sp(), hop: sp(),
     hair: [sp(), sp(), sp()], tie: sp(), hem: sp(),
-    brow: sp(), furrow: sp(), gx: sp(), gy: sp(), smile: sp(0.8), open: sp(1), joy: 0, joyUntil: 0, blush: 0, nod: 0,
+    acts: Object.fromEntries(Object.entries(NEUTRAL).map(([k, v]) => [k, sp(v)])) as Record<keyof Act, Spring>,
+    beat: 0, beatT: 0, beatEnd: 0, beats: ROLES.smile.beats, nod: 0, sac: { x: 0, y: 0, next: 1 },
     blinkAt: 1.6, blink: -1, twice: false,
-    look: { x: 0, y: 0, next: 1.2 }, glance: { on: false, next: 3 },
-    mouth: { o: sp(), w: sp() }, talking: false, text: '', t0: 0, dur: 1, lastLv: 0, beat: 0,
-    talkNext: 0, talkIdx: 0, phase: 0, ph: Math.random() * 10,
+    mouth: { o: sp(), w: sp() }, talking: false, text: '', t0: 0, dur: 1, lastLv: 0, accent: 0,
+    phase: 0, ph: Math.random() * 10,
   }
   const arm = (cur: ArmName): ArmState => ({ cur, prev: null, t: 1, s: sp(), e: sp(), w: sp() })
   const arms = { L: arm('armL_down'), R: arm('armR_belly') }
@@ -135,23 +125,25 @@ export async function createPuppet(canvas: HTMLCanvasElement, base = '/teacher/l
     if (a.cur === to) return
     a.prev = a.cur; a.cur = to; a.t = 0
   }
+  function play(beats: Beat[], i: number) {
+    const b = beats[i]
+    S.beats = beats; S.beat = i; S.beatT = S.t; S.beatEnd = S.t + b.t[0] + Math.random() * (b.t[1] - b.t[0])
+    if (b.L) setArm(arms.L, b.L)
+    if (b.R) setArm(arms.R, b.R)
+    // 換動作時常順便眨眼，視線才不像用滑的
+    if (S.blink < 0 && Math.random() < 0.45) S.blinkAt = Math.min(S.blinkAt, S.t + 0.04)
+  }
   function setEmotion(name: string) {
-    const key = EMO[name] ? name : 'smile', e = EMO[key]
-    const same = S.emo === key
+    const key = ROLES[name] ? name : 'smile'
+    if (S.emo === key) return            // 同一個情緒連續幾句：繼續演下去，不從頭來
     S.emo = key; S.since = S.t
-    // 連續講解時手勢由 TALK 接手，不要每一句都彈回同一個姿勢
-    if (!(same && key === 'explain')) { setArm(arms.L, e.L); setArm(arms.R, e.R); S.talkNext = S.t + 4.5 + Math.random() * 2 }
-    if (same) return
-    if (key === 'happy') { S.hop.v += 190; S.joyUntil = S.t + 1.6 }
-    if (key === 'surprised') { S.hop.v += 130; S.pitch.v -= 1.4 }
-    if (key === 'shy' || key === 'sad') S.pitch.v += 0.8
-    if (key === 'explain') S.glance = { on: true, next: S.t + 1.1 }
-    // 換表情時順便眨一下，看起來比較自然
-    if (S.blink < 0 && key !== 'surprised') S.blinkAt = Math.min(S.blinkAt, S.t + 0.05)
+    if (key === 'happy') S.hop.v += 210
+    if (key === 'surprised') { S.hop.v += 170; S.pitch.v -= 1.2 }
+    play(ROLES[key].beats, 0)
   }
 
   function step(dt: number) {
-    const t = (S.t += dt), e = EMO[S.emo], calm = reduce ? 0.25 : 1, n = (f: number, k: number) => Math.sin(t * f + k + S.ph)
+    const t = (S.t += dt), role = ROLES[S.emo], calm = reduce ? 0.25 : 1, n = (f: number, k: number) => Math.sin(t * f + k + S.ph)
     // 嘴與說話節奏
     let lv = 0, wide = 0
     if (S.talking) {
@@ -161,77 +153,77 @@ export async function createPuppet(canvas: HTMLCanvasElement, base = '/teacher/l
         if (!/[，、：；。！？!?…\s]/.test(ch)) { lv = Math.sin(Math.PI * (f - i)) * (0.5 + ((c * 7 + i * 11) % 5) * 0.1); wide = ((c * 13) % 7) / 3 - 1 }
       }
     }
-    if (lv - S.lastLv > 0.24 && t - S.beat > 0.42) {     // 重音：點頭、手跟著落下
-      S.beat = t; S.nod = 1
-      S.pitch.v += 0.34 * calm; S.brow.v += 1.6
-      for (const a of [arms.L, arms.R]) { a.e.v += (Math.random() - 0.35) * 0.9 * calm; a.w.v += (Math.random() - 0.4) * 1.5 * calm }
+    // 這一拍演完換下一拍；說話時，平常與開心的情緒也用講解的手勢
+    if (t > S.beatEnd) {
+      const list = S.talking && (S.emo === 'smile' || S.emo === 'happy') ? TALK : role.beats
+      play(list, list === S.beats ? nextBeat(list, S.beat, Math.random()) : Math.floor(Math.random() * list.length))
+    }
+    const b = S.beats[S.beat], mv = moveOffset(calm < 1 ? undefined : b.move, t - S.beatT)
+    const A = (k: keyof Act) => (b.a[k] ?? role.base[k] ?? NEUTRAL[k]) + (mv[k] ?? 0)
+    // 聽到重音：點頭、抬眉、手跟著落下
+    if (lv - S.lastLv > 0.22 && t - S.accent > 0.38) {
+      S.accent = t; S.nod = 1
+      S.pitch.v += 0.55 * calm; S.acts.browL.v += 4; S.acts.browR.v += 5
+      S.acts.ry.v += (60 + Math.random() * 110) * calm; S.acts.ly.v += (30 + Math.random() * 90) * calm
+      for (const a of [arms.L, arms.R]) a.w.v += (Math.random() - 0.4) * 2 * calm
     }
     S.lastLv = lerp(S.lastLv, lv, 1 - Math.exp(-dt * 18))
-    const gape = !S.talking && e.gape && t - S.since < 1.7 ? e.gape : 0   // 沒說話時，剛換表情的一兩秒張著嘴
-    spring(S.mouth.o, Math.max(lv, gape), S.talking ? 900 : 260, S.talking ? 46 : 30, dt); spring(S.mouth.w, S.talking ? wide : S.emo === 'happy' ? 1 : S.emo === 'surprised' ? -0.8 : 0, 260, 26, dt)
-    spring(S.smile, e.smile * (S.talking ? 0.6 : 1), 90, 17, dt)
+    const talk = S.talking && t - S.t0 > 0
+    spring(S.mouth.o, talk ? lv : A('gape'), talk ? 900 : 240, talk ? 46 : 27, dt)
+    spring(S.mouth.w, talk ? wide : A('wide'), 260, 26, dt)
 
-    // 視線：平常看學生，講解時不時看一眼黑板
-    if (t > S.glance.next) {
-      const on: boolean = !S.glance.on && (S.emo === 'explain' || S.emo === 'think') && S.talking
-      S.glance = { on, next: t + (on ? 0.9 + Math.random() * 0.8 : 2.8 + Math.random() * 3) }
-      if (S.blink < 0 && Math.random() < 0.5) S.blinkAt = t
+    // 表情、手：每一項各自追目標；眼睛快、眉毛次之、手有慣性
+    if (t > S.sac.next) S.sac = { x: (Math.random() - 0.5) * 2, y: (Math.random() - 0.5) * 1.2, next: t + 0.5 + Math.random() * 1.7 }
+    for (const k of Object.keys(NEUTRAL) as (keyof Act)[]) {
+      const hand = /^[lr][xyw]$/.test(k), eye = k === 'gx' || k === 'gy'
+      let v = A(k)
+      if (k === 'gx') v += S.sac.x
+      if (k === 'gy') v += S.sac.y
+      if (talk && (k === 'smile' || k === 'purse' || k === 'side')) v *= 0.55
+      if (hand) v *= calm
+      const [K, C] = eye ? [480, 40] : hand ? [95, 13] : k === 'joy' || k === 'open' ? [230, 27] : k === 'blush' ? [20, 9] : /^brow|furrow/.test(k) ? [170, 17] : [90, 16]
+      spring(S.acts[k], v, K, C, dt)
     }
-    const board = S.glance.on ? BOARD : 0
-    if (t > S.look.next) S.look = { x: (Math.random() - 0.5) * 1.5, y: (Math.random() - 0.5) * 0.9, next: t + 0.7 + Math.random() * 2.2 }
-    const thinkUp = S.emo === 'think' ? 1 : 0, down = S.emo === 'shy' || S.emo === 'sad' ? 1 : 0
-    spring(S.gx, clamp(S.look.x + board * 5.4 - thinkUp * 3 - down * 2.4, -6, 6), 420, 38, dt)
-    spring(S.gy, clamp(S.look.y - thinkUp * 2.6 + down * 2.4, -3.4, 3.2), 420, 38, dt)
 
-    // 頭與身體：慢慢飄的雜訊＋表情＋視線，身體慢半拍跟上
-    const yaw = (n(0.43, 0) * 0.055 + n(0.91, 1) * 0.022) * calm + board * 0.2 - thinkUp * 0.1 - down * 0.07
-    const pitch = e.pitch + (n(0.37, 2) * 0.022 + (S.talking ? n(2.1, 3) * 0.014 : 0)) * calm
-    const roll = e.roll + (n(0.31, 4) * 0.018 + n(0.77, 5) * 0.007) * calm + board * 0.02
-    const pvY = S.yaw.x, pvR = S.roll.x, pvB = S.bodyRoll.x + S.bodyYaw.x * 0.05, pvH = S.hop.x
-    spring(S.yaw, yaw, 38, 9.5, dt); spring(S.pitch, pitch, 60, 11, dt); spring(S.roll, roll, 34, 9, dt)
-    spring(S.bodyYaw, S.yaw.x * 2.2 + n(0.29, 6) * 0.16 * calm, 16, 6.4, dt)
-    spring(S.bodyRoll, -S.roll.x * 0.12 + n(0.24, 7) * 0.006 * calm, 18, 6.6, dt)
+    // 頭與身體：動作目標＋慢慢飄的雜訊，身體慢半拍跟上
+    const yaw = A('yaw') * (reduce ? 0.5 : 1) + (n(0.43, 0) * 0.035 + n(0.91, 1) * 0.018) * calm
+    const pitch = A('pitch') + (n(0.37, 2) * 0.018 + (talk ? n(2.1, 3) * 0.02 : 0)) * calm
+    const roll = A('roll') + (n(0.31, 4) * 0.016 + n(0.77, 5) * 0.008 + (talk ? n(1.4, 1) * 0.018 : 0)) * calm
+    const pvY = S.yaw.x, pvR = S.roll.x, pvB = S.bodyRoll.x + S.bodyYaw.x * 0.05, pvH = S.hop.x, pvS = S.acts.shift.x
+    spring(S.yaw, yaw, 46, 9.8, dt); spring(S.pitch, pitch, 85, 12.5, dt); spring(S.roll, roll, 40, 9.2, dt)
+    spring(S.bodyYaw, S.yaw.x * 1.6 + A('turn') + n(0.29, 6) * 0.14 * calm, 18, 6.6, dt)
+    spring(S.bodyRoll, -S.roll.x * 0.14 + A('shift') * 0.014 + n(0.24, 7) * 0.006 * calm, 20, 6.8, dt)
     spring(S.hop, 0, 120, 13, dt)
-    S.phase += dt / e.breath
+    S.phase += dt / role.breath
     P.breath = (0.5 - 0.5 * Math.cos(S.phase * Math.PI * 2)) * (reduce ? 0.5 : 1)
 
     // 擺盪：被頭、身體的速度往反方向帶，再慢慢停下來
-    const vel = 1 / Math.max(dt, 1e-3), vh = ((S.yaw.x - pvY) * 95 + (S.roll.x - pvR) * 230) * vel, vb = (S.bodyRoll.x + S.bodyYaw.x * 0.05 - pvB) * 520 * vel, vv = (S.hop.x - pvH) * vel
+    const vel = 1 / Math.max(dt, 1e-3), vh = ((S.yaw.x - pvY) * 95 + (S.roll.x - pvR) * 230) * vel, vb = ((S.bodyRoll.x + S.bodyYaw.x * 0.05 - pvB) * 520 + (S.acts.shift.x - pvS) * 14) * vel, vv = (S.hop.x - pvH) * vel
     const wind = (n(0.9, 1) + n(1.7, 2) * 0.5) * 0.9 * calm
     S.hair.forEach((h, i) => { h.v -= vh * dt * [7.5, 9, 7.5][i]; h.v += vv * dt * [1.2, 0.5, -1.2][i]; spring(h, wind * [1.1, 0.8, 1][i] + S.roll.x * 26, [95, 74, 88][i], [6.2, 5.4, 5.8][i], dt); h.x = clamp(h.x, -11, 11) })
     S.tie.v -= vb * dt * 8; spring(S.tie, wind * 0.6 - S.bodyRoll.x * 60, 52, 4.6, dt)
     S.hem.v -= vb * dt * 9; spring(S.hem, wind * 0.9, 40, 5, dt)
-    P.yaw = clamp(S.yaw.x, -0.32, 0.32); P.pitch = clamp(S.pitch.x, -0.2, 0.22); P.roll = S.roll.x
+    P.yaw = clamp(S.yaw.x, -0.3, 0.3); P.pitch = clamp(S.pitch.x, -0.18, 0.24); P.roll = clamp(S.roll.x, -0.17, 0.17)
     P.bodyYaw = clamp(S.bodyYaw.x, -0.9, 0.9); P.bodyRoll = S.bodyRoll.x; P.hop = Math.max(-5, S.hop.x)
+    P.lean = S.acts.lean.x * calm; P.shift = S.acts.shift.x * calm; P.shrug = S.acts.shrug.x
     P.hair = [S.hair[0].x, S.hair[1].x, S.hair[2].x]; P.tie = clamp(S.tie.x, -8, 8); P.hem = clamp(S.hem.x, -9, 9)
     P.jaw = clamp(S.mouth.o.x, 0, 1)
-
-    // 表情
-    spring(S.brow, e.brow + S.nod * 0.25, 130, 16, dt); spring(S.furrow, e.furrow, 90, 17, dt)
     S.nod *= Math.exp(-dt * 6)
-    spring(S.open, e.open ?? 1, 160, 22, dt)
-    S.joy = lerp(S.joy, t < S.joyUntil ? 1 : 0, 1 - Math.exp(-dt * 14))
-    S.blush = lerp(S.blush, e.blush ?? 0, 1 - Math.exp(-dt * 4))
-    if (S.blink < 0 && t >= S.blinkAt && t > S.joyUntil) S.blink = 0
+
+    if (S.blink < 0 && t >= S.blinkAt && S.acts.joy.x < 0.3 && S.acts.open.x > 0.3) S.blink = 0
     if (S.blink >= 0) {
       S.blink += dt
-      if (S.blink > 0.26) { S.blink = -1; S.twice = !S.twice && Math.random() < 0.18; S.blinkAt = t + (S.twice ? 0.12 : 2 + Math.random() * 3.6) }
+      if (S.blink > 0.26) { S.blink = -1; S.twice = !S.twice && Math.random() < 0.2; S.blinkAt = t + (S.twice ? 0.12 : 1.8 + Math.random() * 3.2) }
     }
 
-    // 手勢
-    if (S.talking && S.emo === 'explain' && t > S.talkNext) {
-      S.talkIdx = (S.talkIdx + 1 + Math.floor(Math.random() * (TALK.length - 1))) % TALK.length
-      setArm(arms.L, TALK[S.talkIdx][0]); setArm(arms.R, TALK[S.talkIdx][1])
-      S.talkNext = t + 5 + Math.random() * 4
-    }
     for (const [side, a] of Object.entries(arms) as ['L' | 'R', ArmState][]) {
       const k = side === 'L' ? 1 : -1
       a.t = Math.min(1, a.t + dt / SWAP)
       if (a.t >= 1) a.prev = null
-      const idle = a.cur.endsWith('_down') ? 0.35 : 1
-      spring(a.s, (n(0.52, k) * 0.012 + P.breath * 0.008 * k) * calm, 40, 8, dt)
-      spring(a.e, (n(0.83, k * 2) * 0.03 + (S.talking ? n(1.9, k) * 0.03 : 0)) * idle * calm, 46, 7, dt)
-      spring(a.w, (n(1.1, k * 3) * 0.05 + (S.talking ? n(2.6, k * 2) * 0.05 : 0)) * idle * calm, 60, 7, dt)
+      const idle = a.cur.endsWith('_down') ? 0.5 : 1
+      spring(a.s, (n(0.52, k) * 0.014 + P.breath * 0.01 * k) * calm, 40, 8, dt)
+      spring(a.e, n(0.83, k * 2) * 0.03 * idle * calm, 46, 7, dt)
+      spring(a.w, (n(1.1, k * 3) * 0.05 + (talk ? n(2.6, k * 2) * 0.06 : 0)) * idle * calm, 60, 7, dt)
     }
   }
 
@@ -256,9 +248,14 @@ export async function createPuppet(canvas: HTMLCanvasElement, base = '/teacher/l
   const stroke = (n: number, f: (t: number) => Pt, w: (t: number) => number, col: readonly [number, number, number], alpha = 1) =>
     band(n, t => { const [x, y] = f(t), h = w(t) / 2; return { a: [x, y - h], b: [x, y + h] } }, 1, () => [0, 0, col[0], col[1], col[2], alpha])
 
-  function drawArm(a: ArmState) {
+  function drawArm(a: ArmState, side: 'l' | 'r') {
     const one = (name: ArmName, turn: number, alpha: number) => {
-      const g = ARMS[name], q: ArmPose = { s: a.s.x + turn * 0.08, e: a.e.x + turn, w: a.w.x + turn * 0.25 }
+      const g = ARMS[name]
+      let dx = S.acts[`${side}x`].x, dy = S.acts[`${side}y`].x
+      if (name.endsWith('_down')) { dx *= 0.2; dy *= 0.1 }                     // 垂著的手不跟著比劃
+      if (name === 'armL_chin') { const c = headPoint(CHIN[0], CHIN[1], headDepth('face', CHIN[0], CHIN[1]), P); dx += c[0] - CHIN[0]; dy += c[1] - CHIN[1] }   // 手貼著下巴走
+      const go = armReach(g, dx, dy)
+      const q: ArmPose = { s: a.s.x + turn * 0.08, e: a.e.x + turn + go.e, w: a.w.x + turn * 0.25 + go.w + S.acts[`${side}w`].x, stretch: go.stretch }
       layer(name, (x, y, k, m) => body(armPoint(x, y, g, q, [m.a[k], m.b[k]])), alpha)
     }
     if (!a.prev) { one(a.cur, 0, 1); return }
@@ -271,13 +268,16 @@ export async function createPuppet(canvas: HTMLCanvasElement, base = '/teacher/l
   function drawEye(eye: Eye, side: number) {
     const x0 = eye.top[0][0], x1 = eye.top[eye.top.length - 1][0]
     const bl = S.blink < 0 ? 1 : S.blink < 0.075 ? 1 - smooth(0, 0.075, S.blink) : smooth(0.11, 0.26, S.blink)
-    const open = Math.min(clamp(S.open.x, 0, 1.2), 1.2) * bl * (1 - S.joy), lids = (x: number) => eyeLids(eye, x, open, S.joy), X = (t: number) => lerp(x0, x1, t)
+    const joy = clamp(S.acts.joy.x, 0, 1), sq = clamp(S.acts.squint.x, 0, 1), gx = clamp(S.acts.gx.x, -8, 8), gy = clamp(S.acts.gy.x, -5.5, 5)
+    // 眼皮跟著視線：往上看睜大、往下看蓋下來
+    const open = clamp(S.acts.open.x - gy * 0.035 - sq * 0.12, 0, 1.3) * bl * (1 - joy)
+    const lids = (x: number) => { const l = eyeLids(eye, x, open, joy); return { ...l, low: lerp(l.low, l.edge, sq * 0.3) } }, X = (t: number) => lerp(x0, x1, t)
     const e0 = eye.edge[0][0], e1 = eye.edge[eye.edge.length - 1][0], E = (t: number) => lerp(e0, e1, t)
     if (open > 0.03) band(18, t => { const x = E(t), l = lids(x); return { a: [x, l.edge - 0.6], b: [x, l.low] } }, 2,
-      (_t, end, p) => [p[0] - eye.iris[0] - S.gx.x, p[1] - eye.iris[1] - S.gy.x, end ? 0 : 1, 0, 0, 1])
+      (_t, end, p) => [p[0] - eye.iris[0] - gx, p[1] - eye.iris[1] - gy, end ? 0 : 1, 0, 0, 1])
     // 下眼線、雙眼皮、睫毛
     stroke(16, t => [E(t), lids(E(t)).low + 0.4], t => 1.1 * Math.sin(Math.PI * clamp(t, 0.04, 0.96)) + 0.3, LINE, 0.5)
-    stroke(16, t => { const x = X(t); return [x, lerp(curveY(eye.top, x) - 3.6 * Math.sin(Math.PI * t) - 0.4, lids(x).top - 3.4 * Math.sin(Math.PI * t) - 0.4, 0.35)] }, t => 1.3 * Math.sin(Math.PI * t) + 0.1, LINE, 0.55 * (1 - S.joy))
+    stroke(16, t => { const x = X(t); return [x, lerp(curveY(eye.top, x) - 3.6 * Math.sin(Math.PI * t) - 0.4, lids(x).top - 3.4 * Math.sin(Math.PI * t) - 0.4, 0.35)] }, t => 1.3 * Math.sin(Math.PI * t) + 0.1, LINE, 0.55 * (1 - joy))
     band(24, t => { const x = X(t), l = lids(x); return { a: [x, l.top], b: [x, Math.max(l.edge, l.top + 1.5 * Math.sin(Math.PI * clamp(t, 0.06, 0.94)))] } }, 1, () => [0, 0, LASH[0], LASH[1], LASH[2], 1])
     // 眼尾往外的小睫毛
     const wing = side < 0 ? x0 : x1, wy = lids(wing).top
@@ -285,7 +285,7 @@ export async function createPuppet(canvas: HTMLCanvasElement, base = '/teacher/l
   }
 
   function drawMouth() {
-    const m = { open: clamp(S.mouth.o.x * 0.95, 0, 1), wide: clamp(S.mouth.w.x, -1, 1), smile: S.smile.x }, at = (t: number) => mouthShape(m, t * 2 - 1)
+    const m = { open: clamp(S.mouth.o.x * 0.95, 0, 1), wide: clamp(S.mouth.w.x, -1, 1), smile: S.acts.smile.x, side: S.acts.side.x, purse: clamp(S.acts.purse.x, 0, 1) }, at = (t: number) => mouthShape(m, t * 2 - 1)
     const hgt = at(0.5).low - at(0.5).top
     if (hgt > 0.7) band(28, t => { const q = at(t); return { a: [q.x, q.top], b: [q.x, q.low] } }, 3, (t, end, p) => [t * 2 - 1, end ? p[1] - at(t).top : 0, hgt / 24, 0, 0, 1])
     if (hgt > 0.7) stroke(28, t => [at(t).x, at(t).low], t => 0.7 + 1 * Math.sin(Math.PI * t), LINE, 0.8 * smooth(0.7, 3, hgt))
@@ -299,25 +299,26 @@ export async function createPuppet(canvas: HTMLCanvasElement, base = '/teacher/l
     layer('pants', (x, y) => body([x, y]))
     layer('jacket', (x, y) => body([x + hemSway(x, y, P.hem), y]))
     layer('tie', (x, y) => body([x + tieSway(y, P.tie), y]))
-    drawArm(arms.R); drawArm(arms.L)
     layer('earL', (x, y) => head('ear', x, y)); layer('earR', (x, y) => head('ear', x, y))
     layer('face', (x, y) => head('face', x, y, 0, jawDrop(y, P.jaw)))
-    if (S.blush > 0.01) for (const [cx, k] of [[672, -1], [783, 1]]) {
+    if (S.acts.blush.x > 0.01) for (const [cx, k] of [[672, -1], [783, 1]]) {
       const s = nv
-      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put(head('feature', cx + u * 25, 297 + v * 13 + k * u * 1.5), u, v, 4, 0.93, 0.36, 0.36, 0.42 * S.blush)
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put(head('feature', cx + u * 25, 297 + v * 13 + k * u * 1.5), u, v, 4, 0.93, 0.36, 0.36, 0.42 * S.acts.blush.x)
       ind.set([s, s + 1, s + 2, s, s + 2, s + 3], ni); ni += 6
     }
-    layer('lipLow', (x, y) => head('feature', x, y, 0, clamp(S.mouth.o.x, 0, 1) * 15))
+    layer('lipLow', (x, y) => head('feature', x, y, S.acts.side.x * 6, clamp(S.mouth.o.x, 0, 1) * 15))
     drawMouth()
     drawEye(model.eyes.L, -1); drawEye(model.eyes.R, 1)
     for (const [name, k] of [['browL', -1], ['browR', 1]] as const) {
-      const lid = (1 - clamp(S.open.x, 0, 1)) * 2
+      const h = (k < 0 ? S.acts.browL : S.acts.browR).x + S.nod * 0.2, fur = S.acts.furrow.x
       layer(name, (x, y) => {
         const inner = clamp(1 - Math.abs(x - 728) / 74, 0, 1) * 1.9 - 0.65     // 眉頭為正、眉尾為負
-        return head('feature', x, y, -k * Math.max(0, S.furrow.x) * 2.2, -S.brow.x * 4.2 + S.furrow.x * 4.4 * inner + lid)
+        return head('feature', x, y, -k * Math.max(0, fur) * 3.4, -h * 6 + fur * 5.4 * inner)
       })
     }
     layer('hairFront', (x, y) => { const [dx, dy] = hairSway(x, y, P.hair); return head('hair', x, y, dx, dy) })
+    // 手在最前面，摸下巴時才會蓋住下巴
+    drawArm(arms.R, 'r'); drawArm(arms.L, 'l')
 
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, vert.subarray(0, nv * STRIDE))
@@ -359,8 +360,6 @@ export async function createPuppet(canvas: HTMLCanvasElement, base = '/teacher/l
     stop: () => { voice.stop(); S.talking = false },
     destroy() { cancelAnimationFrame(raf); ro.disconnect(); voice.close() },
     /** 測試用：停掉自動播放，自己一步一步推進並畫一格 */
-    debug: { state: S, params: P, arms, tick(dt: number, n = 1) { manual = true; for (let i = 0; i < n; i++) step(dt); draw() }, draw() { manual = true; draw() } },
+    debug: { play, list: (e: string) => ROLES[e].beats, state: S, params: P, arms, tick(dt: number, n = 1) { manual = true; for (let i = 0; i < n; i++) step(dt); draw() }, draw() { manual = true; draw() } },
   }
 }
-/** 黑板在沂彥的右手邊還是左手邊（畫面右＝1） */
-const BOARD = 1
