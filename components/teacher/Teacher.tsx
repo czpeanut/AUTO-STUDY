@@ -1,6 +1,6 @@
 'use client'
 
-// 沂彥（2.5D 角色）：WebGL 畫布＋引擎（components/teacher/yiyan-engine.js，移植自 suit_dialogue）
+// 沂彥：WebGL 畫布＋引擎。自製動態立繪 puppet-engine.ts（docs/PUPPET.md）；live={false} 用舊的 yiyan-engine.js（移植自 suit_dialogue，比較用）
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Emotion } from '@/lib/board'
 import { alignSpeech, type Anchor } from '@/lib/speech-align'
@@ -29,7 +29,7 @@ type Engine = {
   mouth?: () => { vis: string; level: number; speaking: boolean; bands: { total: number } | null }
 }
 
-const Teacher = forwardRef<TeacherHandle, { className?: string }>(function Teacher({ className }, ref) {
+const Teacher = forwardRef<TeacherHandle, { className?: string; live?: boolean }>(function Teacher({ className, live = true }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const eng = useRef<Engine | null>(null)
   const audioCtx = useRef<AudioContext | null>(null)
@@ -37,13 +37,16 @@ const Teacher = forwardRef<TeacherHandle, { className?: string }>(function Teach
 
   useEffect(() => {
     let alive = true
-    import('./yiyan-engine.js').then(m => m.createYiyan(canvas.current!, '/teacher')).then((e: Engine) => {
+    const load: Promise<Engine> = live
+      ? import('./puppet-engine').then(m => m.createPuppet(canvas.current!))
+      : import('./yiyan-engine.js').then(m => m.createYiyan(canvas.current!, '/teacher'))
+    load.then(e => {
       if (!alive) { e.destroy(); return }
       eng.current = e; setState('ready')
       ;(canvas.current as unknown as { __yiyan?: Engine }).__yiyan = e   // 測試用：讀嘴型
     }).catch(err => { console.error(err); if (alive) setState('error') })
     return () => { alive = false; eng.current?.destroy(); eng.current = null; audioCtx.current = null }
-  }, [])
+  }, [live])
 
   const startedAt = useRef<number | null>(null)   // 這句語音在音訊時鐘上的開始時間
 
