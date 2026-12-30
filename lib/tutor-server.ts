@@ -4,6 +4,7 @@ import { PlacementError } from '@/lib/placement-server'
 import { ownedStudentIds } from '@/lib/owner'
 import { AI_MODEL, loadWorkbook, skillLabel } from '@/lib/workbook-server'
 import { findSkill, loadPool } from '@/lib/pool-server'
+import { freshCache, questionFp } from '@/lib/question-fp'
 import { markSegments } from '@/lib/segments'
 import { assetUrl } from '@/lib/bank-sign'
 import { freeScript, lessonScript, type Solution } from '@/lib/lesson-script'
@@ -20,7 +21,7 @@ type Q = WbQuestion & { qid: string }
 /** 標準講法的快取鍵；規格改了就換版本，舊快取自動重產。v5：課本章節、先解題再寫稿、隨堂小考 */
 const SCRIPT_KEY: Record<LessonKind, string> = { solve: 'standard_v5', concept: 'concept_v5' }
 const SOLUTION_KEY = 'solution_v5'
-type BoardCache = Record<string, unknown> & { [SOLUTION_KEY]?: Solution }
+type BoardCache = Record<string, unknown> & { fp?: string; [SOLUTION_KEY]?: Solution }
 export type LessonMode = 'section' | 'prereq' | 'concept'
 export type LessonView = {
   sessionId: string
@@ -92,14 +93,14 @@ export async function startLesson(workbookId: string, no: number, mode: LessonMo
   // 前置觀念以前學過但不穩，用觀念課重講
   const kind: LessonKind = mode === 'section' ? 'solve' : 'concept'
   const { data: cached } = await sb.from('as_solutions').select('steps, board').eq('question_id', q.qid).maybeSingle()
-  const cache = (cached?.board as BoardCache | null) ?? {}
+  const cache: BoardCache = freshCache(cached?.board as BoardCache | null, q) ?? {}
   let script = (cache[SCRIPT_KEY[kind]] as Script | undefined) ?? null
   if (!script) {
     if (!process.env.GEMINI_API_KEY) throw new PlacementError('講解需要 AI，目前沒有設定', 503)
     const out = await lessonScript('standard', { kind, subject: w.subject, skillName: info?.name ?? title, skillDesc: info?.desc, unitTitle: info?.unitTitle ?? '', q, guide, solution: cache[SOLUTION_KEY] })
     if (!out) throw new PlacementError('這題的講解沒有通過檢查，請先看別題', 502)
     script = out.script
-    await saveBoard(q.qid, { [SOLUTION_KEY]: out.solution, ...(out.clean ? { [SCRIPT_KEY[kind]]: out.script } : {}) })
+    await saveBoard(q, { [SOLUTION_KEY]: out.solution, ...(out.clean ? { [SCRIPT_KEY[kind]]: out.script } : {}) })
   }
   if (w.subject === '數學') script = markSegments(script, q.stem)   // 舊快取沒有線段記號
   const step = r?.firstWrongStep ? s.key.guide[r.firstWrongStep - 1] : undefined
@@ -123,12 +124,12 @@ function conceptExample(subject: string, skill: string): Q | null {
   return pq && { qid: pq.id, stem: pq.stem, options: pq.options, cite: pq.cite, difficulty: pq.difficulty, answer: pq.answer as number, ...(pq.images ? { images: pq.images } : {}), ...(pq.optionImages ? { optionImages: pq.optionImages } : {}) }
 }
 
-/** 寫進共用快取；先重讀一次再合併，產生期間別人存的內容才不會被蓋掉 */
-async function saveBoard(qid: string, patch: BoardCache): Promise<void> {
+/** 寫進共用快取；題目改過就整份換新，先重讀一次再合併，產生期間別人存的內容才不會被蓋掉 */
+async function saveBoard(q: Q, patch: BoardCache): Promise<void> {
   const sb = db()
-  const { data } = await sb.from('as_solutions').select('steps, board').eq('question_id', qid).maybeSingle()
+  const { data } = await sb.from('as_solutions').select('steps, board').eq('question_id', q.qid).maybeSingle()
   await sb.from('as_solutions').upsert({
-    question_id: qid, steps: data?.steps ?? {}, board: { ...((data?.board as object) ?? {}), ...patch }, model: AI_MODEL,
+    question_id: q.qid, steps: data?.steps ?? {}, board: { ...freshCache(data?.board as BoardCache | null, q), ...patch, fp: questionFp(q) }, model: AI_MODEL,
   }, { onConflict: 'question_id' })
 }
 
@@ -154,7 +155,7 @@ export async function askTutor(sessionId: string, input: { text?: string; beat?:
     sb.from('as_teaching_prefs').select('strategy, tries, wins').eq('student_id', ses.student_id),
     sb.from('as_solutions').select('board').eq('question_id', ses.question_id).maybeSingle(),
   ])
-  const known = (cached?.board as BoardCache | null)?.[SOLUTION_KEY]
+  const known = freshCache(cached?.board as BoardCache | null, q)?.[SOLUTION_KEY]
   const used = (turns ?? []).filter(t => t.role === 'teacher').map(t => (t.board as Script | null)?.strategy).filter(Boolean) as Strategy[]
   const lastTeacher = [...(turns ?? [])].reverse().find(t => t.role === 'teacher')
   const prevScript = lastTeacher?.board as Script | null
@@ -171,7 +172,7 @@ export async function askTutor(sessionId: string, input: { text?: string; beat?:
   })
   if (!out) throw new PlacementError('重講產生失敗，請再試一次', 502)
   const script = out.script
-  if (!known) await saveBoard(ses.question_id, { [SOLUTION_KEY]: out.solution })
+  if (!known) await saveBoard(q, { [SOLUTION_KEY]: out.solution })
   await Promise.all([
     sb.from('as_tutor_turns').insert([
       { session_id: sessionId, role: 'student', content: confusion },
